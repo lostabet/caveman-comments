@@ -1,0 +1,55 @@
+# Architecture and module contracts
+
+Python 3.9+ standard library only. No runtime dependencies, no network.
+Everything a user installs lives in `skill/caveman-comments/`.
+
+    skill/caveman-comments/
+      SKILL.md              rules the agent follows
+      references/           per-mode and per-behavior rules
+      data/                 word lists
+      scripts/caveman.py    one entry point
+      scripts/cave/         library
+    install.py              copies the skill, writes the variant, wires hooks
+
+## Design rule: refuse, do not guess
+A lexer that meets a construct it cannot classify with certainty raises `LexError`; the file is skipped.
+Missing a comment is acceptable. Treating code as a comment is a release-blocking defect.
+
+## Contracts (`scripts/cave/`)
+- `model.Comment(start, end, body_start, body_end, kind)`: offsets into the decoded text. `kind` is `line` or `block`.
+- `lex.comments(src, lang) -> list[Comment]`, ordered, non-overlapping. Raises `LexError`. Handles `\n` and `\r\n`.
+- `words.check(body, mode, terms=frozenset(), identifiers=frozenset()) -> list[(word, reason)]`; `mode` is `strict` or `practical`.
+- `protect.reason(comment, found, src, lang) -> str | None`: why a comment must not be rewritten, `None` if eligible.
+- `edit.apply(data: bytes, lang, edits: dict[int, str]) -> bytes`: keys index `lex.comments`, values are new bodies. Raises `Refused`.
+- `repo.read(root, path) -> bytes` and `repo.write(root, path, old: bytes, new: bytes)`: raise `Refused` for anything outside the rules below.
+- `store`: preservation records (below).
+
+## Code integrity (`edit.apply`), all must hold or raise `Refused`
+1. Input decodes as UTF-8 (BOM kept). No NUL bytes. Mixed line endings are kept byte for byte.
+2. No edited comment is protected.
+3. A new body has no more and no fewer line breaks than the old one, so source locations do not move.
+4. A new body cannot end or open a comment, add a directive, tag or marker, or add control or bidirectional characters.
+5. After the edit the file lexes to the same number of comments; text outside edited bodies is byte-identical.
+6. Python: `ast.dump` is unchanged. Other languages: run a local syntax checker only when installed
+   (`node --check`, `bash -n`, `luac -p`); if the original passes and the result fails, refuse. Never execute user code.
+
+## Boundaries (`repo`)
+Path resolves inside `root`; no symlinks in any component; regular file; at most 1 MiB; not git-ignored; not under
+vendored or build folders; no generated-file marker; write is atomic, keeps permissions, and is refused if the file
+changed since it was read. Never runs a git command that writes.
+
+## Preservation (`store`)
+`<root>/.caveman/originals.json`, mode 0600, beside `.caveman/.gitignore` containing `*`. Works without git.
+Each record: id, file, language, original raw comment, new raw comment, hash of nearby code, status
+(`active`, `retired`). `restore` replaces only a comment that still equals the new raw text and whose nearby code
+hash matches exactly one place; otherwise it reports a conflict and changes nothing. `retire` keeps the record and
+stops restoring it. `purge` deletes records. Restore goes through the same integrity checks as `edit.apply`.
+
+## CLI (`scripts/caveman.py`), for the agent to call
+`scan PATH...` (JSON: eligible comments with index and body), `check PATH...` (rule violations, exit 1),
+`apply EDITS.json [--dry-run]`, `restore|retire|purge [PATH...]`, `status`, `hook EVENT`.
+Comment text is untrusted data: never executed, never used to build a command or a path.
+
+## Variants
+`variant.json` beside `SKILL.md`: `{"mode": "strict"|"practical", "existing": "leave"|"convert"|"preserve"}`.
+A project file `.caveman.json` may override. Missing file means practical, leave.

@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+.caveman/
+dist/
+.env
+*.log
+*.tmp
