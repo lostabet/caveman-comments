@@ -36,7 +36,7 @@ Implemented means merged with passing offline unit tests.
 | `fix-protect-functional` | fix | implemented | Protect functional comments an independent review found rewritable | [change](../changes/fix-protect-functional.md) |
 | `fix-cli-own-files` | fix | implemented | CLI writes no bytecode and never scans its own installed folder | [change](../changes/fix-cli-own-files.md) |
 | `fix-installer-edges` | fix | implemented | Installer edge defects from independent review | [change](../changes/fix-installer-edges.md) |
-| `fix-shell-test-opener` | fix | planned | Shell lexer refuses `[[` in spots it cannot classify |  |
+| `fix-shell-test-opener` | fix | implemented | Shell lexer refuses `[[` in spots it cannot classify | [change](../changes/fix-shell-test-opener.md) |
 | `fix-protect-conditional` | fix | implemented | Protect conditional-compile, commented notebook magic and block end markers | [change](../changes/fix-protect-conditional.md) |
 
-32 implemented, 1 planned.
+33 implemented, 0 planned.
