@@ -35,6 +35,18 @@ Missing a comment is acceptable. Treating code as a comment is a release-blockin
   `terms` adds to the built-in `data/terms.txt` and is used in practical mode only.
 - `words.load_terms(root) -> frozenset`: the project `.caveman-terms`; empty if missing, raises `Refused` if unsafe.
 - `protect.reason(comment, found, src, lang) -> str | None`: why a comment must not be rewritten, `None` if eligible.
+  `found` is `lex.comments(src, lang)`; the neighbours matter. Rules are text heuristics that lean to protecting:
+  - Always kept: shebang and encoding lines; licence and copyright text; SPDX lines; source-map references; words
+    such as `generated` or `do not edit`; tool directives, pragmas, editor modelines and version pins; doc tags,
+    annotations and markup; `TODO`-style and upper-case `LABEL:` markers; URLs; commented-out code; comments with
+    no letters, non-ASCII letters, control or bidirectional characters, or table and box drawing; unknown languages.
+  - Whole run kept: adjacent line comments share licence, generated-file, tag, marker and code findings. An SPDX
+    line does not spread.
+  - Whole block kept: from a begin to an end marker (PEP 723, init info, managed or generated blocks, `>>>`/`<<<`),
+    or to the end of the file if the end marker is missing.
+  - Plain prose in a doc comment (`/** */`, `///`, `---`) is eligible. Its leading mark is part of the body.
+- `protect.generated(found, src, lang) -> bool`: a comment starting in the first 40 lines marks the whole file as
+  generated; `reason` then protects every comment.
 - `edit.apply(data: bytes, lang, edits: dict[int, str]) -> bytes`: keys index `lex.comments`, values are new bodies. Raises `Refused`.
 - `repo.read(root, path) -> bytes` and `repo.write(root, path, old: bytes, new: bytes)`: raise `Refused` for anything outside the rules below.
 - `store`: preservation records (below).
