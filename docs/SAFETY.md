@@ -28,11 +28,18 @@ can enforce.
   Both printouts must be made and must be the same, or the edit is refused. This is a second guard in case the shell
   reader is wrong. So **no shell file is rewritten or restored** where `bash` is missing, is too old to print (the
   `bash` 3.2 that ships with macOS is), cannot parse the file, or takes too long.
-- Shell files that start with a byte order mark are never rewritten: `bash` runs their first line as a command, even
-  if it looks like a comment.
-- Shell scripts that hand `$0` or `BASH_SOURCE` to `sed`, `grep`, `awk`, `head`, `tail` or `cat` are never rewritten,
-  because their comments may be output or data. This check reads the text only; a script that reads itself some other
-  way is not caught.
+- Every change to a shell file that starts with a byte order mark is refused: `bash` runs its first line as a command,
+  even if it looks like a comment.
+- Shell scripts that read their own text: **common forms are refused**, not all, because their comments may be output
+  or data. The forms are `$0` or `BASH_SOURCE` handed to `sed`, `grep`, `awk`, `head`, `tail`, `cat`, `cut`, `perl`,
+  `mapfile` or `readarray`, or fed in with `<`. This check reads the text only. Not caught, among others:
+  - `$0` passed through a function, or through a variable (a name set straight to `$0`, `BASH_SOURCE`, or to
+    `readlink` or `realpath` of one of them is followed);
+  - an alias defined in a sourced file;
+  - any other tool or way of reading the file.
+
+  A file with no shebang that is run with `sh` is not caught either: it is read as `bash` reads it, so the extra care
+  taken for `sh` files (see below) does not apply.
 - Every file in the request is checked before any is written. A write that then fails stops the run and is reported;
   files already written stay rewritten.
 - Files outside the project, links, ignored, vendored, build, generated, read-only and files over 1 MiB are refused.
@@ -82,8 +89,9 @@ two rules below.
 
 Files with a `sh` or `dash` shebang are skipped if their code holds `((`, including `$((...))` sums, because `dash` and
 `bash` do not read it the same way. A file that uses `alias` together with a `sh` or `dash` shebang, `posix` or
-`expand_aliases` is skipped too: an alias can change what the rest of the file means. Skipped files are not checked by
-`check` or hooks either.
+`expand_aliases` is skipped too: an alias can change what the rest of the file means. A skipped file is skipped
+entirely: `check` and hooks do not look at its comments either. So an `sh` or `dash` script with one `$((` sum gets no
+word warnings at all.
 
 Shell is the hardest language here: repeated reviews found rare constructs that were read wrongly. Review shell diffs
 with extra care.

@@ -88,6 +88,8 @@ _SH_ALIAS = re.compile(r"\\?alias(?=[ \t]|\\\n)")
 # a code for one char in `$'...'`
 _SH_CODE = re.compile(r"\\(?:x([0-9A-Fa-f]{1,2})|([0-7]{1,3})|u([0-9A-Fa-f]{1,4})|U0{0,4}([0-9A-Fa-f]{1,4}))")
 _SH_DASH = "sh and dash do not read (( as bash does"
+_SH_SPLIT = re.compile(r"[\n;&|]")  # ends a `cmd`
+_SH_MARKS = frozenset("\n;&|<>")  # these end a `cmd`, or move its text in or out
 
 
 # where we are in a `cmd`. `case`, `esac` and `[[` all go by this:
@@ -132,6 +134,8 @@ class _Shell:
         self.sums = 0  # count of `((` we are in
         self.aliased = None  # spot of the first `alias` word
         self.quiet = []  # spans of text the shell takes as it is: (start, stop)
+        self.dull = []  # spots of marks that are just text there, as in `"a;b"`
+        self.nests = []  # spans of `$(` and back ticks with more than one `cmd`
         # true if the `#!` line asks for `sh` or `dash`
         top = src[1:] if src.startswith("﻿") else src
         self.sh = top.startswith("#!") and _tool(top.split("\n", 1)[0]) in ("sh", "dash")
@@ -150,6 +154,15 @@ class _Shell:
         if (self.docs or self.held) and self.src.find("\n", start, stop) >= 0:
             self.fail(start, "line end while a heredoc is due")
         return stop
+
+    def plain(self, i):
+        # the char at `i` is just text, so it ends no `cmd` and feeds in no file
+        if self.src[i] in _SH_MARKS:
+            self.dull.append(i)
+
+    def nest(self, start, stop):
+        if _SH_SPLIT.search(self.src, start, stop):
+            self.nests.append((start, stop))
 
     def deeper(self, pos):
         self.depth += 1
@@ -528,7 +541,9 @@ class _Shell:
         outer, self.docs = self.docs, []
         self.held += len(outer)
         self.subs += 1
+        start = i - 2
         i = self.command(i, "sub")
+        self.nest(start, i)
         if self.docs:
             self.fail(i, "heredoc has no end")
         self.subs -= 1
@@ -582,6 +597,7 @@ class _Shell:
             elif c == "$" and src[i + 1:i + 2] not in ('"', "'"):
                 i = self.dollar(i, True)
             else:
+                self.plain(i)
                 i += 1
         self.fail(start, "string has no end")
 
@@ -607,6 +623,8 @@ class _Shell:
                 stop = src.find("'", i + 1)
                 if quoted or stop < 0:
                     self.fail(i, "cannot tell what ' means here")
+                for j in range(i + 1, stop):
+                    self.plain(j)
                 i = stop + 1
             elif c == '"':
                 i = self.quoted(i + 1)
@@ -619,6 +637,7 @@ class _Shell:
             elif c in "<>" and src.startswith("(", i + 1):
                 self.fail(i, "cannot read this ${")
             else:
+                self.plain(i)
                 i += 1
         self.fail(start, "${ has no end")
 
@@ -658,6 +677,7 @@ class _Shell:
                 self.fail(i, "cannot tell math from a subshell")
             elif c == "c" and src[i - 1] in " \t\n;&|(" and _SH_CASE.match(src, i):
                 self.fail(i, "cannot tell math from a subshell")
+            self.plain(i)
             i += 1
         self.fail(start, "(( has no end")
 
@@ -671,6 +691,7 @@ class _Shell:
             self.fail(i - 1, _SH_DASH)
         if "#" in _SH_COUNT.sub("", text) or "<<" in text:
             self.fail(i - 1, "cannot read back tick text with # or <<")
+        self.nest(i - 1, hit.end())
         return self.span(i - 1, hit.end())
 
 
@@ -733,7 +754,38 @@ def _says_alias(src, i):
 # a use of the name of the script, as a whole path
 _SH_SELF = r"\$(?:0|BASH_SOURCE\b|\{(?:0|BASH_SOURCE(?:\[[^\]\n]*\])?)(?::?[-=?][^}\n]*)?\})(?![/\w.-])"
 # tools that read a file, and so can see its notes
-_SH_READS = re.compile(r"(?<![\w$.{-])(?:cat|sed|head|tail|[ef]?grep|[gmn]?awk)(?![\w.=/-])")
+_SH_READS = re.compile(
+    r"(?<![\w$.{-])(?:cat|sed|head|tail|cut|perl|mapfile|readarray|[ef]?grep|[gmn]?awk)(?![\w.=/-])"
+)
+
+
+def _recast(src, start, cuts, nests):
+    # `src` from `start`, with each cut `(start, stop, new text)` made.
+    # each span in `nests` moves to its own line and leaves `_`, so the `cmd` round it stays whole.
+    marks = cuts + [(a, b, None) for a, b in nests]
+    marks.sort(key=lambda mark: (mark[0], -mark[1]))
+    marks.append((len(src), len(src), ""))
+    out = []
+    open_ = [(len(src), [])]  # spans we are in: (stop, parts)
+    done = start
+    for a, b, put in marks:
+        while len(open_) > 1 and open_[-1][0] <= a:
+            stop, parts = open_.pop()
+            out.append("".join(parts) + src[done:stop])
+            done = stop
+        if a < done:
+            continue
+        parts = open_[-1][1]
+        parts.append(src[done:a])
+        if put is None:
+            parts.append("_")
+            open_.append((b, []))
+            done = a
+        else:
+            parts.append(put)
+            done = b
+    out.append("".join(open_[0][1]) + src[done:])
+    return "\n".join(out)
 
 
 def reads_itself(src):
@@ -748,16 +800,15 @@ def reads_itself(src):
             # keep a plain word such as `'sed'`; the rest may not count, as in `awk '{print $0}'`
             word = src[a:b].lstrip("$").strip("'")
             cuts.append((a, b, word if re.fullmatch(r"[\w./-]*", word) else "_"))
+        cuts += ((i, i + 1, "_") for i in lex.dull)
+        nests = lex.nests
     except LexError:
-        cuts = []  # look at all of it
-    parts = []
-    done = start
-    for a, b, put in sorted(cuts):
-        if a >= done:
-            parts += (src[done:a], put)
-            done = b
-    parts.append(src[done:])
-    text = "".join(parts).replace("\\\n", "")
+        cuts, nests = [], []  # look at all of it
+    # read it twice: as it stands, and with each `$(` with two or more `cmd`s moved out
+    text = _recast(src, start, cuts, [])
+    if nests:
+        text += "\n" + _recast(src, start, cuts, nests)
+    text = text.replace("\\\n", "")
     text = re.sub(r"\\(.)", lambda m: "_" if m[1] in "$;&|\"'\\" else m[1], text)
     # what `dirname` gives is not the script
     text = re.sub(r"\$\(\s*dirname\b(?:[^()\n]|\$\([^()\n]*\))*\)", "_", text)
@@ -769,11 +820,13 @@ def reads_itself(src):
     me = _SH_SELF
     if names:
         me += r"|\$(?:(?:{0})\b|\{{(?:{0})\}})(?![/\w.-])".format("|".join(set(names)))
+    # `< $0` feeds the file in, with a tool there or not
+    if re.search(r"(?<!<)<>?[ \t]*(?:\$\((?:readlink|realpath)\b[^()\n]*?)?(?:" + me + ")", text):
+        return True
     me = re.compile(me)
-    fed = re.compile(r"(?<!<)<[ \t]*(?:" + me.pattern + ")")
-    for part in re.split(r"[\n;&|]", text):
+    for part in _SH_SPLIT.split(text):
         tool = _SH_READS.search(part)
-        if tool and (me.search(part, tool.end()) or fed.search(part)):
+        if tool and me.search(part, tool.end()):
             return True
     return False
 
