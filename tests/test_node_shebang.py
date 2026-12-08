@@ -211,7 +211,7 @@ class CliCase(unittest.TestCase):
     def test_top_line_alone(self):
         self.put("bare", b"#!/usr/bin/env node\n")
         seen = json.loads(self.run_cli("scan", self.root))
-        # a file with no note to change is not listed, and it is not a skip
+        # a file with no note to change is not on the list, and it is not a skip
         self.assertEqual((seen["files"], seen["skipped"]), ([], []))
         self.assertEqual(comments("#!/usr/bin/env node\n", "javascript"), [])
 

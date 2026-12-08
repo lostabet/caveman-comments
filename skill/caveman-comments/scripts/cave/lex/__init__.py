@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-# each lex mod has one func: comments(src, lang) gives a list of Comment
+# each lex mod has one `def`: `comments(src, lang)` gives a list of `Comment`
 import importlib
 import os
 import re
@@ -43,7 +43,7 @@ def _tool(line):
     return words[0].rsplit("/", 1)[-1] if words else ""
 
 
-# full names only: `python` or `pythonw`, then maybe a tag such as `3` or `3.12`
+# full names, no more: `python` or `pythonw`, then if there, a tag such as `3` or `3.12`
 _PYTHON = re.compile(r"pythonw?(?:[0-9]+(?:\.[0-9]+)?)?")
 
 
@@ -52,7 +52,7 @@ def language_for(path, first_line=""):
     if ext:
         return BY_EXT.get(ext)
     if first_line.startswith("#!"):
-        # paths and args do not count, as they can hold `sh` when some else tool runs
+        # paths and `args` do not count, as they can hold `sh` when some else tool runs
         tool = _tool(first_line)
         if tool in ("node", "nodejs"):
             return "javascript"

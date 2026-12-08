@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 name: New human language
 description: Ask for caveman comments in a language other than English.
 labels: [enhancement]

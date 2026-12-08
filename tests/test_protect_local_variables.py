@@ -9,7 +9,7 @@ from cave.model import Refused
 
 START = "Local Variables:"
 END = "End:"
-# the last one has so many words that no code rule will catch it
+# the last one has so much text that no code rule will catch it
 SETS = ("mode: sh", "eval: turn on the long line mode")
 TALK = "adds the two sums"
 # one note per line; `css` has no line note, so one short block each
@@ -19,7 +19,7 @@ LINE_FORMS = {
     "css": "/* {} */",
     "javascript": "// {}",
 }
-# one note on many lines; `shell` has no such note
+# one note on a lot of lines; `shell` has no such note
 BLOCK_FORMS = {
     "lua": ("--[[", "{}", "]]"),
     "css": ("/*", " * {}", " */"),

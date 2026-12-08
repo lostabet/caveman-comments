@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 name: Bug or unsafe edit
 description: Something broke, or a change touched more than a comment.
 labels: [bug]

@@ -454,7 +454,7 @@ class MalformedCase(Property):
                     self.no(lang, data)
 
     def test_harmed_code(self):
-        # junk in: a `LexError`, or a sound list and edits that touch just note text
+        # junk in: a `LexError`, or a sound list and swaps that touch just note text
         for lang, tongue in TONGUES.items():
             rng = random.Random(f"harm {lang}")
             read = changed = 0

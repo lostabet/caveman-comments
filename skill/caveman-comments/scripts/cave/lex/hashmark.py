@@ -112,11 +112,11 @@ class _Shell:
         return min(i, n)
 
     def command(self, i, kind, test=False):
-        # read code from `i`. `kind` says what started it; gives the spot past the end.
+        # read code from `i`. `kind` says what led here; gives the spot past the end.
         src, n = self.src, len(self.src)
         plain = kind in ("top", "sub", "paren")  # key words count just in these
         gap = True  # true: a `#` here starts a note. false: it does not. none: not sure
-        first = True  # a command name may come next
+        first = True  # a `cmd` name may come next
         cases = 0
         self.deeper(i)
         while i < n:
@@ -423,12 +423,12 @@ class _Yaml:
         self.found = []
         self.pos = start  # start of the next line to read
         self.bom = 1 if src.startswith("﻿") else 0
-        self.owner = -1  # column of the last key, `-` or `?`
+        self.owner = -1  # `col` of the last key, `-` or `?`
         self.wants = True  # a node may start on its own line
         self.flow = []  # `[` and `{` not yet shut
         self.flow_plain = False  # a bare word in `[` or `{` ran to the line end
-        self.floor = None  # lines deeper than this go on with bare text
-        self.done = False  # that bare text is over, so no deeper line may come
+        self.floor = None  # lines more deep than this go on with bare text
+        self.done = False  # that bare text is done, so no line more deep may come
 
     def fail(self, pos, why):
         _fail(self.src, pos, why)
@@ -498,11 +498,11 @@ class _Yaml:
     def scan(self, begin, i, stop):
         # read the marks and nodes on one line, from `i`
         src = self.src
-        node = None  # column where this node starts
+        node = None  # `col` where this node starts
         last = None  # the node just read: "plain", "closed" or none
         lead = True  # no key, `-` or `?` yet on this line
         wanted = self.wants
-        long_node = False  # the node began on a line up from here
+        long_node = False  # the node did start on a line up from here
         noted = False
         while True:
             i = _Y_BLANK.match(src, i, stop).end()
@@ -711,7 +711,7 @@ def _toml(src, i):
 
 # ---- `PowerShell` ----
 
-# `PowerShell` reads curly marks as quotes too
+# `PowerShell` reads bent marks as quotes too
 _P_CURLY = {"'": "‘’‚‛", '"': "“”„"}
 _P_ANY_CURLY = _P_CURLY["'"] + _P_CURLY['"']
 _P_SINGLE = re.compile(r"'[^']*(?:''[^']*)*'")

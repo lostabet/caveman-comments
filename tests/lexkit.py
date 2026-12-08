@@ -30,7 +30,7 @@ class LexCase(unittest.TestCase):
             last = c.end
 
     def fuzz(self, lang, alphabet, rounds=3000, seed=1):
-        # junk in: a sound list or LexError, no other crash
+        # junk in: a sound list or `LexError`, no new kind of crash
         rng = random.Random(seed)
         for _ in range(rounds):
             src = "".join(rng.choice(alphabet) for _ in range(rng.randrange(40)))

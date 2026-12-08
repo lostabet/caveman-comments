@@ -200,7 +200,7 @@ def _script(src, typed):
                 tail = src[i + 1:i + 3]
                 if tail[:1] == "/" and (tail[1:] == ">" or (tail[1:] and _starts_name(tail[1:]))):
                     _fail(src, i, "looks like JSX, which is not supported")
-                # `TypeScript` files can not hold `JSX`, so a lone `<` is fine there
+                # `TypeScript` files can not hold `JSX`, so a lone `<` is safe there
                 if not typed and (state != _DIV or broke):
                     _fail(src, i, "looks like JSX, which is not supported")
             if mark == "--" and broke and src.startswith(">", i + 2):
