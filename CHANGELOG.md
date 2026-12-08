@@ -1,6 +1,7 @@
 # Changelog
 
 <!-- unreleased:start -->
+- **Missing paths fail `check` and `scan`** (`cli-missing-path`): `check` and `scan` now exit 2 when a path named on the command line does not exist, and report each such path on stderr.
 - **Command line tool and the six variants** (`cli`): `scripts/caveman.py` provides `scan`, `check`, `apply` (with `--dry-run`), `restore`, `retire`, `purge` and `status`, and honours `variant.json` and a project `.caveman.json`.
 - **Project documentation** (`docs`): Add the README (Caveman voice with Plain English beside it), guides for variants, safety, privacy, compatibility and governance, and CONTRIBUTING, SECURITY and CODE_OF_CONDUCT.
 - **Safe comment editing** (`edit`): Added `edit.apply`, which replaces comment bodies and refuses any change that breaks a code integrity rule.

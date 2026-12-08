@@ -23,7 +23,7 @@ Implemented means merged with passing offline unit tests.
 | `docs` | feature | implemented | README, install, variants, safety, privacy, compatibility, governance, THIRD_PARTY_NOTICES.md (CMUdict), CONTRIBUTING.md, SECURITY.md, Caveman and Plain English | [change](../changes/docs.md) |
 | `website` | feature | implemented | GitHub Pages site explaining benefits, usage, and install per agent with Caveman / Plain English switch | [change](../changes/website.md) |
 | `protect-lone-markers` | bug | implemented | Protect short marker comments that other tools read but protect.reason appears to treat as ordinary prose (found by reading the rules, not by running them), such as HTML `more`, `sse`, `/sse`, `endinject` and `vale off`/`vale on`, so a rewrite cannot break excerpts, asset injection or lint ranges. | [change](../changes/protect-lone-markers.md) |
-| `cli-missing-path` | bug | planned | Make `check` and `scan` exit 2 when a PATH named on the command line does not exist, because a mistyped path is currently only listed as skipped and `check` exits 0, which looks like a clean result. |  |
+| `cli-missing-path` | bug | implemented | Make `check` and `scan` exit 2 when a PATH named on the command line does not exist, because a mistyped path is currently only listed as skipped and `check` exits 0, which looks like a clean result. | [change](../changes/cli-missing-path.md) |
 | `node-shebang` | feature | planned | Recognise extensionless scripts with a `node` shebang as JavaScript, so command-line tools written that way are scanned and checked by the CLI and hooks as shell and Python shebang scripts already are. |  |
 
-18 implemented, 2 planned.
+19 implemented, 1 planned.
