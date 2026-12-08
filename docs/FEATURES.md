@@ -15,7 +15,7 @@ Implemented means merged with passing offline unit tests.
 | `edit` | feature | implemented | edit.apply with every integrity rule in docs/ARCHITECTURE.md | [change](../changes/edit.md) |
 | `repo` | feature | implemented | repo.read/write boundaries | [change](../changes/repo.md) |
 | `store` | feature | implemented | Preserve, restore, retire, purge | [change](../changes/store.md) |
-| `cli` | feature | planned | scripts/caveman.py: scan, check, apply, restore, retire, purge, status; variants |  |
+| `cli` | feature | implemented | scripts/caveman.py: scan, check, apply, restore, retire, purge, status; variants | [change](../changes/cli.md) |
 | `hooks` | feature | planned | Host hook adapters so rules apply and new comments are checked (prioritizing Antigravity, Claude Code, Copilot, Codex; plus Cursor, Windsurf, Gemini CLI) |  |
 | `skill-text` | feature | planned | SKILL.md and references for six variants |  |
 | `installer` | feature | planned | install.py: variant (default practical+leave), agent, scope, uninstall for Antigravity, Claude Code, GitHub Copilot, Codex/ChatGPT, Cursor, Windsurf, Gemini CLI, Ollama/Generic |  |
@@ -23,4 +23,4 @@ Implemented means merged with passing offline unit tests.
 | `docs` | feature | planned | README, install, variants, safety, privacy, compatibility, governance, THIRD_PARTY_NOTICES.md (CMUdict), CONTRIBUTING.md, SECURITY.md, Caveman and Plain English |  |
 | `website` | feature | planned | GitHub Pages site explaining benefits, usage, and install per agent with Caveman / Plain English switch |  |
 
-10 implemented, 7 planned.
+11 implemented, 6 planned.

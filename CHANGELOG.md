@@ -1,6 +1,7 @@
 # Changelog
 
 <!-- unreleased:start -->
+- **Command line tool and the six variants** (`cli`): `scripts/caveman.py` provides `scan`, `check`, `apply` (with `--dry-run`), `restore`, `retire`, `purge` and `status`, and honours `variant.json` and a project `.caveman.json`.
 - **Safe comment editing** (`edit`): Added `edit.apply`, which replaces comment bodies and refuses any change that breaks a code integrity rule.
 - **JavaScript, TypeScript and CSS lexer** (`lex-cfamily`): Comments can now be found in JavaScript, TypeScript and CSS files; files the lexer is unsure about are skipped.
 - **Shell, YAML, TOML and PowerShell comment lexer** (`lex-hashmark`): Added comment finding for shell (sh, bash), YAML, TOML and PowerShell; a file with syntax the lexer cannot classify with certainty is refused with `LexError`.
