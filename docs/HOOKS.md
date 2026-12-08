@@ -60,7 +60,7 @@ If the folder cannot be used, Claude, Codex and Copilot still check edits (and m
 and Cursor cannot pass findings to their next step and stay silent.
 
 ## Wiring
-Nothing here is installed for you. In each command, `PY` is the full path of Python 3.9+ and `CAVE` the full path of
+`install.py` writes these for you (see [INSTALL.md](INSTALL.md)). To wire by hand: in each command, `PY` is the full path of Python 3.9+ and `CAVE` the full path of
 `scripts/caveman.py`; quote them if they hold spaces. Merge into existing files; do not replace them.
 
 **Claude Code**, `.claude/settings.json` or `~/.claude/settings.json` (add `"--opt-in"` for the latter):
