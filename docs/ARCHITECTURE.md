@@ -11,6 +11,8 @@ Everything a user installs lives in `skill/caveman-comments/`.
       scripts/cave/         library
     install.py              copies the skill, writes the variant, wires hooks
 
+Install paths, options and uninstall behaviour are in [INSTALL.md](INSTALL.md).
+
 ## Portability (mandatory)
 The skill and CLI must work across different LLMs and coding agents (Claude, Codex, Antigravity, Copilot, Ollama, and generic/manual setups):
 - `skill/caveman-comments/` (`SKILL.md`, `references/`, `scripts/`) is agent- and model-agnostic; core behavior must not depend on vendor-specific features.
