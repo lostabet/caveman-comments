@@ -62,6 +62,14 @@ Missing a comment is acceptable. Treating code as a comment is a release-blockin
     `MAGIC`, `META` or `DBTITLE`. A Python `jupyter:` header is kept up to its closing `---`.
   - PowerShell script info and help kept: `PSScriptInfo` and the `.KEY` lines (`.VERSION`, `.GUID`, `.SYNOPSIS` and
     the rest), in any letter case. Signed scripts are not lexed at all.
+  - Hidden notebook magic kept: a Python comment line that, after the `#` signs and spaces, starts with `%`, `%%`,
+    `!` or `!!` stuck to a name (`# %matplotlib inline`, `# !pip install numpy`).
+  - Conditional-compile marks kept: a comment line starting `#if`, `#ifdef`, `#ifndef`, `#elif`, `#else`, `#endif`,
+    `#define`, `#undef`, `#include`, `#exclude` or `#endexclude`, in any letter case (`// #ifdef H5`,
+    `/* #endif */`, `<!-- #ifndef MP-WEIXIN -->`). The comments between two marks stay eligible. In Python, shell,
+    YAML, TOML and PowerShell the extra `#` is read as part of the comment sign, so this rule does not apply there.
+  - Block closers kept: an HTML comment line starting `endbower`, `endbuild`, `endinject`, `endinjector`,
+    `endwiredep`, `/build` or `/inject`. Other languages have no closer rule.
   - Asset directives kept: any comment with a line that starts with `=` and then a name, path or quote, such as
     Sprockets `*= require_tree .`.
   - SQL migration marks kept: `!Ups`, `!Downs`, `Up Migration`, `Down Migration`, a lone `up` or `down`, and the

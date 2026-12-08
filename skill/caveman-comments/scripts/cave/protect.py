@@ -104,6 +104,8 @@ _LEAD = _rx(
     r"(?:detect-secrets|renovate|dependabot|codecov|cspell|spell-?checker|markdownlint)\b",
     r"(?:luacheck|stylua|selene|luacov|sqlfluff|psscriptanalyzer|clang-format|editorconfig)\b",
     r"#?(?:end)?region\b",
+    # marks that keep or cut code at build time. the `#` must touch the word
+    r"#(?:ifn?def|if|elif(?:n?def)?|else|endif|define|undef|include|exclude|endexclude)\b",
     r"In\s*\[[\d ]*\]:",
     r"\{\{\{|\}\}\}",
     r"requires\s+-",
@@ -123,7 +125,8 @@ _NOTEBOOK = (
     r"|DBTITLE\b"
 )
 _LEAD_BY_LANG = {
-    "python": _rx(_NOTEBOOK, r"(?i:processname|pidfile)\s*:"),
+    # a `%` or `!` stuck to a name is a `notebook` or shell line, hid so the file runs
+    "python": _rx(_NOTEBOOK, r"(?i:processname|pidfile)\s*:", r"(?:%{1,2}|!{1,2})[A-Za-z_]"),
     "shell": re.compile(r"(?:chkconfig|description|processname|pidfile|config|probe)\s*:", _I),
     "sql": _rx(
         r"\+\s*\w+|(?:liquibase|changeset|rollback|preconditions?|validCheckSum|ignoreLines)\b",
@@ -139,7 +142,11 @@ _LEAD_BY_LANG = {
         "(?-i:" + _NOTEBOOK + ")",
         flags=_I,
     ),
-    "html": re.compile(r"(?:\[|<!|/?ko\b|build:|endbuild\b|noindex\b|/noindex\b|googleo(?:ff|n)\b)"),
+    "html": _rx(
+        r"\[|<!|/?ko\b|build:|noindex\b|/noindex\b|googleo(?:ff|n)\b",
+        # the close of a block that a build tool fills or cuts
+        r"end(?:bower|build|inject|injector|wiredep)\b|/(?:build|inject)(?![\w./-])",
+    ),
     "yaml": re.compile(r"--(?:\s|$)"),  # doc line in a chart file
 }
 # a line that starts with `=` and then a name or path is read by `Sprockets` and its kin
