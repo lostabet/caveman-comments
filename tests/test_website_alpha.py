@@ -175,7 +175,7 @@ class ClaimCase(unittest.TestCase):
         text = words(page())
         for line in ("Big words bad. Short words good. Code stays the same.",
                      "Install once. Code normally. Get caveman comments.", "0.1.0-alpha.1",
-                     "No live agent session is recorded for this alpha.", "nothing enforces it",
+                     "Only Claude Code has a live test, at project scope.", "nothing enforces it",
                      "without warranty of any kind", "version control"):
             with self.subTest(line=line):
                 self.assertIn(line, text)

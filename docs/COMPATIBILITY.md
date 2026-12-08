@@ -5,15 +5,40 @@
 Install paths come from vendor documentation, recorded with sources and dates in [HOSTS.md](HOSTS.md). Vendors change
 these things.
 
-**No live agent session is recorded for `0.1.0-alpha.1`.** What is tested is the installer: automated tests install
-and uninstall in temporary folders and check the files. They do not show that a host reads those files or that a model
-follows the style. Treat every row below as "expected", not "proven".
+One host has a recorded live test of `0.1.0-alpha.1`: Claude Code at project scope, below. For every other agent,
+only the installer is tested (it writes and removes the right files). That does not show that the host reads those
+files or that a model follows the style, so treat those rows as "expected", not "proven".
+
+## Live test: Claude Code
+
+2026-12-08, Claude Code 2.1.339, model `claude-opus-5-5`, Linux. Each session ran headless in a new project under the
+home folder after `python3 install.py --agent claude --project DIR`, with user settings and plugins left out
+(`claude -p PROMPT --setting-sources project,local --strict-mcp-config`). No prompt mentioned caveman speech.
+One session per row:
+
+| Prompt asked for | Result |
+|---|---|
+| a Python TTL cache and retry helper, with comments | header, function, block and inline comments in caveman; docstrings, error messages, code and chat in normal English; `# type: ignore` directives untouched |
+| a JavaScript rate limiter (comments not mentioned) | caveman comments, including JSDoc descriptions; JSDoc tags, error messages and chat normal |
+| a Python slug function in a project with `.caveman.json` `{"enabled": false}` | normal comments |
+
+From the first session:
+
+```python
+# Find sleep time before try number `attempt` (starts at 1). More fail, more wait.
+```
+
+Not tested: user-scope installation in a live session, interactive sessions, subagents, other models, and editing a
+large existing codebase. Three short sessions are not a guarantee that a model always follows the rule.
+
+To repeat it, use a project outside the temporary folder Claude Code uses for its own work: in our run, sessions
+started there loaded no instruction files at all.
 
 ## Agents
 
 | Agent (`--agent`) | Installs skill | Turned on by |
 |---|---|---|
-| `claude` | yes | rules file |
+| `claude` | yes | rules file (live-tested, project scope) |
 | `codex` (`chatgpt`) | yes | marked part of `AGENTS.md` |
 | `antigravity` | yes | rules file |
 | `copilot` | yes | instructions file |

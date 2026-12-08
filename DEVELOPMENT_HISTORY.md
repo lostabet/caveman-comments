@@ -100,7 +100,7 @@ This was a trade, not a free win. The current release has:
 - no check that a comment follows the style, and no check that it is true;
 - no proof that an edit left the code unchanged, so review your diffs;
 - no tool to convert existing comments and restore them later;
-- no recorded live agent session for `0.1.0-alpha.1` (see [compatibility](docs/COMPATIBILITY.md)).
+- one short live test, with Claude Code at project scope, for `0.1.0-alpha.1` (see [compatibility](docs/COMPATIBILITY.md)).
 
 ## Lessons
 

@@ -153,7 +153,7 @@ What is stored on your computer: [docs/PRIVACY.md](docs/PRIVACY.md).
 
 | Caveman | Plain English |
 |---|---|
-| Paths come from maker docs. Live bot tries for this build: none on record. | Automated tests cover installing and uninstalling. No live agent session is recorded for this alpha. |
+| One live bot try: Claude Code, in one project. Rest: paths from maker docs, not tried live. | Claude Code passed a short live test at project scope. For the other agents only installing and uninstalling is tested. |
 
 How well a model follows the style depends on the agent and model. Details:
 [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).

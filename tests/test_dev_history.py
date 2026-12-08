@@ -38,7 +38,7 @@ class PageCase(unittest.TestCase):
         text = flat(PAGE)
         self.assertIn("**not** part of `0.1.0-alpha.1`", text)
         self.assertIn("No measured comparison of model output", text)
-        self.assertIn("no recorded live agent session", text)
+        self.assertIn("one short live test", text)
 
     def test_new_folks_are_sent_to_read_me_first(self):
         head = read(PAGE).split("\n## ", 1)[0]

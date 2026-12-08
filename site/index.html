@@ -148,8 +148,8 @@ def get(key, fetch, max_tries=5):
 cd caveman-comments</code></pre>
   <p class="plain">Then run the lines for your agent from inside the clone. <code>--dry-run</code> lists what would change and changes nothing.</p>
   <p class="cave">Then run the lines for your bot, from where the files sit. <code>--dry-run</code> shows what it would do, and does not do it.</p>
-  <p class="plain"><strong>No live agent session is recorded for this alpha.</strong> Automated tests cover installing and uninstalling. They do not show that an agent reads the files or that a model follows the style.</p>
-  <p class="cave"><strong>No live bot tries on record for this build.</strong> Tests show files go in and come out. They do not show a bot reads them, or does what they ask.</p>
+  <p class="plain"><strong>Only Claude Code has a live test, at project scope.</strong> For the other agents, automated tests cover installing and uninstalling. They do not show that an agent reads the files or that a model follows the style.</p>
+  <p class="cave"><strong>Just <code>Claude Code</code> was tried live, in one code base.</strong> For the rest, tests show files go in and come out. They do not show a bot reads them, or does what they ask.</p>
   <p class="plain">The paths below are the defaults for your user account; <code>~</code> is your home folder. The variables <code>CLAUDE_CONFIG_DIR</code>, <code>CODEX_HOME</code> and <code>COPILOT_HOME</code> can move some of them (see <a href="https://github.com/lostabet/caveman-comments/blob/main/docs/INSTALL.md"><code>INSTALL.md</code></a>). To install into one project only, add <code>--project DIR</code>, and give it again when you uninstall.</p>
   <p class="cave">Paths here are for you, in your home, shown as <code>~</code>. <code>CLAUDE_CONFIG_DIR</code>, <code>CODEX_HOME</code> and <code>COPILOT_HOME</code> can move some (see <a href="https://github.com/lostabet/caveman-comments/blob/main/docs/INSTALL.md"><code>INSTALL.md</code></a>). Want it in just one code base? Add <code>--project DIR</code>, and add it once more to take it out.</p>
 

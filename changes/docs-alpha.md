@@ -10,4 +10,4 @@ The documents still described the earlier engine, with its checker, hooks and va
 New tests in `tests/test_docs_alpha.py` check that local links resolve, that documented `install.py` flags and commands are accepted, that the bill of materials parses with the alpha version and no dictionary entry, and that the README's before and after Python example has the same syntax tree. There was no `tests/test_docs.py` left to update.
 
 ## Limitations
-No live agent session was run, and the README examples are written by hand. The website under `site/` still describes the earlier engine and is left for its own change.
+The README examples are written by hand. Live testing is limited to what `docs/COMPATIBILITY.md` records.
