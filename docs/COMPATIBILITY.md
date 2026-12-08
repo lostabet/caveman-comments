@@ -50,8 +50,8 @@ still reports the words.
 
 ## Python and operating systems
 
-Python 3.9 or newer, standard library only. Development testing was on Linux. The repository's CI configuration lists
-Linux, macOS and Windows; this page makes no claim about the result of any run. On Windows a rewrite is refused while another program holds the file open. Parts of the safety rules (file owner
+Python 3.9 or newer, standard library only. Development testing was on Linux. CI runs the tests on Linux, macOS and Windows, and on Linux with
+Python 3.9; see the repository's Actions page for current results. Live agent sessions were run on Linux only. On macOS the system `bash` is too old for the second shell guard ([SAFETY.md](SAFETY.md)). On Windows a rewrite is refused while another program holds the file open. Parts of the safety rules (file owner
 and mode checks, extended attributes) work differently or less fully outside Linux.
 
 ## Source languages

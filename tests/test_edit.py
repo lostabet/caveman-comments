@@ -324,7 +324,7 @@ class RuleSixCase(EditCase):
 
     def test_tool_that_hangs(self):
         hang = edit.subprocess.TimeoutExpired("bash", 1)
-        with mock.patch.object(edit.shutil, "which", return_value="/bin/bash"):
+        with mock.patch.object(edit.shutil, "which", return_value=os.path.abspath("/bin/bash")):
             with mock.patch.object(edit.subprocess, "run", side_effect=[mock.Mock(returncode=0), hang]):
                 self.no(b"# a\n", "shell", {0: " b"}, "but not the new one")
 

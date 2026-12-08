@@ -338,6 +338,7 @@ class ChangedCase(RepoCase):
         path = self.late(lambda path: self.put("a.py", b"x = 2\n"))
         self.assertEqual(self.get(path), b"x = 2\n")
 
+    @unittest.skipIf(os.name == "nt", "`Windows` has no such mode bits")
     def test_late_mode_change(self):
         path = self.late(lambda path: os.chmod(path, 0o700))
         self.assertEqual(self.get(path), TEXT)

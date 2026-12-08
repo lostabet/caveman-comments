@@ -27,7 +27,7 @@ can enforce.
 - Shell, in addition: `bash` prints the old and new file back without comments (`--pretty-print`, which runs nothing).
   If it can print the old one, both printouts must be the same, so text that `bash` reads as code or string cannot be
   changed. This is a second guard in case the shell reader is wrong. It does nothing where `bash` is missing, is too old
-  to print, or cannot parse the file. A leading byte order mark is left out of this comparison, although `bash` itself
+  to print (the `bash` 3.2 that ships with macOS is), or cannot parse the file. A leading byte order mark is left out of this comparison, although `bash` itself
   reads a `#` stuck to it as part of a command, not as a comment.
 - Every file in the request is checked before any is written. A write that then fails stops the run and is reported;
   files already written stay rewritten.
