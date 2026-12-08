@@ -109,6 +109,7 @@ Missing a comment is acceptable. Treating code as a comment is a release-blockin
 5. After the edit the file lexes to the same number of comments; text outside edited bodies is byte-identical.
 6. Python: `ast.dump` is unchanged. Other languages: run a local syntax checker only when installed
    (`node --check`, `bash -n`, `luac -p`); if the original passes and the result fails, refuse. Never execute user code.
+   Shell also: if `bash --pretty-print` can print the original, it must print the result byte for byte the same.
 
 How `edit.apply` reads these rules:
 - One bad edit refuses the whole call. A file that does not lex, an index that does not exist, or a body that is not
@@ -121,6 +122,12 @@ How `edit.apply` reads these rules:
 - Rule 6: the checker gets a temporary copy, a reduced environment and only absolute `PATH` entries. A result check
   that times out or cannot start refuses. JavaScript is checked as CommonJS, so ES modules get no `node` check.
   TypeScript and the other languages have no checker.
+- Rule 6, shell print: the command is `bash --noprofile --norc --pretty-print -n FILE`, which parses, drops comments and
+  runs nothing. It runs after the `bash -n` rule, with the same copy, environment and time limit. `-O extglob` is also
+  tried, for both files, when the plain print of the original fails or the original holds the text `extglob`; each way
+  that prints the original must print the result the same. A result that then fails to print, or times out, refuses.
+  If no way prints the original (an old `bash`, or code it cannot parse), only the `bash -n` rule applies. A leading
+  BOM is left out of both printed copies.
 
 ## Boundaries (`repo`)
 Path resolves inside `root`; no symlinks in any component; regular file; at most 1 MiB; not git-ignored; not under

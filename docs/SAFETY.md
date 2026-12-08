@@ -24,6 +24,11 @@ can enforce.
 - JavaScript, shell and Lua: if `node`, `bash` or `luac` is installed and accepts the old file, it must accept the new
   one. ES modules and TypeScript get no
   `node` check. Other languages have no syntax checker.
+- Shell, in addition: `bash` prints the old and new file back without comments (`--pretty-print`, which runs nothing).
+  If it can print the old one, both printouts must be the same, so text that `bash` reads as code or string cannot be
+  changed. This is a second guard in case the shell reader is wrong. It does nothing where `bash` is missing, is too old
+  to print, or cannot parse the file. A leading byte order mark is left out of this comparison, although `bash` itself
+  reads a `#` stuck to it as part of a command, not as a comment.
 - Every file in the request is checked before any is written. A write that then fails stops the run and is reported;
   files already written stay rewritten.
 - Files outside the project, links, ignored, vendored, build, generated, read-only and files over 1 MiB are refused.

@@ -5,8 +5,8 @@
 The installer and the bundled scripts make no network requests, collect no usage data and need no account.
 
 They do start these local programs when they are present: `git` (read-only questions about which files are ignored or
-changed, and the last committed version of a file), and `node --check`, `bash -n` or `luac -p` (syntax checks on a
-temporary copy of a file being rewritten). The hooks tell `git` not to fetch missing objects; an older `git` may not
+changed, and the last committed version of a file), and `node --check`, `bash -n`, `bash --pretty-print -n` or `luac -p`
+(parse-only checks on a temporary copy of a file being rewritten). The hooks tell `git` not to fetch missing objects; an older `git` may not
 honour that in a partial clone.
 
 **Your coding agent is a separate matter.** The skill is instructions and tools used by an agent you chose. That agent
