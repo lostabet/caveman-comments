@@ -60,6 +60,18 @@ Missing a comment is acceptable. Treating code as a comment is a release-blockin
 6. Python: `ast.dump` is unchanged. Other languages: run a local syntax checker only when installed
    (`node --check`, `bash -n`, `luac -p`); if the original passes and the result fails, refuse. Never execute user code.
 
+How `edit.apply` reads these rules:
+- One bad edit refuses the whole call. A file that does not lex, an index that does not exist, or a body that is not
+  text also raise `Refused`.
+- Rule 3: the new body may use `\n` or `\r\n`; each break is written as the old body had it at that place.
+- Rule 4: the signs `* / ! # -` stuck to the start of a body stay as they were, no comment mark of the language may
+  be gained, and the new body must itself pass `protect.reason`. So an empty body, non-English letters, or text that
+  looks like code is refused. Tab is the only control character allowed.
+- Rule 5: every comment must be found again where the splice puts it, with the same kind.
+- Rule 6: the checker gets a temporary copy, a reduced environment and only absolute `PATH` entries. A result check
+  that times out or cannot start refuses. JavaScript is checked as CommonJS, so ES modules get no `node` check.
+  TypeScript and the other languages have no checker.
+
 ## Boundaries (`repo`)
 Path resolves inside `root`; no symlinks in any component; regular file; at most 1 MiB; not git-ignored; not under
 vendored or build folders; no generated-file marker; write is atomic, keeps permissions, and is refused if the file
