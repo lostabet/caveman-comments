@@ -62,3 +62,13 @@ see [SECURITY.md](../SECURITY.md).
 ## Restore with twin code
 
 `restore` finds a comment by its new text and the code lines near it. If you delete a converted comment and write the same words at a spot with the same nearby code, `restore` can put the old comment there. Only comment text changes. Review the result with version control.
+
+## Shell files that are skipped on purpose
+
+The shell reader skips a whole file when it cannot be sure what a word means. A common case: the bare word `case` as an
+argument inside `$( )`, as in `$(grep -c case "$f")`. Whether `case` there opens a `case` block decides where the
+`$( )` ends, and a wrong guess turns string text into a "comment". Quoting the word (`"case"`) avoids the skip. In a
+review of 507 installed `sh` and `bash` scripts, 8 were skipped, none for this reason.
+
+Shell is the hardest language here: repeated reviews found rare constructs that were read wrongly. Review shell diffs
+with extra care.
