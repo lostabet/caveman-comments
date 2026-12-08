@@ -6,7 +6,7 @@ Implemented means merged with passing offline unit tests.
 | Feature | Area | Status | Description | Record |
 |---|---|---|---|---|
 | `words` | feature | implemented | words.check per docs/LANGUAGE.md, word list from CMUdict, terms.txt | [change](../changes/words.md) |
-| `lex-cfamily` | feature | planned | JavaScript, TypeScript, CSS lexer; refuse when unsure |  |
+| `lex-cfamily` | feature | implemented | JavaScript, TypeScript, CSS lexer; refuse when unsure | [change](../changes/lex-cfamily.md) |
 | `lex-python` | feature | planned | Python lexer on tokenize; docstrings are not comments |  |
 | `lex-hashmark` | feature | planned | Shell, YAML, TOML, PowerShell lexer |  |
 | `lex-luasql` | feature | planned | Lua and SQL lexer |  |
@@ -23,4 +23,4 @@ Implemented means merged with passing offline unit tests.
 | `docs` | feature | planned | README, install, variants, safety, privacy, compatibility, governance, THIRD_PARTY_NOTICES.md (CMUdict), CONTRIBUTING.md, SECURITY.md, Caveman and Plain English |  |
 | `website` | feature | planned | GitHub Pages site explaining benefits, usage, and install per agent with Caveman / Plain English switch |  |
 
-1 implemented, 16 planned.
+2 implemented, 15 planned.
