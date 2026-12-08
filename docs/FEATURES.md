@@ -10,6 +10,6 @@ Implemented means merged with passing offline unit tests.
 | `live-agent-acceptance` | test | planned | Verify clean-env live-agent acceptance (install -> ordinary prompt -> caveman comments + normal chat) |  |
 | `docs-alpha` | docs | implemented | Update README.md, docs/, and licensing notices for simplified v0.1.0-alpha.1 product | [change](../changes/docs-alpha.md) |
 | `dev-history` | docs | implemented | Create DEVELOPMENT_HISTORY.md documenting the v1 engine, lessons learned, and transition to minimal skill | [change](../changes/dev-history.md) |
-| `website-alpha` | feature | planned | Update site/ GitHub Pages landing page for simplified v0.1.0-alpha.1 product |  |
+| `website-alpha` | feature | implemented | Update site/ GitHub Pages landing page for simplified v0.1.0-alpha.1 product | [change](../changes/website-alpha.md) |
 
-4 implemented, 2 planned.
+5 implemented, 1 planned.
