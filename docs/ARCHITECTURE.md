@@ -54,6 +54,8 @@ Missing a comment is acceptable. Treating code as a comment is a release-blockin
   - An `alias` word, in any quoting (`'alias'`, `al\ias`, `"alias"`), in a file that also has a `sh` or `dash`
     shebang or the text `posix` (any letter case) or `expand_aliases`. `bash --pretty-print` does not show aliases.
   - `((` or `$((` in code in a file with a `sh` or `dash` shebang. The lexer reads the shebang from the text itself.
+    Such a file is skipped entirely, by `scan`, `apply`, `check` and hooks. A file with no shebang is read as `bash`
+    reads it, even if it is run with `sh`.
 
   PowerShell: after `--%`, a `|` or `&&` later on the line raises.
   Lua: standard Lua only; `/*`, backticks, `!` and other characters it cannot hold raise, as does a long bracket
@@ -129,7 +131,8 @@ Missing a comment is acceptable. Treating code as a comment is a release-blockin
 6. Python: `ast.dump` is unchanged. Other languages: run a local syntax checker only when installed
    (`node --check`, `bash -n`, `luac -p`); if the original passes and the result fails, refuse. Never execute user code.
    Shell fails closed: `bash --pretty-print` must print the original, and must print the result byte for byte the same,
-   or the edit is refused. A shell file with a byte order mark, or one that reads its own text, is always refused.
+   or the edit is refused. A shell file with a byte order mark is always refused. For a script that reads its own
+   text, common forms are refused (see "own text" below).
 
 How `edit.apply` reads these rules:
 - One bad edit refuses the whole call. A file that does not lex, an index that does not exist, or a body that is not
@@ -151,9 +154,14 @@ How `edit.apply` reads these rules:
   its dry run, and `restore`. They do not change `scan`, `check` or hooks.
 - Rule 6, shell BOM: `bash` reads the mark as part of the first word, so a first-line "comment" is a command. Every
   change to such a file is refused.
-- Rule 6, own text: refused when `sed`, `grep`, `awk` (also `egrep`, `fgrep`, `gawk`, `mawk`, `nawk`), `head`, `tail`
-  or `cat` is given `$0` or `BASH_SOURCE`, as an argument or with `<`, directly or through a name set to one of them
-  (also through `readlink` or `realpath`). This is a text check; other ways of reading the file are not seen.
+- Rule 6, own text: common forms are refused. These are `sed`, `grep`, `awk` (also `egrep`, `fgrep`, `gawk`, `mawk`,
+  `nawk`), `head`, `tail`, `cat`, `cut`, `perl`, `mapfile` or `readarray` given `$0` or `BASH_SOURCE`, and any `<` or
+  `<>` redirect from one of them, directly or through a name set to one of them (also through `readlink` or
+  `realpath`). Separators and `<` inside quotes, `${...}` and `((` are text, and a `$(...)` or backtick span holding
+  its own separators does not split the command around it. This is a text check that leans to refusing: a quoted
+  message that names a tool before `$0` is refused too. Not caught: `$0` passed through a function or through any
+  other variable, an alias defined in a sourced file, other tools and other ways of reading the file. A file with no
+  shebang that is run with `sh` is not caught either; it is read as `bash` reads it.
 
 ## Boundaries (`repo`)
 Path resolves inside `root`; no symlinks in any component; regular file; at most 1 MiB; not git-ignored; not under
