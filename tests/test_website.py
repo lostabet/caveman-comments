@@ -289,7 +289,8 @@ class RunCase(unittest.TestCase):
         self.root = os.path.join(top, "work")
         os.mkdir(self.home)
         os.mkdir(self.root)
-        env = {key: value for key, value in os.environ.items() if key not in ("CODEX_HOME", "COPILOT_HOME")}
+        moved = ("CLAUDE_CONFIG_DIR", "CODEX_HOME", "COPILOT_HOME")
+        env = {key: value for key, value in os.environ.items() if key not in moved}
         env.update(HOME=self.home, USERPROFILE=self.home, APPDATA=os.path.join(self.home, "AppData"))
         for patch in (
             mock.patch.dict(os.environ, env, clear=True),

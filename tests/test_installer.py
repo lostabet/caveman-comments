@@ -68,7 +68,8 @@ class Case(unittest.TestCase):
         self.root = os.path.join(self.top, "work")
         os.mkdir(self.home)
         os.mkdir(self.root)
-        env = {key: value for key, value in os.environ.items() if key not in ("CODEX_HOME", "COPILOT_HOME")}
+        moved = ("CLAUDE_CONFIG_DIR", "CODEX_HOME", "COPILOT_HOME")
+        env = {key: value for key, value in os.environ.items() if key not in moved}
         env.update(HOME=self.home, USERPROFILE=self.home, APPDATA=os.path.join(self.home, "AppData"))
         for patch in (
             mock.patch.dict(os.environ, env, clear=True),
@@ -322,7 +323,9 @@ class MergeCase(Case):
     def test_new_python_swaps_the_hooks(self):
         other = self.write("bin/python-two", "")
         self.put_in("claude")
-        self.put_in("claude", "--python", other)
+        # the file can not run; the run check has its own tests
+        with mock.patch.object(install, "_check_python"):
+            self.put_in("claude", "--python", other)
         held = self.load(".claude/settings.json")["hooks"]
         for groups in held.values():
             self.assertEqual(len(groups), 1)
