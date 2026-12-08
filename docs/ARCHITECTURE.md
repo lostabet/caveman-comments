@@ -23,6 +23,8 @@ Missing a comment is acceptable. Treating code as a comment is a release-blockin
 ## Contracts (`scripts/cave/`)
 - `model.Comment(start, end, body_start, body_end, kind)`: offsets into the decoded text. `kind` is `line` or `block`.
 - `lex.comments(src, lang) -> list[Comment]`, ordered, non-overlapping. Raises `LexError`. Handles `\n` and `\r\n`.
+  Python: docstrings and strings are never comments; the file must also parse with the running Python; comments
+  inside f-string fields are not reported.
 - `words.check(body, mode, terms=frozenset(), identifiers=frozenset()) -> list[(word, reason)]`; `mode` is `strict` or `practical`.
   `terms` adds to the built-in `data/terms.txt` and is used in practical mode only.
 - `words.load_terms(root) -> frozenset`: the project `.caveman-terms`; empty if missing, raises `Refused` if unsafe.
