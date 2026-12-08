@@ -310,7 +310,8 @@ class ClaudeHomeCase(Case):
             self.assertIn("CLAUDE_CONFIG_DIR", out)
             for name in ("skills/caveman-comments/SKILL.md", "rules/caveman-comments.md", "settings.json"):
                 self.assertTrue(self.there(name, self.moved), name)
-            self.assertIn(self.moved, self.read("settings.json", self.moved))
+            # in `JSON` text a back slash shows up twice
+            self.assertIn(json.dumps(self.moved)[1:-1], self.read("settings.json", self.moved))
             self.assertEqual(base.tree(self.home), {})
             self.take_out("claude")
         self.assertFalse(os.path.exists(self.moved))

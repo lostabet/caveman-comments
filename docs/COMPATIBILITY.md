@@ -51,7 +51,7 @@ still reports the words.
 ## Python and operating systems
 
 Python 3.9 or newer, standard library only. Development testing was on Linux. The repository's CI configuration lists
-Linux, macOS and Windows; this page makes no claim about the result of any run. Parts of the safety rules (file owner
+Linux, macOS and Windows; this page makes no claim about the result of any run. On Windows a rewrite is refused while another program holds the file open. Parts of the safety rules (file owner
 and mode checks, extended attributes) work differently or less fully outside Linux.
 
 ## Source languages

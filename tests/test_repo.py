@@ -99,8 +99,10 @@ class PlainCase(RepoCase):
         self.assertEqual(self.get(path), data.replace(b"a note", b"my note"))
 
     def test_missing(self):
-        self.no("gone.py", "No such file")
-        self.no("gone/a.py", "No such file")
+        # each `os` words this its own way
+        said = "No such file|cannot find"
+        self.no("gone.py", said)
+        self.no("gone/a.py", said)
         self.assertFalse(os.path.exists(self.path("gone.py")))
 
     def test_bad_root(self):
@@ -352,6 +354,7 @@ class ChangedCase(RepoCase):
 
 
 class ModeCase(RepoCase):
+    @unittest.skipIf(os.name == "nt", "`Windows` has no such mode bits")
     def test_mode_kept(self):
         for mode in (0o600, 0o644, 0o755, 0o664, 0o640):
             with self.subTest(mode=oct(mode)):
@@ -361,6 +364,7 @@ class ModeCase(RepoCase):
                 self.assertEqual(stat.S_IMODE(os.stat(path).st_mode), mode)
                 os.unlink(path)
 
+    @unittest.skipUnless(hasattr(os, "getuid"), "no file owners here")
     def test_owner_is_set_back(self):
         # a true swap of boss needs rights a test may not have, so watch the call
         spot = types.SimpleNamespace(shown="a.py", folder=self.root, name="a.py", fd=None)
@@ -371,6 +375,7 @@ class ModeCase(RepoCase):
             chown.assert_called_once_with(handle.fileno(), info.st_uid, info.st_gid)
             self.assertEqual(stat.S_IMODE(os.fstat(handle.fileno()).st_mode), 0o640)
 
+    @unittest.skipUnless(hasattr(os, "getuid"), "no file owners here")
     def test_owner_that_can_not_be_kept(self):
         info = types.SimpleNamespace(st_uid=os.getuid() + 1, st_gid=os.getgid(), st_mode=0o100644)
         spot = types.SimpleNamespace(shown="a.py")
@@ -399,6 +404,7 @@ class ModeCase(RepoCase):
 
 
 class AtomicCase(RepoCase):
+    @unittest.skipIf(os.name == "nt", "`Windows` will not swap out a file that is held open")
     def test_new_file_takes_the_place(self):
         path = self.put("a.py")
         with open(path, "rb") as old:
@@ -464,11 +470,14 @@ class GitCase(RepoCase):
         self.put("a.py")
         self.git("add", "a.py")
         self.put(".gitignore", b"\\[a].py\n:b.py\n-c.py\n")
-        for name in ("[a].py", ":b.py", "-c.py"):
+        # `Windows` can not name a file with `:` in it
+        names = ("[a].py", "-c.py") if os.name == "nt" else ("[a].py", ":b.py", "-c.py")
+        for name in names:
             with self.subTest(name=name):
                 self.put(name)
                 self.no(name, "ignored by `git`")
-        for name in ("*.py", ":(top)d.py", "e f.py", "[id].py"):
+        names = ("e f.py", "[id].py") if os.name == "nt" else ("*.py", ":(top)d.py", "e f.py", "[id].py")
+        for name in names:
             with self.subTest(name=name):
                 self.put(name)
                 self.yes(name)

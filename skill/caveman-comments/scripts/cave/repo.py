@@ -70,6 +70,9 @@ def _split(root, path):
                 break
         else:
             raise Refused(path + ": outside the root")
+    elif rest.startswith(os.sep):
+        # `Windows` since 3.13 does not call `/a` a full path, but it is not one from the root
+        raise Refused(path + ": outside the root")
     parts = rest.split(os.sep)
     if parts[-1] in ("", "."):
         raise Refused(path + ": not a file name")

@@ -271,14 +271,14 @@ class RuleSixCase(EditCase):
             self.fake(b"if x:\n    pass\n", "python", "if")
 
     def test_old_passes_new_fails(self):
-        with mock.patch.object(edit.shutil, "which", return_value="/bin/tool"):
+        with mock.patch.object(edit.shutil, "which", return_value=os.path.abspath("/bin/tool")):
             for lang in ("javascript", "shell", "lua"):
                 with self.subTest(lang=lang):
                     with mock.patch.object(edit, "_passes", side_effect=[True, False]):
                         self.no(SAMPLES[lang].encode(), lang, {0: " b"}, "but not the new one")
 
     def test_old_fails_so_no_say(self):
-        with mock.patch.object(edit.shutil, "which", return_value="/bin/tool"):
+        with mock.patch.object(edit.shutil, "which", return_value=os.path.abspath("/bin/tool")):
             with mock.patch.object(edit, "_passes", return_value=False) as passes:
                 self.assertEqual(edit.apply(b"# a\n", "shell", {0: " b"}), b"# b\n")
         self.assertEqual(passes.call_count, 1)
