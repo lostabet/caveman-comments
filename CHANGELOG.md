@@ -2,6 +2,7 @@
 
 <!-- unreleased:start -->
 - **Command line tool and the six variants** (`cli`): `scripts/caveman.py` provides `scan`, `check`, `apply` (with `--dry-run`), `restore`, `retire`, `purge` and `status`, and honours `variant.json` and a project `.caveman.json`.
+- **Project documentation** (`docs`): Add the README (Caveman voice with Plain English beside it), guides for variants, safety, privacy, compatibility and governance, and CONTRIBUTING, SECURITY and CODE_OF_CONDUCT.
 - **Safe comment editing** (`edit`): Added `edit.apply`, which replaces comment bodies and refuses any change that breaks a code integrity rule.
 - **Property and adversarial tests for every language** (`fuzz`): Added seeded property and adversarial tests for all 11 lexed languages, and fixed a crash they found: a path holding a lone surrogate character is now refused instead of raising `UnicodeEncodeError`.
 - **Host hooks** (`hooks`): Added `caveman.py hook EVENT --host HOST`: adapters that give the rules to an agent and check new or changed comments for Claude Code, Codex, Antigravity, Copilot and Cursor, with rules only for Devin (Windsurf) and Gemini CLI.

@@ -20,7 +20,7 @@ Implemented means merged with passing offline unit tests.
 | `skill-text` | feature | implemented | SKILL.md and references for six variants | [change](../changes/skill-text.md) |
 | `installer` | feature | implemented | install.py: variant (default practical+leave), agent, scope, uninstall for Antigravity, Claude Code, GitHub Copilot, Codex/ChatGPT, Cursor, Windsurf, Gemini CLI, Ollama/Generic | [change](../changes/installer.md) |
 | `fuzz` | feature | implemented | Property and adversarial tests for integrity, boundaries, every language | [change](../changes/fuzz.md) |
-| `docs` | feature | planned | README, install, variants, safety, privacy, compatibility, governance, THIRD_PARTY_NOTICES.md (CMUdict), CONTRIBUTING.md, SECURITY.md, Caveman and Plain English |  |
+| `docs` | feature | implemented | README, install, variants, safety, privacy, compatibility, governance, THIRD_PARTY_NOTICES.md (CMUdict), CONTRIBUTING.md, SECURITY.md, Caveman and Plain English | [change](../changes/docs.md) |
 | `website` | feature | planned | GitHub Pages site explaining benefits, usage, and install per agent with Caveman / Plain English switch |  |
 
-15 implemented, 2 planned.
+16 implemented, 1 planned.
