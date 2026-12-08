@@ -25,6 +25,12 @@ Missing a comment is acceptable. Treating code as a comment is a release-blockin
 - `lex.comments(src, lang) -> list[Comment]`, ordered, non-overlapping. Raises `LexError`. Handles `\n` and `\r\n`.
   Python: docstrings and strings are never comments; the file must also parse with the running Python; comments
   inside f-string fields are not reported.
+  Lua: standard Lua only; `/*`, backticks, `!` and other characters it cannot hold raise, as does a long bracket
+  after `//` on the same line. A first line starting with `#` is not a comment.
+  SQL: the dialect is unknown, so places where dialects could disagree on what is a comment raise: nested block
+  comments, `#`, `//`, a backslash before a quote or outside quotes, `--` with no space after it (except at the start
+  of a statement), a lone CR ending a line comment, and quoting or tool commands the lexer cannot follow. Text in
+  dollar quotes is a string. `/*!`, `/*M!` and `/*+` may be run by the database and are not reported.
 - `words.check(body, mode, terms=frozenset(), identifiers=frozenset()) -> list[(word, reason)]`; `mode` is `strict` or `practical`.
   `terms` adds to the built-in `data/terms.txt` and is used in practical mode only.
 - `words.load_terms(root) -> frozenset`: the project `.caveman-terms`; empty if missing, raises `Refused` if unsafe.
