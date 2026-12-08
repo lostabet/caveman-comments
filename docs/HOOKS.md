@@ -23,6 +23,11 @@ a live host.**
 
 "Instruction only" means the rules ask the agent to run `caveman.py check PATH` itself.
 
+The rules text prints that command as `... --root "PROJECT" check PATH`, so it works from any folder; a relative
+`PATH` is then read from the project root. A root holding `"`, `$`, a backtick, `\` or `!` is quoted for a POSIX
+shell instead. If the root cannot be quoted safely (control or other hidden characters; on Windows `$`, `%` or a
+backtick), the command has no `--root` and the text says to run it in the project folder.
+
 Why some hosts get less:
 - **Gemini CLI, Devin**: HOSTS.md does not confirm what their edit hooks receive.
 - **Copilot**: the `toolArgs` field names are unverified, so the hook asks git which files changed. Without git it
@@ -46,6 +51,12 @@ Only comments that `caveman.py check` would report (protected comments are never
 reported again only if it was fixed or removed and then written again.
 
 Files outside the project root, ignored, generated, vendored, linked, over 1 MiB or not lexable are passed over.
+
+## Several workspace roots
+Antigravity and Cursor can name more than one root; each has its own config, and the rules text is given for each.
+A report then names files by full path. If the findings come under different `mode`s, each mode gets its own heading
+line above its findings, in warnings and in `strict` blocks; the 20 listed findings are shared between the headings.
+The mode named is the one in force when the report is made.
 
 ## Config
 `enforcement: off` or `"enabled": false` makes every hook do nothing, including the rules text.

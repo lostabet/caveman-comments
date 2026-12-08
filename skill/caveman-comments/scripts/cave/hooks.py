@@ -8,6 +8,7 @@ import hashlib
 import json
 import os
 import secrets
+import shlex
 import shutil
 import stat
 import subprocess
@@ -594,28 +595,47 @@ def _alive(root, found, cfg, terms):
 # ---- what we say ----
 
 
-def _listed(found):
+def _listed(found, room):
     lines = [
         "- {}:{}: {}".format(
             item["file"], item["line"],
             ", ".join("`{}` ({})".format(word, why) for word, why in item["bad"]),
         )
-        for item in found[:_LINES]
+        for item in found[:room]
     ]
-    if len(found) > _LINES:
-        lines.append("- and {} more".format(len(found) - _LINES))
+    if len(found) > room:
+        lines.append("- and {} more".format(len(found) - room))
     return [survey.clean(line)[:300] for line in lines]
 
 
-def _report(found, mode, hold):
-    head = "Caveman Comments: new or changed comments break the `{}` word rules.".format(mode)
+def _report(found, hold):
+    # one head for each mode, as two roots may not have the same one
+    groups = {}
+    for item in found:
+        groups.setdefault(item["mode"], []).append(item)
+    head = "Caveman Comments: new or changed comments break the `{}` word rules."
     if hold:
         head = (
             "Caveman Comments: `enforcement` is `strict`. These new or changed comments break the "
-            "`{}` word rules and need a rewrite before the work is done.".format(mode)
+            "`{}` word rules and need a rewrite before the work is done."
         )
-    tail = "Words are one syllable; code names go in backticks. Each comment is reported once."
-    return "\n".join([head, *_listed(found), tail])
+    out = []
+    for mode, items in groups.items():
+        # the groups share the room; a short one leaves what it does not use
+        room = max(_LINES // len(groups), _LINES - (len(found) - len(items)))
+        out.extend([head.format(mode), *_listed(items, room)])
+    out.append("Words are one syllable; code names go in backticks. Each comment is reported once.")
+    return "\n".join(out)
+
+
+def _quoted(path):
+    # `path` as one shell word, or `None` if we can not be sure of it
+    if survey.clean(path) != path:
+        return None
+    odd = '"$`%' if os.name == "nt" else '"$`\\!'
+    if not any(char in path for char in odd):
+        return '"{}"'.format(path)
+    return None if os.name == "nt" else shlex.quote(path)
 
 
 def _rules(root, host, cfg):
@@ -637,8 +657,14 @@ def _rules(root, host, cfg):
         }[cfg.existing],
         "Licence, tool directive, doc tag, TODO and URL comments and commented-out code stay as they are.",
         "A comment that cannot be made both short and true stays in plain English.",
-        "Command line checker: {} check PATH".format(run),
     ]
+    # name the root, as the shell may not be in it when this is run
+    spot = _quoted(root)
+    if spot:
+        out.append("Command line checker: {} --root {} check PATH".format(run, spot))
+        out.append("The checker reads a relative PATH from the `--root` folder.")
+    else:
+        out.append("Command line checker, run in the project folder: {} check PATH".format(run))
     if "post-tool" not in EVENTS[host]:
         out.append("No hook checks edits in this host; the checker is run by hand after comments change.")
     return "\n".join(survey.clean(line) for line in out)
@@ -744,7 +770,6 @@ class _Call:
 
     def after(self):
         now, hold, soft = [], [], []
-        mode = None
         for top, edits in self.targets().items():
             cfg, terms = self.rules[top]
             with _state(top, self.session) as state:
@@ -758,7 +783,6 @@ class _Call:
                     found.extend(_check(top, name, how, cfg, terms, state))
                 if not found:
                     continue
-                mode = cfg.mode
                 strict = cfg.enforcement == "strict"
                 if self.host in ("antigravity", "cursor"):
                     state["pending"] = (state["pending"] + found)[-_KEPT:]
@@ -770,15 +794,15 @@ class _Call:
         if self.host in ("antigravity", "cursor") or not now:
             return {}  # told at the next step that can take text
         if self.host == "copilot":
-            return _context(self.host, self.event, _report(now, mode, False))
-        out = _context(self.host, self.event, _report(soft, mode, False)) if soft else {}
+            return _context(self.host, self.event, _report(now, False))
+        out = _context(self.host, self.event, _report(soft, False)) if soft else {}
         if hold:
-            out.update({"decision": "block", "reason": _report(hold, mode, True)})
+            out.update({"decision": "block", "reason": _report(hold, True)})
         return out
 
     def drain(self, box):
         # take what is kept in `box` for this chat, less what has since been fixed
-        out, mode = [], None
+        out = []
         for top, (cfg, terms) in self.rules.items():
             if box == "held" and cfg.enforcement != "strict":
                 continue
@@ -788,29 +812,31 @@ class _Call:
                 found = _alive(top, items, cfg, terms)
             if found:
                 out.extend(self.shown(top, found))
-                mode = cfg.mode
-        return out, mode
+        return out
 
     def shown(self, top, found):
+        # each find takes the mode of its root as of now, so old state needs none.
         # with two or more roots, a short name does not say which one
-        if len(self.rules) < 2:
-            return found
-        return [dict(item, file=os.path.join(top, item["file"])) for item in found]
+        mode, many = self.rules[top][0].mode, len(self.rules) > 1
+        return [
+            dict(item, mode=mode, file=os.path.join(top, item["file"]) if many else item["file"])
+            for item in found
+        ]
 
     def flush(self):
-        found, mode = self.drain("pending")
+        found = self.drain("pending")
         if not found:
             return {}
-        return _context(self.host, self.event, _report(found, mode, False))
+        return _context(self.host, self.event, _report(found, False))
 
     def stop(self):
         # once we have made the bot go on, do not do it twice in a row
         busy = self.payload.get("continuationActive" if self.host == "antigravity" else "stop_hook_active")
-        found, mode = self.drain("held")
+        found = self.drain("held")
         if busy or not found:
             return {}
         word = "continue" if self.host == "antigravity" else "block"
-        return {"decision": word, "reason": _report(found, mode, True)}
+        return {"decision": word, "reason": _report(found, True)}
 
 
 def _is_find(item):
