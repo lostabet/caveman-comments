@@ -13,7 +13,7 @@ Implemented means merged with passing offline unit tests.
 | `lex-html` | feature | implemented | HTML comment lexer | [change](../changes/lex-html.md) |
 | `protect` | feature | implemented | protect.reason: licences, directives, annotations, doc tags, markers, commented-out code, when unsure | [change](../changes/protect.md) |
 | `edit` | feature | implemented | edit.apply with every integrity rule in docs/ARCHITECTURE.md | [change](../changes/edit.md) |
-| `repo` | feature | planned | repo.read/write boundaries |  |
+| `repo` | feature | implemented | repo.read/write boundaries | [change](../changes/repo.md) |
 | `store` | feature | planned | Preserve, restore, retire, purge |  |
 | `cli` | feature | planned | scripts/caveman.py: scan, check, apply, restore, retire, purge, status; variants |  |
 | `hooks` | feature | planned | Host hook adapters so rules apply and new comments are checked (prioritizing Antigravity, Claude Code, Copilot, Codex; plus Cursor, Windsurf, Gemini CLI) |  |
@@ -23,4 +23,4 @@ Implemented means merged with passing offline unit tests.
 | `docs` | feature | planned | README, install, variants, safety, privacy, compatibility, governance, THIRD_PARTY_NOTICES.md (CMUdict), CONTRIBUTING.md, SECURITY.md, Caveman and Plain English |  |
 | `website` | feature | planned | GitHub Pages site explaining benefits, usage, and install per agent with Caveman / Plain English switch |  |
 
-8 implemented, 9 planned.
+9 implemented, 8 planned.
