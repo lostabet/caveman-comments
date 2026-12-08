@@ -104,9 +104,9 @@ class NoteCase(unittest.TestCase):
         self.assertEqual(out, src.replace("old", "new").encode())
 
     def test_refused_places(self):
-        for src, why in (
-            # `bash` takes `then\r` as a word, so it can not read this
-            ("if true; then\r\n  # old one\r\n  echo a\r\nfi\r\n", "cannot print the old file|cannot be checked"),
+        # `bash` takes `then\r` as a word, so it can not read this. the one on `Windows` lets it by.
+        crlf = ("if true; then\r\n  # old one\r\n  echo a\r\nfi\r\n", "cannot print the old file|cannot be checked")
+        for src, why in (() if os.name == "nt" else (crlf,)) + (
             ("﻿# old one\necho a\n", "BOM"),
         ):
             with self.subTest(src=src):

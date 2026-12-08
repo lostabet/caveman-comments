@@ -278,6 +278,7 @@ class TrueBashCase(Case):
     def test_extglob(self):
         self.good(b"# old\necho !(a)\n")
 
+    @unittest.skipIf(os.name == "nt", "the `bash` on `Windows` can read it")
     def test_crlf_that_bash_can_not_read(self):
         self.no(b"# old\r\nif true; then\r\n  :\r\nfi\r\n", "cannot print the old file")
 
