@@ -38,5 +38,7 @@ Implemented means merged with passing offline unit tests.
 | `fix-installer-edges` | fix | implemented | Installer edge defects from independent review | [change](../changes/fix-installer-edges.md) |
 | `fix-shell-test-opener` | fix | implemented | Shell lexer refuses `[[` in spots it cannot classify | [change](../changes/fix-shell-test-opener.md) |
 | `fix-protect-conditional` | fix | implemented | Protect conditional-compile, commented notebook magic and block end markers | [change](../changes/fix-protect-conditional.md) |
+| `fix-shell-code-compare` | fix | implemented | Refuse a shell edit unless bash parses old and new files to the same code | [change](../changes/fix-shell-code-compare.md) |
+| `fix-shell-round-three` | fix | planned | Shell lexer refuses seven constructs where string, pattern or heredoc text was read as a comment |  |
 
-33 implemented, 0 planned.
+34 implemented, 1 planned.

@@ -9,6 +9,7 @@
 - **Fix installer edge defects** (`fix-installer-edges`): Uninstall now restores an otherwise unchanged hook config byte for byte, removes an added `"version": 1` and leaves no empty shared folder; `--python` is checked by running it, and `CLAUDE_CONFIG_DIR` is honoured.
 - **Protect build marks, hidden notebook magic and block closers** (`fix-protect-conditional`): Conditional-compile comments, commented-out notebook magic and the closing comments of build blocks are now protected from rewriting.
 - **Protect more comments that tools act on** (`fix-protect-functional`): Notebook cell marks, PowerShell script info, Sprockets directives, SQL migration marks, boot script headers, bundler comments and blog cut marks are now protected from rewriting.
+- **Refuse a shell edit that changes the code as bash reads it** (`fix-shell-code-compare`): A shell comment edit is now refused unless `bash` prints the old and new files back to the same code.
 - **Shell lexer no longer reports code or string text as a comment** (`fix-shell-lexer`): The shell lexer now refuses array subscripts and `case` words it cannot read with certainty, instead of reporting code or string text as a comment.
 - **Shell lexer refuses `[[` where it cannot place it** (`fix-shell-test-opener`): The shell lexer now refuses a file when it cannot tell whether `[[`, `case` or `esac` is a key word, instead of reading it as plain text.
 - **Property and adversarial tests for every language** (`fuzz`): Added seeded property and adversarial tests for all 11 lexed languages, and fixed a crash they found: a path holding a lone surrogate character is now refused instead of raising `UnicodeEncodeError`.
@@ -20,6 +21,7 @@
 - **HTML comment lexer** (`lex-html`): Added an HTML lexer that reports `<!-- -->` comments only and refuses files it cannot classify.
 - **Lua and SQL comment lexer** (`lex-luasql`): Add a Lua and SQL comment lexer that refuses a file when it cannot be sure what is a comment.
 - **Python lexer** (`lex-python`): Python lexer on the standard `tokenize` module: finds `#` comments with exact offsets; docstrings and strings are never comments.
+- **Live agent trials** (`live-host-tests`): Try the adapters in live Claude Code, Codex CLI and Antigravity CLI sessions and record the results in `docs/COMPATIBILITY.md`. Replace the "never run live" statements with what was and was not seen.
 - **Scripts with a `node` shebang are read as JavaScript** (`node-shebang`): Files with no extension whose shebang runs `node` or `nodejs` are now scanned and checked as JavaScript by the CLI and hooks.
 - **Keep titled notebook cell markers** (`protect-cell-markers`): Python comments that start with `%%`, such as `# %% Load data` or `# %%% Sub step`, are now protected: `scan` does not list them and `apply` refuses to change them.
 - **Keep Emacs Local Variables blocks** (`protect-local-variables`): Comments from an Emacs `Local Variables:` line to its `End:` line are now protected, or to the end of the file if `End:` is missing.
@@ -28,6 +30,7 @@
 - **Protect no-commit markers** (`protect-no-commit-markers`): Comments that hold `DO NOT SUBMIT`, `DO NOT MERGE`, `DO NOT COMMIT` or `NOCOMMIT` are now kept as markers and are never rewritten.
 - **Protected comments** (`protect`): Added `protect.reason`, which says why a comment must not be rewritten: licences, shebang and encoding lines, tool directives, doc tags, generated-code markers, source maps, URLs, markers, commented-out code and unclear cases.
 - **Unknown targets fail `restore`, `retire` and `purge`** (`records-unknown-target`): `restore`, `retire` and `purge` now exit 2 and change nothing when a named path or `--id` matches nothing.
+- **License data, parts list and web links** (`release-meta`): Add REUSE 3.3 license data, an SPDX 2.3 software bill of materials (`sbom.spdx.json`), and clone and docs links on the website. The Pages workflow deploys only when the repository is public.
 - **Safe file reads and writes inside a project** (`repo`): Added `repo.read` and `repo.write`, which refuse path traversal, links, non-regular and oversized files, git-ignored, vendored, build and generated files, and replace a file atomically only if it has not changed.
 - **Shebang scripts are matched by the program they run** (`shebang-interpreter-name`): Shell and Python scripts with no extension are now recognised only by the name of the program the shebang runs, so a folder or argument called `sh` or `python` no longer makes another language's script count as one.
 - **Skill instructions for the six variants** (`skill-text`): `skill/caveman-comments/SKILL.md` and `references/` tell any coding agent how to write and rewrite caveman comments under each of the six variants.
