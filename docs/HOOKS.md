@@ -5,8 +5,8 @@
 The host sends its JSON on stdin; the answer is one JSON object on stdout. The exit code is always `0`. Bad input,
 a bad config, an unreadable file or an internal error gives `{}` and, at most, one line on stderr.
 
-The adapters were built from [HOSTS.md](HOSTS.md) and tested with constructed payloads. **None has been run inside
-a live host.**
+The adapters were built from [HOSTS.md](HOSTS.md) and tested with constructed payloads. Claude Code, Codex CLI and
+Antigravity CLI were also tried live ([COMPATIBILITY.md](COMPATIBILITY.md#live-sessions)). Other adapters have not been run inside a live agent.
 
 ## What each host gets
 

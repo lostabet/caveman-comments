@@ -2,9 +2,29 @@
 
 ## Read this first
 
-**Nothing here has been run inside a live agent.** Install paths and hook formats come from vendor documentation,
-recorded with sources and dates in [HOSTS.md](HOSTS.md), and were tested with constructed input. Vendors change these
-things. Treat every row below as "expected", not "proven".
+Install paths and hook formats come from vendor documentation, recorded with sources and dates in
+[HOSTS.md](HOSTS.md). Vendors change these things.
+
+**Claude Code, Codex CLI and Antigravity CLI were tried in live sessions** (table below). Other adapters have not been run inside a live agent:
+treat their rows as "expected", not "proven".
+
+## Live sessions
+
+Run on 2026-12-08, Linux, project scope, one or a few short tasks each. This shows the wiring works; it does not show
+that a model always follows the style.
+
+| Host | Version | Seen working | Not tried |
+|---|---|---|---|
+| Claude Code (headless) | 2.1.339 | rules at start and on resume, rules for a subagent, check after `Write` and `Edit`, `warn`, `strict` | interactive UI, user scope |
+| Codex CLI (`exec`) | 0.166.0 | rules at start, check after `apply_patch`, `warn` | the `/hooks` approval screen (skipped with `--dangerously-bypass-hook-trust`), subagents, `strict` |
+| Antigravity CLI (`agy -p`) | 1.5.23 | rules at start, check after `write_file`, warning at the next step | the desktop app and IDE, `edit_file`, subagents, `strict` |
+| Ollama, `qwen2.5-coder:7b` | 0.40.10 | nothing: the model **ignored** the system prompt | other models |
+
+In the same sessions, chat replies, docstrings, error messages and existing comments stayed in normal English. With
+`warn`, an agent told to keep a comment word for word kept it and said so. `strict` reports a comment once, so an
+agent that is told to keep it can still finish.
+
+Gemini CLI could not be tried: its sign-in tier is no longer served. Copilot, Cursor and Windsurf were not installed.
 
 ## Agents
 
@@ -25,8 +45,8 @@ does per host: [HOOKS.md](HOOKS.md). Paths: [INSTALL.md](INSTALL.md).
 On Windows, hooks are not set up for Codex, Gemini CLI or Devin. Gemini CLI's consumer service has ended
 ([HOSTS.md](HOSTS.md), section 7).
 
-How well a given model follows the style is untested. Small local models may do poorly; the checker still reports the
-words.
+How well a given model follows the style is not measured. Small local models may do poorly or not at all; the checker
+still reports the words.
 
 ## Python and operating systems
 

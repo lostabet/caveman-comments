@@ -248,7 +248,7 @@ class TrueCase(unittest.TestCase):
         text = flat(page().text())
         for part in (
             "not a standalone app", "without warranty", "Use version control",
-            "No adapter has been run inside a live agent", "English only", "not affiliated with",
+            "Other adapters have not been run inside a live agent", "English only", "not affiliated with",
         ):
             self.assertIn(part, text)
 

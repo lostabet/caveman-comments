@@ -22,7 +22,7 @@ can enforce.
 - Text outside the edited comment bodies stays byte for byte, and the file must lex to the same number of comments.
 - Python: the parsed syntax tree must be unchanged.
 - JavaScript, shell and Lua: if `node`, `bash` or `luac` is installed and accepts the old file, it must accept the new
-  one. The `node` and `luac` checks have not been tested with the real programs, and ES modules and TypeScript get no
+  one. ES modules and TypeScript get no
   `node` check. Other languages have no syntax checker.
 - Every file in the request is checked before any is written. A write that then fails stops the run and is reported;
   files already written stay rewritten.

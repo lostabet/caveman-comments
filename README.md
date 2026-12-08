@@ -124,7 +124,7 @@ What is stored on your computer: [docs/PRIVACY.md](docs/PRIVACY.md).
 
 | Caveman | Plain English |
 |---|---|
-| We built for lots of bots. We have not yet run it in a live one. | Adapters were written from vendor documentation and tested with constructed input. **None has been run inside a live agent.** |
+| We built for lots of bots. We ran three live. The rest, not yet. | Claude Code, Codex CLI and Antigravity CLI were tried in short live sessions. **Other adapters have not been run inside a live agent.** |
 
 What each agent gets, and what is unconfirmed: [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
 

@@ -100,7 +100,7 @@ class FrontCase(unittest.TestCase):
         text = flat("README.md")
         for part in (
             "not a standalone app", "without warranty", "Use version control",
-            "None has been run inside a live agent", "English only",
+            "Other adapters have not been run inside a live agent", "English only",
         ):
             self.assertIn(part, text)
         self.assertIn("Inbound equals outbound", flat("CONTRIBUTING.md"))

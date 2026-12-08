@@ -1139,7 +1139,10 @@ def _tell(plan, spot, picked, hooks, rules):
     if not hooks:
         note("`--no-hooks`: none were set up. Any from an earlier install stay till you uninstall.")
     elif spot.hooks and spot.wire:
-        note("The hooks were tested with made-up input, not inside a live {} session.".format(spot.agent))
+        if spot.agent in ("claude", "codex", "antigravity"):
+            note("Live {} tests were short ones: see docs/COMPATIBILITY.md.".format(spot.agent))
+        else:
+            note("The hooks were tested with made-up input, not inside a live {} session.".format(spot.agent))
         if spot.scope == "user":
             note('The hooks act only in projects whose .caveman.json has "enabled": true.')
         else:
