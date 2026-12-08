@@ -40,6 +40,10 @@ that way (`'tis`, `dogs'`), otherwise it is a quote mark.
 line. A call is a name directly followed by parentheses; if the first argument contains a space it is read as prose.
 `word(s)` is read as `word`.
 
+**Identifiers in the same file.** Python: name tokens, not keywords. JavaScript, TypeScript, CSS, Lua and SQL: words
+in the code outside comments and quoted strings, minus common long keywords. Shell and PowerShell: variable and
+function names. YAML and TOML: keys (and TOML table names). HTML: none.
+
 **Slashes.** Two plain words around one slash (`and/or`, `input/output`) are prose. Any other slash token is a path.
 Backtick a path such as `src/cave`.
 
