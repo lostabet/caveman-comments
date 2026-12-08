@@ -8,6 +8,8 @@ The project's own work is MIT licensed (see `LICENSE`). The material below is no
 - Commit: 74790861f652b15e4ac49015a90074ad62a27690
 - Files: `skill/caveman-comments/data/cmudict.dict` (unmodified) and anything derived from it
 - License: BSD-2-Clause style, full text in `skill/caveman-comments/data/cmudict.LICENSE`
+- Use: the word checker reads it to count syllables. `install.py` copies it, with its license file, as part of the
+  skill. Keep both together if you pass the skill on.
 
     Copyright (C) 1993-2015 Carnegie Mellon University. All rights reserved.
     
