@@ -182,7 +182,12 @@ class EditCase(unittest.TestCase):
     def test_plain_talk_may_go_in(self):
         for lang in FORMS:
             with self.subTest(lang=lang):
-                out = edit.apply(run(lang, (TALK,)).encode(), lang, {0: self.body(lang, PROSE[0])})
+                data = run(lang, (TALK,)).encode()
+                if lang == "shell" and not lexkit.bash_prints():
+                    with self.assertRaises(Refused):
+                        edit.apply(data, lang, {0: self.body(lang, PROSE[0])})
+                    continue
+                out = edit.apply(data, lang, {0: self.body(lang, PROSE[0])})
                 self.assertEqual(out, run(lang, (PROSE[0],)).encode())
 
 

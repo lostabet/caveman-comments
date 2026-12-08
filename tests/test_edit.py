@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from tests import lexkit  # noqa: F401
+from tests import lexkit
 from cave import edit, words
 from cave.lex import comments
 from cave.model import Comment, Refused
@@ -43,6 +43,9 @@ class WorkCase(EditCase):
                 i = next(n for n, c in enumerate(found) if "old note" in c.body(src))
                 body = found[i].body(src).replace("old note", "add them up")
                 want = src[:found[i].body_start] + body + src[found[i].body_end:]
+                if lang == "shell" and not lexkit.bash_prints():
+                    self.no(src.encode(), lang, {i: body}, "cannot")
+                    continue
                 self.assertEqual(edit.apply(src.encode(), lang, {i: body}), want.encode())
 
     def test_many_at_once_in_any_order(self):
@@ -280,7 +283,8 @@ class RuleSixCase(EditCase):
     def test_old_fails_so_no_say(self):
         with mock.patch.object(edit.shutil, "which", return_value=os.path.abspath("/bin/tool")):
             with mock.patch.object(edit, "_passes", return_value=False) as passes:
-                self.assertEqual(edit.apply(b"# a\n", "shell", {0: " b"}), b"# b\n")
+                # `-n` has no say, but with no print of the old file we still say no
+                self.no(b"# a\n", "shell", {0: " b"}, "cannot print the old file")
         self.assertEqual(passes.call_count, 1)
 
     def test_no_tool(self):
@@ -288,7 +292,7 @@ class RuleSixCase(EditCase):
             with self.subTest(found=found):
                 with mock.patch.object(edit.shutil, "which", return_value=found):
                     with mock.patch.object(edit.subprocess, "run") as run:
-                        self.assertEqual(edit.apply(b"# a\n", "shell", {0: " b"}), b"# b\n")
+                        self.no(b"# a\n", "shell", {0: " b"}, "bash was not found")
                 run.assert_not_called()
 
     def test_no_tool_for_this_tongue(self):
@@ -357,7 +361,11 @@ class RealToolCase(EditCase):
                 ("python", f"# a\nopen('{mark}', 'w')\n"),
             ):
                 with self.subTest(lang=lang):
-                    edit.apply(src.encode(), lang, {0: " b"})
+                    if lang == "shell" and not lexkit.bash_prints():
+                        with self.assertRaises(Refused):
+                            edit.apply(src.encode(), lang, {0: " b"})
+                    else:
+                        edit.apply(src.encode(), lang, {0: " b"})
                     self.assertFalse(os.path.exists(mark))
 
 

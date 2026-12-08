@@ -50,6 +50,10 @@ Missing a comment is acceptable. Treating code as a comment is a release-blockin
   - The text `expand_aliases` anywhere in the file, and an `alias` definition whose value is not complete code by
     itself (open quote or bracket, a comment, `<<`, a final `\`). `alias` text inside strings (as given to `eval`) is
     not looked at.
+  - A `${...}` that holds `(` or `)` inside `((` or `$((`.
+  - An `alias` word, in any quoting (`'alias'`, `al\ias`, `"alias"`), in a file that also has a `sh` or `dash`
+    shebang or the text `posix` (any letter case) or `expand_aliases`. `bash --pretty-print` does not show aliases.
+  - `((` or `$((` in code in a file with a `sh` or `dash` shebang. The lexer reads the shebang from the text itself.
 
   PowerShell: after `--%`, a `|` or `&&` later on the line raises.
   Lua: standard Lua only; `/*`, backticks, `!` and other characters it cannot hold raise, as does a long bracket
@@ -124,7 +128,8 @@ Missing a comment is acceptable. Treating code as a comment is a release-blockin
 5. After the edit the file lexes to the same number of comments; text outside edited bodies is byte-identical.
 6. Python: `ast.dump` is unchanged. Other languages: run a local syntax checker only when installed
    (`node --check`, `bash -n`, `luac -p`); if the original passes and the result fails, refuse. Never execute user code.
-   Shell also: if `bash --pretty-print` can print the original, it must print the result byte for byte the same.
+   Shell fails closed: `bash --pretty-print` must print the original, and must print the result byte for byte the same,
+   or the edit is refused. A shell file with a byte order mark, or one that reads its own text, is always refused.
 
 How `edit.apply` reads these rules:
 - One bad edit refuses the whole call. A file that does not lex, an index that does not exist, or a body that is not
@@ -141,8 +146,14 @@ How `edit.apply` reads these rules:
   runs nothing. It runs after the `bash -n` rule, with the same copy, environment and time limit. `-O extglob` is also
   tried, for both files, when the plain print of the original fails or the original holds the text `extglob`; each way
   that prints the original must print the result the same. A result that then fails to print, or times out, refuses.
-  If no way prints the original (an old `bash`, or code it cannot parse), only the `bash -n` rule applies. A leading
-  BOM is left out of both printed copies.
+  If `bash` is not found, or no way prints the original (an old `bash` such as 3.2, code it cannot parse, or a time
+  out), the edit is refused and the message says why. `bash -n` alone is never enough. These rules apply to `apply`,
+  its dry run, and `restore`. They do not change `scan`, `check` or hooks.
+- Rule 6, shell BOM: `bash` reads the mark as part of the first word, so a first-line "comment" is a command. Every
+  change to such a file is refused.
+- Rule 6, own text: refused when `sed`, `grep`, `awk` (also `egrep`, `fgrep`, `gawk`, `mawk`, `nawk`), `head`, `tail`
+  or `cat` is given `$0` or `BASH_SOURCE`, as an argument or with `<`, directly or through a name set to one of them
+  (also through `readlink` or `realpath`). This is a text check; other ways of reading the file are not seen.
 
 ## Boundaries (`repo`)
 Path resolves inside `root`; no symlinks in any component; regular file; at most 1 MiB; not git-ignored; not under

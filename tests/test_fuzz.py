@@ -228,6 +228,16 @@ def tree(data):
         return ast.dump(ast.parse(data))
 
 
+def closed(lang, data):
+    # shell gets a no with a BOM, or when `bash` can not print the old file
+    return lang == "shell" and (data.startswith(BOM.encode("utf-8")) or not lexkit.bash_prints(data))
+
+
+def no_shell(lang):
+    # true where no shell file at all can be changed
+    return lang == "shell" and not lexkit.bash_prints()
+
+
 class Property(lexkit.LexCase):
     def only_text_changed(self, lang, data, out, picked):
         # no byte may move but the ones in the text of a picked note
@@ -266,6 +276,10 @@ class ApplyCase(Property):
                     sample = Sample(rng, lang)
                     edits, swaps = sample.edits(rng)
                     data = sample.data()
+                    if closed(lang, data):
+                        with self.assertRaises(Refused):
+                            edit.apply(data, lang, edits)
+                        continue
                     out = edit.apply(data, lang, edits)
                     self.assertEqual(out, sample.data(swaps), repr(data))
                     self.only_text_changed(lang, data, out, edits)
@@ -328,7 +342,10 @@ class HostileCase(Property):
                     text = out.decode("utf-8")
                     self.assertFalse(set(text.replace(BOM, "")) & set(BIDI + "\x00\x0b\x1b\x85  "))
                     self.assertEqual(text.count(BOM), data.decode("utf-8").count(BOM))
-            self.assertGreater(said_yes, 0, lang)  # else the checks past the call did not run
+            if no_shell(lang):
+                self.assertEqual(said_yes, 0, lang)
+            else:
+                self.assertGreater(said_yes, 0, lang)  # else the checks past the call did not run
 
     def test_text_may_not_break_out(self):
         for lang, tricks in BREAKOUT.items():
@@ -486,7 +503,10 @@ class MalformedCase(Property):
                     # `only_text_changed` counts line ends, and the text may not add or drop one
                     self.only_text_changed(lang, data, out, {i})
             self.assertGreater(read, 20, lang)
-            self.assertGreater(changed, 0, lang)
+            if no_shell(lang):
+                self.assertEqual(changed, 0, lang)
+            else:
+                self.assertGreater(changed, 0, lang)
 
 
 class BidiCase(Property):
@@ -573,7 +593,10 @@ class StoreFuzz(Property):
                     self.assertEqual(self.get(root, name), data)
                     self.assertEqual([r for r in store.records(root) if r["status"] == store.ACTIVE], [])
                     done += 1
-            self.assertGreaterEqual(done, 10, lang)
+            if no_shell(lang):
+                self.assertEqual(done, 0, lang)
+            else:
+                self.assertGreaterEqual(done, 10, lang)
 
     def test_put_back_past_hand_changes(self):
         # once a hand has been at the file, `restore` may balk, but may not touch code
