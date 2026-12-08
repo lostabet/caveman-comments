@@ -1,0 +1,894 @@
+# SPDX-License-Identifier: MIT
+# find `#` notes in shell, `YAML`, `TOML` and `PowerShell`. when in doubt, raise `LexError`.
+import re
+
+from ..model import Comment, LexError
+
+_LONE_CR = re.compile("\r(?!\n)")
+_DEEP = 60  # nest past this and we give up
+
+
+def comments(src, lang):
+    lex = {"shell": _shell, "yaml": _yaml, "toml": _toml, "powershell": _powershell}.get(lang)
+    if lex is None:
+        raise LexError(f"no lexer for {lang}")
+    # tools do not all read these the same way
+    if "\0" in src:
+        _fail(src, src.index("\0"), "NUL character")
+    hit = _LONE_CR.search(src)
+    if hit:
+        _fail(src, hit.start(), "carriage return with no line feed")
+    i = 1 if src.startswith("﻿") else 0
+    if src.startswith("#!", i):
+        # the first `#!` line tells the host what to run; leave it be
+        i = _line_end(src, i)
+    return lex(src, i)
+
+
+def _fail(src, pos, why):
+    line = src.count("\n", 0, pos) + 1
+    raise LexError(f"line {line}: {why}")
+
+
+def _line_end(src, i):
+    # where the text of this line stops, with no `\r\n`
+    stop = src.find("\n", i)
+    if stop < 0:
+        return len(src)
+    return stop - 1 if stop > i and src[stop - 1] == "\r" else stop
+
+
+def _next_line(src, i):
+    stop = src.find("\n", i)
+    return len(src) if stop < 0 else stop + 1
+
+
+def _line_note(src, i, found):
+    stop = _line_end(src, i)
+    found.append(Comment(i, stop, i + 1, stop, "line"))
+    return stop
+
+
+# ---- shell ----
+
+_SH_RUN = re.compile(r"[^ \t\r\n#\\'\"`$()<>;&|]+")
+_SH_KEY = re.compile(r"(case|esac|then|do|else|elif|if|while|until|time|!|\[\[|\]\]|\{)(?=[ \t\r\n;&|()<>]|$)")
+_SH_ANSI = re.compile(r"'[^'\\]*(?:\\[\s\S][^'\\]*)*'")
+_SH_REDIR = re.compile(r"<>|<&|>&|>>|>\||<|>")
+_SH_FUNC = re.compile(r"\([ \t]*\)")
+_SH_HERE = re.compile(
+    r"<<(-?)[ \t]*(?:'([^'\r\n]+)'|\"([^\"\\\r\n$`]+)\"|(\\?)([A-Za-z_][A-Za-z0-9_.-]*))"
+    r"(?=[ \t\r\n;&|<>)]|$)"
+)
+_SH_TICK = re.compile(r"[^`\\]*(?:\\[\s\S][^`\\]*)*`")
+_SH_COUNT = re.compile(r"\$\{?#")
+
+
+class _Shell:
+    def __init__(self, src):
+        self.src = src
+        self.found = []
+        self.docs = []  # `heredoc` text due at the next line end: (end word, tabs, raw)
+        self.held = 0  # docs due past the end of the `$(` we are in
+        self.depth = 0
+        self.subs = 0
+
+    def fail(self, pos, why):
+        _fail(self.src, pos, why)
+
+    def span(self, start, stop):
+        # a quote and such may not cross a line end while a doc is due
+        if (self.docs or self.held) and self.src.find("\n", start, stop) >= 0:
+            self.fail(start, "line end while a heredoc is due")
+        return stop
+
+    def deeper(self, pos):
+        self.depth += 1
+        if self.depth > _DEEP:
+            self.fail(pos, "nested too deep")
+
+    def read_docs(self, i, crlf):
+        src, n = self.src, len(self.src)
+        for end, tabs, raw in self.docs:
+            joined = False
+            while True:
+                if i >= n:
+                    self.fail(n, "heredoc has no end")
+                stop = src.find("\n", i)
+                stop = n if stop < 0 else stop
+                line = src[i:stop]
+                i = stop + 1
+                if crlf and line.endswith("\r"):
+                    line = line[:-1]
+                test = line.lstrip("\t") if tabs else line
+                if test == end:
+                    if joined:
+                        self.fail(stop, "cannot tell where heredoc ends")
+                    break
+                if self.subs and test.startswith(end) and test[len(end):].lstrip().startswith(")"):
+                    self.fail(stop, "cannot tell where heredoc ends")
+                joined = not raw and (len(line) - len(line.rstrip("\\"))) % 2 == 1
+        self.docs = []
+        return min(i, n)
+
+    def command(self, i, kind, test=False):
+        # read code from `i`. `kind` says what started it; gives the spot past the end.
+        src, n = self.src, len(self.src)
+        plain = kind in ("top", "sub", "paren")  # key words count just in these
+        gap = True  # true: a `#` here starts a note. false: it does not. none: not sure
+        first = True  # a command name may come next
+        cases = 0
+        self.deeper(i)
+        while i < n:
+            c = src[i]
+            if c in " \t":
+                gap = True
+                i += 1
+                continue
+            if c == "\n" or c == "\r":
+                crlf = c == "\r"
+                i += 2 if crlf else 1
+                if self.held:
+                    self.fail(i - 1, "line end while a heredoc is due")
+                if self.docs:
+                    i = self.read_docs(i, crlf)
+                gap = first = True
+                continue
+            if c == "#":
+                if gap is None or (gap and (test or kind == "glob")):
+                    self.fail(i, "cannot tell if # starts a comment")
+                if gap:
+                    i = _line_note(src, i, self.found)
+                else:
+                    i += 1
+                continue
+            if c == "\\":
+                nxt = src[i + 1:i + 2]
+                if nxt in ("", "\r"):
+                    self.fail(i, "stray backslash")
+                if nxt == "\n":
+                    # the two lines join, so `gap` stays as it was
+                    if i and src[i - 1] in "<>$();&|":
+                        self.fail(i, "mark split by a line join")
+                else:
+                    gap = first = False
+                i += 2
+                continue
+            if gap and plain:
+                hit = _SH_KEY.match(src, i)
+                if hit:
+                    key = hit.group(1)
+                    lead = False
+                    if key == "]]":
+                        test = False
+                    elif key == "{":
+                        lead = True
+                    elif first and not test:
+                        if key == "case":
+                            cases += 1
+                        elif key == "esac":
+                            if not cases:
+                                self.fail(i, "stray esac")
+                            cases -= 1
+                        elif key == "[[":
+                            test = True
+                        else:
+                            lead = True
+                    i = hit.end()
+                    gap, first = False, lead
+                    continue
+            if c == "'":
+                stop = src.find("'", i + 1)
+                if stop < 0:
+                    self.fail(i, "string has no end")
+                i = self.span(i, stop + 1)
+                gap = first = False
+            elif c == '"':
+                i = self.quoted(i + 1)
+                gap = first = False
+            elif c == "`":
+                i = self.tick(i + 1)
+                gap = first = False
+            elif c == "$":
+                i = self.dollar(i, False)
+                gap = first = False
+            elif c == "(":
+                prev = src[i - 1] if i else ""
+                if gap is False and prev and prev in "?*+@!":
+                    i = self.command(i + 1, "glob")
+                    gap, first = None, False
+                elif gap is False and prev == "=":
+                    i = self.command(i + 1, "array")
+                    gap, first = None, False
+                elif src.startswith("((", i) and (gap or first):
+                    i = self.math(i + 2)
+                    gap, first = None, False
+                elif test and gap is False:
+                    i = self.command(i + 1, "glob")  # part of a match rule, as in `^(a|b)`
+                    first = False
+                elif gap is False:
+                    hit = _SH_FUNC.match(src, i)
+                    if not hit:
+                        self.fail(i, "unknown use of (")
+                    i = hit.end()
+                    gap = first = True
+                else:
+                    i = self.command(i + 1, "paren", test)
+                    gap = first = True
+            elif c == ")":
+                if cases:
+                    gap = first = True  # ends a `case` pick
+                    i += 1
+                    continue
+                if kind == "top":
+                    self.fail(i, "stray )")
+                if test and kind != "paren":
+                    self.fail(i, "[[ has no end")
+                self.depth -= 1
+                return i + 1
+            elif c in "<>":
+                if src.startswith("<<<", i):
+                    i += 3
+                elif src.startswith("<<", i):
+                    hit = _SH_HERE.match(src, i)
+                    if test or not hit:
+                        self.fail(i, "cannot read heredoc")
+                    tabs, one, two, slash, bare = hit.groups()
+                    self.docs.append((one or two or bare, bool(tabs), bare is None or bool(slash)))
+                    i = hit.end()
+                elif src.startswith("(", i + 1):
+                    i = self.sub(i + 2)
+                    gap = first = False
+                    continue
+                else:
+                    i = _SH_REDIR.match(src, i).end()
+                gap, first = None, False
+            elif c in ";&|":
+                gap = first = True
+                i += 1
+            else:
+                i = _SH_RUN.match(src, i).end()
+                gap = first = False
+        if kind != "top":
+            self.fail(n, "( has no end")
+        if cases:
+            self.fail(n, "case has no esac")
+        if self.docs:
+            self.fail(n, "heredoc has no end")
+        return n
+
+    def sub(self, i):
+        # code in `$(` or `<(`: docs in it must end in it
+        outer, self.docs = self.docs, []
+        self.held += len(outer)
+        self.subs += 1
+        i = self.command(i, "sub")
+        if self.docs:
+            self.fail(i, "heredoc has no end")
+        self.subs -= 1
+        self.held -= len(outer)
+        self.docs = outer
+        return i
+
+    def dollar(self, i, quoted):
+        src = self.src
+        nxt = src[i + 1:i + 2]
+        if src.startswith("$((", i):
+            return self.math(i + 3)
+        if nxt == "(":
+            return self.sub(i + 2)
+        if nxt == "{":
+            return self.brace(i + 2, quoted)
+        if nxt == "[" or src.startswith("\\\n", i + 1):
+            self.fail(i, "unknown use of $")
+        if nxt == "'" and not quoted:
+            hit = _SH_ANSI.match(src, i + 1)
+            if not hit:
+                self.fail(i, "string has no end")
+            return self.span(i, hit.end())
+        if nxt == '"' and not quoted:
+            return self.quoted(i + 2)
+        # `$#`, `$$`, `$?` and such take two
+        if nxt and nxt in "#?$!*@-0123456789":
+            return i + 2
+        return i + 1
+
+    def quoted(self, i):
+        src, n = self.src, len(self.src)
+        start = i - 1
+        self.deeper(start)
+        while i < n:
+            c = src[i]
+            if c == '"':
+                self.depth -= 1
+                return self.span(start, i + 1)
+            if c == "\\":
+                i += 2
+            elif c == "`":
+                i = self.tick(i + 1)
+            elif c == "$" and src[i + 1:i + 2] not in ('"', "'"):
+                i = self.dollar(i, True)
+            else:
+                i += 1
+        self.fail(start, "string has no end")
+
+    def brace(self, i, quoted):
+        # past `${`: a `#` in here is not a note, as in `${#x}` and `${x#y}`
+        src, n = self.src, len(self.src)
+        start = i - 2
+        if src[i:i + 1] in ("", " ", "\t", "\r", "\n", "|"):
+            self.fail(start, "unknown use of ${")
+        self.deeper(start)
+        while i < n:
+            c = src[i]
+            if c == "}":
+                self.depth -= 1
+                return self.span(start, i + 1)
+            if c == "\\":
+                i += 2
+            elif c == "'":
+                stop = src.find("'", i + 1)
+                if quoted or stop < 0:
+                    self.fail(i, "cannot tell what ' means here")
+                i = stop + 1
+            elif c == '"':
+                i = self.quoted(i + 1)
+            elif c == "`":
+                i = self.tick(i + 1)
+            elif c == "$":
+                if quoted and src[i + 1:i + 2] == "'":
+                    self.fail(i, "cannot tell what ' means here")
+                i = self.dollar(i, quoted)
+            elif c in "<>" and src.startswith("(", i + 1):
+                self.fail(i, "cannot read this ${")
+            else:
+                i += 1
+        self.fail(start, "${ has no end")
+
+    def math(self, i):
+        # past `((`: here `<<` is a shift and `#` sets a base
+        src, n = self.src, len(self.src)
+        start = i - 2
+        level = 0
+        self.deeper(start)
+        while i < n:
+            c = src[i]
+            if c == ")":
+                if level:
+                    level -= 1
+                elif src.startswith("))", i):
+                    self.depth -= 1
+                    return self.span(start, i + 2)
+                else:
+                    self.fail(i, "cannot tell math from a subshell")
+            elif c == "(":
+                level += 1
+            elif c == "\\":
+                i += 2
+                continue
+            elif c == '"':
+                i = self.quoted(i + 1)
+                continue
+            elif c == "`":
+                i = self.tick(i + 1)
+                continue
+            elif c == "$":
+                i = self.dollar(i, False)
+                continue
+            elif c == "'" or (c == "#" and src[i - 1] in " \t\n;("):
+                self.fail(i, "cannot tell math from a subshell")
+            i += 1
+        self.fail(start, "(( has no end")
+
+    def tick(self, i):
+        # the first bare back tick ends it; notes and docs in it are too odd to read
+        hit = _SH_TICK.match(self.src, i)
+        if not hit:
+            self.fail(i - 1, "back tick has no end")
+        text = hit.group()
+        if "#" in _SH_COUNT.sub("", text) or "<<" in text:
+            self.fail(i - 1, "cannot read back tick text with # or <<")
+        return self.span(i - 1, hit.end())
+
+
+def _shell(src, i):
+    lex = _Shell(src)
+    lex.command(i, "top")
+    return lex.found
+
+
+# ---- `YAML` ----
+
+_Y_MARK = re.compile(r"(?:---|\.\.\.)(?=[ \t\r\n]|$)")
+_Y_MARK_IN = re.compile(r"\n(?:---|\.\.\.)(?=[ \t\r\n]|$)")
+_Y_SPACES = re.compile(" *")
+_Y_BLANK = re.compile("[ \t]*")
+_Y_NOTE = re.compile(r"[ \t]#")
+_Y_KEY_IN = re.compile(r":(?:[ \t]|$)")
+_Y_PLAIN = re.compile(r":(?=[ \t]|$)|[ \t]#")
+_Y_FLOW_PLAIN = re.compile(r":(?=[ \t,\[\]{}]|$)|[,\[\]{}]|[ \t]#")
+_Y_REF = re.compile(r"[&*][^ \t\r\n\[\]{},]+")
+_Y_TAG = re.compile(r"!<[^>\s]*>|![^ \t\r\n\[\]{},<]*")
+_Y_QUOTED = {
+    '"': re.compile(r'"[^"\\]*(?:\\[\s\S][^"\\]*)*"'),
+    "'": re.compile(r"'[^']*(?:''[^']*)*'"),
+}
+_Y_HEAD = re.compile(r"[|>](?:([1-9])[+-]?|[+-]([1-9])?)?")
+_Y_ODD_BREAK = re.compile("[\x85  ]")
+
+
+class _Yaml:
+    def __init__(self, src, start):
+        self.src = src
+        self.found = []
+        self.pos = start  # start of the next line to read
+        self.bom = 1 if src.startswith("﻿") else 0
+        self.owner = -1  # column of the last key, `-` or `?`
+        self.wants = True  # a node may start on its own line
+        self.flow = []  # `[` and `{` not yet shut
+        self.flow_plain = False  # a bare word in `[` or `{` ran to the line end
+        self.floor = None  # lines deeper than this go on with bare text
+        self.done = False  # that bare text is over, so no deeper line may come
+
+    def fail(self, pos, why):
+        _fail(self.src, pos, why)
+
+    def run(self):
+        src, n = self.src, len(self.src)
+        hit = _Y_ODD_BREAK.search(src)
+        if hit:
+            self.fail(hit.start(), "odd line break character")
+        while self.pos < n:
+            begin = max(self.pos, self.bom)
+            stop = _line_end(src, begin)
+            self.pos = _next_line(src, begin)
+            self.line(begin, stop)
+        if self.flow:
+            self.fail(n, f"{self.flow[-1]} has no end")
+        return self.found
+
+    def line(self, begin, stop):
+        src = self.src
+        spaces = _Y_SPACES.match(src, begin, stop).end() - begin
+        i = _Y_BLANK.match(src, begin, stop).end()
+        if i == stop:
+            return
+        if _Y_MARK.match(src, begin, stop):
+            if self.flow:
+                self.fail(begin, "document mark in a flow")
+            self.floor = None
+            self.owner = -1
+            self.wants = src[begin] == "-"
+            if not self.wants:
+                rest = _Y_BLANK.match(src, begin + 3, stop).end()
+                if rest < stop and src[rest] != "#":
+                    self.fail(rest, "text past the end mark")
+            self.scan(begin, begin + 3, stop)
+            return
+        if src[i] == "#":
+            _line_note(src, i, self.found)
+            self.done = True
+            return
+        if self.flow:
+            if self.flow_plain and src[i] not in ",]}:":
+                self.fail(i, "bare word over two lines in a flow")
+            self.scan(begin, i, stop)
+            return
+        if self.floor is not None and spaces > self.floor:
+            if self.done:
+                self.fail(i, "line is too deep")
+            note = _Y_NOTE.search(src, i, stop)
+            end = note.start() if note else stop
+            if _Y_KEY_IN.search(src[i:end].rstrip()):
+                self.fail(i, "key in the midst of bare text")
+            if note:
+                _line_note(src, note.start() + 1, self.found)
+                self.done = True
+            return
+        self.floor = None
+        if i != begin + spaces:
+            self.fail(i, "tab used to set depth")
+        if spaces == 0 and src[i] == "%":
+            note = _Y_NOTE.search(src, i, stop)
+            if note:
+                _line_note(src, note.start() + 1, self.found)
+            return
+        self.scan(begin, i, stop)
+
+    def scan(self, begin, i, stop):
+        # read the marks and nodes on one line, from `i`
+        src = self.src
+        node = None  # column where this node starts
+        last = None  # the node just read: "plain", "closed" or none
+        lead = True  # no key, `-` or `?` yet on this line
+        wanted = self.wants
+        long_node = False  # the node began on a line up from here
+        noted = False
+        while True:
+            i = _Y_BLANK.match(src, i, stop).end()
+            if i >= stop:
+                break
+            c = src[i]
+            col = i - begin
+            nxt = src[i + 1] if i + 1 < stop else " "
+            if c == "#":
+                if i != begin and src[i - 1] not in " \t":
+                    self.fail(i, "cannot tell if # starts a comment")
+                _line_note(src, i, self.found)
+                noted = True
+                break
+            if self.flow:
+                if c in "]}":
+                    if self.flow[-1] != ("[" if c == "]" else "{"):
+                        self.fail(i, f"stray {c}")
+                    self.flow.pop()
+                    last = "closed"
+                    i += 1
+                    continue
+                if c == ",":
+                    last = None
+                    i += 1
+                    continue
+                if c == ":" and (last == "closed" or nxt in " \t,[]{}"):
+                    last = None
+                    i += 1
+                    continue
+                if c == "?" and nxt in " \t":
+                    i += 1
+                    continue
+            else:
+                if c == ":" and nxt in " \t":
+                    if long_node:
+                        self.fail(i, "key over two lines")
+                    self.owner = col if node is None else node
+                    self.wants = True
+                    node = last = None
+                    lead = False
+                    i += 1
+                    continue
+                if last is None and c in "-?" and nxt in " \t":
+                    if node is not None:
+                        self.fail(i, f"stray {c}")
+                    self.owner = col
+                    self.wants = True
+                    lead = False
+                    i += 1
+                    continue
+            if last is not None:
+                self.fail(i, "text past the end of a node")
+            if node is None:
+                node = col
+            if c in "&*":
+                hit = _Y_REF.match(src, i, stop)
+                if not hit:
+                    self.fail(i, f"stray {c}")
+                i = hit.end()
+                if c == "*":
+                    last = "closed"
+                    self.wants = False
+            elif c == "!":
+                hit = _Y_TAG.match(src, i, stop)
+                if not hit or (hit.end() < stop and src[hit.end()] not in " \t,[]{}"):
+                    self.fail(i, "cannot read tag")
+                i = hit.end()
+            elif c in "\"'":
+                hit = _Y_QUOTED[c].match(src, i)
+                if not hit:
+                    self.fail(i, "string has no end")
+                if _Y_MARK_IN.search(src, i, hit.end()):
+                    self.fail(i, "document mark in a string")
+                i = hit.end()
+                if src.find("\n", hit.start(), i) >= 0:
+                    long_node = True
+                    begin = src.rfind("\n", 0, i) + 1
+                    stop = _line_end(src, i)
+                    self.pos = _next_line(src, i)
+                last = "closed"
+                self.wants = False
+            elif c in "[{":
+                # `{{` and `{%` mean a page to be filled in, not true `YAML`
+                if c == "{" and nxt in "{%#":
+                    self.fail(i, "looks like a template")
+                self.flow.append(c)
+                self.wants = False
+                i += 1
+            elif c in "|>" and not self.flow:
+                if not wanted and lead or not self.wants or (lead and col <= self.owner):
+                    self.fail(i, f"stray {c}")
+                self.block(i, stop)
+                return
+            elif c in ",]}|>@`%" or (c in "-?:" and (nxt in " \t" or (self.flow and nxt in ",[]{}"))):
+                self.fail(i, f"stray {c}")
+            else:
+                hit = (_Y_FLOW_PLAIN if self.flow else _Y_PLAIN).search(src, i, stop)
+                i = hit.start() if hit else stop
+                last = "plain"
+                self.wants = False
+        if self.flow:
+            self.flow_plain = last == "plain"
+            return
+        if lead and last is not None and not long_node and node is not None:
+            if not wanted or node <= self.owner:
+                self.fail(begin, "node in a spot where none may be")
+        if last == "plain":
+            self.floor = self.owner
+            self.done = noted
+
+    def block(self, i, stop):
+        # a `|` or `>` block: its lines are text, `#` and all
+        src, n = self.src, len(self.src)
+        head = _Y_HEAD.match(src, i, stop)
+        rest = _Y_BLANK.match(src, head.end(), stop).end()
+        if rest < stop:
+            if src[rest] != "#" or rest == head.end():
+                self.fail(i, "cannot read block header")
+            _line_note(src, rest, self.found)
+        step = head.group(1) or head.group(2)
+        deep = None
+        if step:
+            if self.owner < 0:
+                self.fail(i, "cannot tell how deep the block is")
+            deep = self.owner + int(step)
+        blank = 0
+        pos = self.pos
+        while pos < n:
+            end = _line_end(src, pos)
+            spaces = _Y_SPACES.match(src, pos, end).end() - pos
+            text = _Y_BLANK.match(src, pos, end).end()
+            if text == end and (deep is None or spaces < deep):
+                if text != pos + spaces:
+                    self.fail(pos, "tab used to set depth")
+                blank = max(blank, spaces)
+            elif text != end:
+                if spaces == 0 and _Y_MARK.match(src, pos, end):
+                    break
+                if src[pos + spaces] == "\t" and (deep is None or spaces < deep):
+                    self.fail(pos, "tab used to set depth")
+                if deep is None:
+                    if spaces <= self.owner:
+                        break
+                    if blank > spaces:
+                        self.fail(pos, "cannot tell how deep the block is")
+                    deep = spaces
+                elif spaces < deep:
+                    if spaces > self.owner and src[pos + spaces] != "#":
+                        self.fail(pos, "cannot tell where the block ends")
+                    break
+            pos = _next_line(src, pos)
+        self.pos = pos
+        self.wants = False
+        self.floor = self.owner
+        self.done = True
+
+
+def _yaml(src, i):
+    return _Yaml(src, i).run()
+
+
+# ---- `TOML` ----
+
+_T_PLAIN = re.compile(r"[A-Za-z0-9_+\-.:=,\[\]{} \t\r\n]+")
+_T_STR = {
+    '"': re.compile(r'"[^"\\\r\n]*(?:\\[^\r\n][^"\\\r\n]*)*"'),
+    "'": re.compile(r"'[^'\r\n]*'"),
+    '"""': re.compile(r'"""[^"\\]*(?:(?:\\[\s\S]|"(?!""))[^"\\]*)*"""'),
+    "'''": re.compile(r"'''[^']*(?:'(?!'')[^']*)*'''"),
+}
+
+
+def _toml(src, i):
+    found = []
+    n = len(src)
+    top = 1 if src.startswith("﻿") else 0
+    while i < n:
+        c = src[i]
+        if c == "#":
+            i = _line_note(src, i, found)
+            continue
+        if c in "\"'":
+            if i > top and src[i - 1] not in " \t\n=[{,.":
+                _fail(src, i, "quote in an odd spot")
+            long = src.startswith(c * 3, i)
+            hit = _T_STR[c * 3 if long else c].match(src, i)
+            if not hit:
+                _fail(src, i, "string has no end")
+            i = hit.end()
+            if long:
+                # up to two more quote marks may end the text
+                more = 0
+                while src.startswith(c, i):
+                    more += 1
+                    i += 1
+                if more > 2:
+                    _fail(src, i, "too many quote marks")
+            continue
+        hit = _T_PLAIN.match(src, i)
+        if not hit:
+            _fail(src, i, "unknown character")
+        i = hit.end()
+    return found
+
+
+# ---- `PowerShell` ----
+
+# `PowerShell` reads curly marks as quotes too
+_P_CURLY = {"'": "‘’‚‛", '"': "“”„"}
+_P_ANY_CURLY = _P_CURLY["'"] + _P_CURLY['"']
+_P_SINGLE = re.compile(r"'[^']*(?:''[^']*)*'")
+_P_BRACE = re.compile(r"\$\{[^`{}\"'\r\n]+\}")
+_P_VAR = re.compile(r"\$(?:[$?^]|\w[\w:]*)?")
+_P_HERE = re.compile(r"@[\"'][ \t]*\r?\n")
+_P_SIGNED = re.compile(r"^# SIG # Begin signature block", re.M | re.I)
+_P_SHUT = {"(": ")", "{": "}", "[": "]"}
+
+
+class _Power:
+    def __init__(self, src):
+        self.src = src
+        self.found = []
+        self.depth = 0
+
+    def fail(self, pos, why):
+        _fail(self.src, pos, why)
+
+    def code(self, i, nested):
+        # `nested`: we are in a `$(` that sits in a string
+        src, n = self.src, len(self.src)
+        stack = []
+        # what we are in: none (a `#` starts a note), "word" (bare word) or "odd" (not sure)
+        word = None
+        start = i
+        self.depth += 1
+        if self.depth > _DEEP:
+            self.fail(i, "nested too deep")
+        while i < n:
+            c = src[i]
+            if c in " \t\r\n;|,":
+                word = None
+                i += 1
+            elif src.startswith("<#", i):
+                stop = src.find("#>", i + 2)
+                if word is not None or nested or stop < 0:
+                    self.fail(i, "cannot read block comment")
+                self.found.append(Comment(i, stop + 2, i + 2, stop, "block"))
+                i = stop + 2
+            elif c == "#":
+                if word == "word":
+                    i += 1
+                elif word is None and not nested:
+                    i = _line_note(src, i, self.found)
+                else:
+                    self.fail(i, "cannot tell if # starts a comment")
+            elif c == "`":
+                nxt = src[i + 1:i + 2]
+                if nxt == "":
+                    self.fail(i, "stray back tick")
+                if nxt in ("\r", "\n"):
+                    if word is not None:
+                        self.fail(i, "cannot tell if the line goes on")
+                    i = _next_line(src, i)
+                else:
+                    word = word or "word"
+                    i += 2
+            elif c == "@" and src[i + 1:i + 2] in ('"', "'"):
+                i = self.here(i)
+                word = "odd"
+            elif c == "'":
+                hit = _P_SINGLE.match(src, i)
+                if not hit or any(q in hit.group() for q in _P_CURLY["'"]):
+                    self.fail(i, "cannot tell where string ends")
+                i = hit.end()
+                word = "odd"
+            elif c == '"':
+                i = self.quoted(i + 1)
+                word = "odd"
+            elif c in _P_ANY_CURLY:
+                self.fail(i, "curly quote mark in code")
+            elif word is None and src.startswith("--%", i):
+                # the rest of the line goes to the tool as raw text
+                stop = _line_end(src, i)
+                if "|" in src[i:stop]:
+                    self.fail(i, "cannot tell where --% ends")
+                i = stop
+            elif src.startswith("${", i):
+                hit = _P_BRACE.match(src, i)
+                if not hit:
+                    self.fail(i, "cannot read ${")
+                i = hit.end()
+                word = "odd"
+            elif src.startswith(("$(", "@(", "@{"), i):
+                stack.append(_P_SHUT[src[i + 1]])
+                i += 2
+                word = None
+            elif c in "({":
+                stack.append(_P_SHUT[c])
+                i += 1
+                word = None
+            elif c == "[":
+                stack.append("]")
+                i += 1
+                word = "odd"
+            elif c in ")}]":
+                if not stack:
+                    if nested and c == ")":
+                        self.depth -= 1
+                        return i + 1
+                    self.fail(i, f"stray {c}")
+                if stack.pop() != c:
+                    self.fail(i, f"stray {c}")
+                i += 1
+                word = "odd"
+            elif c == "$":
+                i = _P_VAR.match(src, i).end()
+                word = "odd"
+            elif c.isalpha() or c in "_\\/":
+                word = word or "word"
+                i += 1
+            elif c.isdigit() or c in ".-:?*~":
+                word = word or "odd"
+                i += 1
+            else:
+                word = "odd"
+                i += 1
+        if nested or stack:
+            self.fail(start if nested else n, "bracket has no end")
+        return n
+
+    def quoted(self, i):
+        src, n = self.src, len(self.src)
+        start = i - 1
+        while i < n:
+            c = src[i]
+            if c == '"':
+                if not src.startswith('"', i + 1):
+                    return i + 1
+                i += 2
+            elif c == "`":
+                i += 2
+            elif src.startswith("$(", i):
+                i = self.code(i + 2, True)
+            elif src.startswith("${", i):
+                hit = _P_BRACE.match(src, i)
+                if not hit:
+                    self.fail(i, "cannot read ${")
+                i = hit.end()
+            elif c in _P_CURLY['"']:
+                self.fail(i, "curly quote mark in string")
+            else:
+                i += 1
+        self.fail(start, "string has no end")
+
+    def here(self, i):
+        # a here string ends at a line that starts with its quote mark and `@`
+        src, n = self.src, len(self.src)
+        start = i
+        q = src[i + 1]
+        hit = _P_HERE.match(src, i)
+        if not hit:
+            self.fail(i, "cannot read here string")
+        i = hit.end()
+        while True:
+            if src.startswith(q + "@", i):
+                return i + 2
+            if src[i:i + 1] and src[i] in _P_CURLY[q] and src.startswith("@", i + 1):
+                self.fail(i, "curly quote mark ends here string")
+            while i < n and src[i] != "\n":
+                if q == '"' and src[i] == "`" and src[i + 1:i + 2] not in ("\r", "\n"):
+                    i += 2
+                elif q == '"' and src.startswith("$(", i):
+                    i = self.code(i + 2, True)
+                else:
+                    i += 1
+            if i >= n:
+                self.fail(start, "here string has no end")
+            i += 1
+
+
+def _powershell(src, i):
+    hit = _P_SIGNED.search(src)
+    if hit:
+        # a changed note would break the seal
+        _fail(src, hit.start(), "signed script")
+    lex = _Power(src)
+    lex.code(i, False)
+    return lex.found
