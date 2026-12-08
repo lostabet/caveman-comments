@@ -17,10 +17,10 @@ Implemented means merged with passing offline unit tests.
 | `store` | feature | implemented | Preserve, restore, retire, purge | [change](../changes/store.md) |
 | `cli` | feature | implemented | scripts/caveman.py: scan, check, apply, restore, retire, purge, status; variants | [change](../changes/cli.md) |
 | `hooks` | feature | planned | Host hook adapters so rules apply and new comments are checked (prioritizing Antigravity, Claude Code, Copilot, Codex; plus Cursor, Windsurf, Gemini CLI) |  |
-| `skill-text` | feature | planned | SKILL.md and references for six variants |  |
+| `skill-text` | feature | implemented | SKILL.md and references for six variants | [change](../changes/skill-text.md) |
 | `installer` | feature | planned | install.py: variant (default practical+leave), agent, scope, uninstall for Antigravity, Claude Code, GitHub Copilot, Codex/ChatGPT, Cursor, Windsurf, Gemini CLI, Ollama/Generic |  |
 | `fuzz` | feature | planned | Property and adversarial tests for integrity, boundaries, every language |  |
 | `docs` | feature | planned | README, install, variants, safety, privacy, compatibility, governance, THIRD_PARTY_NOTICES.md (CMUdict), CONTRIBUTING.md, SECURITY.md, Caveman and Plain English |  |
 | `website` | feature | planned | GitHub Pages site explaining benefits, usage, and install per agent with Caveman / Plain English switch |  |
 
-11 implemented, 6 planned.
+12 implemented, 5 planned.
