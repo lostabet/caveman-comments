@@ -1,0 +1,16 @@
+name: New human language
+description: Ask for caveman comments in a language other than English.
+labels: [enhancement]
+body:
+  - type: input
+    attributes:
+      label: Language
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Pronunciation data
+      description: A word list with pronunciations, and its license.
+  - type: textarea
+    attributes:
+      label: How the speech should sound

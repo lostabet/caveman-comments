@@ -1,0 +1,27 @@
+name: Bug or unsafe edit
+description: Something broke, or a change touched more than a comment.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Do not paste secrets or private code. For a security problem, use the Security tab instead."
+  - type: checkboxes
+    attributes:
+      label: Unsafe edit
+      options:
+        - label: Code outside a comment changed
+  - type: textarea
+    attributes:
+      label: What happened
+      description: What you did, what you expected, what you got.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Smallest made-up example
+      description: A few lines of source that show the problem.
+  - type: input
+    attributes:
+      label: Agent, OS, Python version, skill version
+    validations:
+      required: true
