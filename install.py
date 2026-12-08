@@ -11,6 +11,7 @@ import re
 import secrets
 import shlex
 import stat
+import subprocess
 import sys
 from dataclasses import dataclass, field
 
@@ -33,6 +34,10 @@ VARIANTS = tuple(
     for mode in config.CHOICES["mode"] for existing in config.CHOICES["existing"]
 )
 RECORD = ".install.json"  # what we put where; it sits with the skill
+ORIGINALS = ".originals"  # your hook files as they were, next to the skill
+_HIDE = b"*\n"  # tells `git` to skip all that is in there
+_ORIGINAL_CAP = 1024 * 1024
+_PROBE = "import sys; print('cave', *sys.version_info[:2])"
 BEGIN = "<!-- caveman-comments:begin -->"
 END = "<!-- caveman-comments:end -->"
 _CAP = 16 * 1024 * 1024
@@ -146,6 +151,7 @@ class Plan:
         self.steps = []  # (path, new bytes or `None` to drop it, old bytes)
         self.folders = []  # to drop once blank, deep ones first
         self.notes = []
+        self.private = set()  # new files that just you may read
 
     def put(self, path, new):
         old = _read(path)
@@ -178,13 +184,13 @@ class Plan:
             for path, new, old in self.steps:
                 if _read(path) != old:
                     raise Refused(path + " changed while we worked")
-                _set(path, new)
+                _set(path, new, path in self.private)
                 done.append((path, old))
         except (OSError, Refused) as error:
             stuck = []
             for path, old in reversed(done):
                 try:
-                    _set(path, old)
+                    _set(path, old, path in self.private)
                 except OSError:
                     stuck.append(path)
             tail = "; could not put back: " + ", ".join(stuck) if stuck else "; all files were put back"
@@ -196,7 +202,7 @@ class Plan:
                 self.notes.append("folder not removed: {}".format(error))
 
 
-def _set(path, data):
+def _set(path, data, private=False):
     # swap in the new file in one go, and keep who may read it
     if data is None:
         os.unlink(path)
@@ -207,7 +213,7 @@ def _set(path, data):
         mode = None
     os.makedirs(os.path.dirname(path), exist_ok=True)
     temp = "{}.{}.tmp".format(path, secrets.token_hex(8))
-    fd = os.open(temp, _NEW, 0o666 if mode is None else 0o600)
+    fd = os.open(temp, _NEW, 0o666 if mode is None and not private else 0o600)
     try:
         with os.fdopen(fd, "wb") as handle:
             handle.write(data)
@@ -236,6 +242,7 @@ class Spot:
     wire: bool = True  # false if we may not set up hooks here; we still take them out
     wrap: object = "hooks"  # the key the hook lists sit in, if there is one
     notes: list = field(default_factory=list)
+    usual: str = ""  # the stock skill path, when your host home was moved from it
 
     def where(self):
         # where the rules text goes, if this host has such a file
@@ -330,9 +337,16 @@ def spot_for(agent, scope, project=None):
 
     if agent == "claude":
         spot.host = "claude"
-        skills(".claude")
-        rules(at(".claude", "rules", NAME + ".md"))
-        spot.hooks = at(".claude", "settings.json" if user else "settings.local.json")
+        folder = at(".claude")
+        if user:
+            given, moved = _moved("CLAUDE_CONFIG_DIR", folder)
+            if moved:
+                spot.usual = os.path.join(folder, "skills", NAME)
+                folder = given
+                note("`CLAUDE_CONFIG_DIR` is set: all goes there. Uninstall with the same value.")
+        spot.skill = os.path.join(folder, "skills", NAME)
+        rules(os.path.join(folder, "rules", NAME + ".md"))
+        spot.hooks = os.path.join(folder, "settings.json" if user else "settings.local.json")
     elif agent == "antigravity":
         spot.host = "antigravity"
         top = (".gemini", "config") if user else (".agents",)
@@ -483,6 +497,7 @@ def _load_record(spot):
             and isinstance(hooks, dict)
             and (not hooks or (
                 type(hooks.get("made")) is bool and _texts(hooks.get("had")) and _texts(hooks.get("marks"))
+                and isinstance(hooks.get("was", ""), str)
             ))
         )
     if not good:
@@ -491,7 +506,8 @@ def _load_record(spot):
 
 
 def _same_place(spot, one):
-    if one.get("at") not in (None, spot.where()):
+    # `claude` rules sit by the skill, so they can not stray from the list
+    if spot.agent != "claude" and one.get("at") not in (None, spot.where()):
         raise Refused(
             "the rules file for {} was put in `{}`. set `CODEX_HOME` or `COPILOT_HOME` as it was then"
             .format(spot.agent, one["at"]))
@@ -783,6 +799,108 @@ def _versioned(spot):
     return spot.host in ("copilot", "cursor")
 
 
+def _sum(data):
+    return hashlib.sha256(data).hexdigest()  # each byte counts here, line ends too
+
+
+def _original_paths(spot):
+    return tuple(_in_skill(spot, ORIGINALS + "/" + name) for name in (spot.agent + ".json", ".gitignore"))
+
+
+def _original(spot, known):
+    # the hook file as it was at first, if we still hold it
+    if not known or not known.get("was"):
+        return None
+    data = _read(_original_paths(spot)[0])
+    return data if data is not None and _sum(data) == known["was"] else None
+
+
+def _without(spot, doc, known):
+    # take what we put out of `doc`; say if a hook we put was there to take
+    marks = set(known["marks"]) if known else set()
+    had = known["had"] if known else []
+    held = _holder(spot, doc)
+    if held is None:
+        return False
+    changed = False
+    for event, items in list(held.items()):
+        if not isinstance(items, list):
+            continue
+        kept = _strip(items, spot.script, marks)
+        if kept == items:
+            continue
+        changed = True
+        if kept or event in had:
+            held[event] = kept
+        else:
+            del held[event]
+    if not changed:
+        return False
+    if spot.host == "antigravity" and spot.wrap in had and "enabled" not in had and held.get("enabled") is True:
+        del held["enabled"]
+    blank = not held or (spot.host == "antigravity" and set(held) <= {"enabled"})
+    if spot.wrap is not None and blank and spot.wrap not in had:
+        del doc[spot.wrap]
+    # a `version` we put in goes. in a file we made, it stays as long as things of yours do
+    if _versioned(spot) and "version" not in had and doc.get("version") == 1:
+        if set(doc) == {"version"} or (known and not known["made"]):
+            del doc["version"]
+    return True
+
+
+def _gives_back(spot, data, back, known):
+    # true if the file now is `back` plus what we put, with not one change by you
+    try:
+        want = _parse(back, spot.hooks)
+        doc = _parse(data, spot.hooks)
+        if _dump(doc, back) != data:
+            return False  # the look of it is not as we wrote it
+        _without(spot, doc, known)
+    except Refused:
+        return False
+    # as text, so that `1`, `1.0`, `true` and the turn of keys all count
+    return json.dumps(doc) == json.dumps(want)
+
+
+def _keep_original(plan, spot, data, mine, known):
+    # hold your file as it was, so we can give it back byte for byte
+    old = _original(spot, known)
+    back = None
+    if data is not None and not mine:
+        back = data
+    elif data is not None and old is not None and _gives_back(spot, data, old, known):
+        back = old
+    path, hide = _original_paths(spot)
+    if back is not None and (len(back) > _ORIGINAL_CAP or _read(hide) not in (None, _HIDE)):
+        back = None
+    if back is None:
+        if old is not None:
+            plan.drop(path)
+        return None
+    # your file may hold keys: just you may read what we save, and `git` must not see it
+    plan.private.add(path)
+    plan.put(hide, _HIDE)
+    plan.put(path, back)
+    return _sum(back)
+
+
+def _drop_original(plan, spot, known, targets):
+    path, hide = _original_paths(spot)
+    folder = os.path.dirname(path)
+    if not os.path.isdir(folder):
+        return
+    ours = {os.path.basename(hide)}
+    if _original(spot, known) is not None:
+        plan.drop(path)
+        targets.append(path)
+        ours.add(os.path.basename(path))
+    elif os.path.lexists(path):
+        plan.notes.append("left {}: changed by hand or not ours".format(path))
+    if _read(hide) == _HIDE and set(os.listdir(folder)) <= ours:
+        plan.drop(hide)
+        targets.append(hide)
+
+
 def _add_hooks(plan, spot, python, known):
     real, data, doc = _load_hooks(spot)
     entries = _entries(spot, python)
@@ -801,6 +919,11 @@ def _add_hooks(plan, spot, python, known):
         rest = [_strip(v, spot.script, marks) for v in held.values() if isinstance(v, list)]
         if any(rest):
             raise Refused("{}: a hook named `{}` is there and we did not put it".format(spot.hooks, NAME))
+    mine = any(
+        _has_ours(item, spot.script, marks)
+        for items in (held or {}).values() if isinstance(items, list) for item in items
+    )
+    was = known.get("was") if known else None
     changed = False
     if _versioned(spot) and "version" not in doc:
         doc = {"version": 1, **doc}
@@ -818,40 +941,26 @@ def _add_hooks(plan, spot, python, known):
         held[event] = _strip(items, spot.script, marks) + [entry]
         changed = True
     if changed:
+        was = _keep_original(plan, spot, data, mine, known)
         plan.put(real, _dump(doc, data))
     made = data is None or bool(known and known["made"])
-    return {"made": made, "had": had, "marks": sorted(_marks_of(entries))}
+    out = {"made": made, "had": had, "marks": sorted(_marks_of(entries))}
+    if was:
+        out["was"] = was
+    return out
 
 
 def _cut_hooks(plan, spot, known):
     real, data, doc = _load_hooks(spot)
     if data is None:
         return
-    marks = set(known["marks"]) if known else set()
-    had = known["had"] if known else []
-    held = _holder(spot, doc)
-    if held is None:
+    back = _original(spot, known)
+    same = back is not None and _gives_back(spot, data, back, known)
+    if not _without(spot, doc, known):
         return
-    changed = False
-    for event, items in list(held.items()):
-        if not isinstance(items, list):
-            continue
-        kept = _strip(items, spot.script, marks)
-        if kept == items:
-            continue
-        changed = True
-        if kept or event in had:
-            held[event] = kept
-        else:
-            del held[event]
-    if not changed:
-        return
-    blank = not held or (spot.host == "antigravity" and set(held) <= {"enabled"})
-    if spot.wrap is not None and blank and spot.wrap not in had:
-        del doc[spot.wrap]
-    if _versioned(spot) and "version" not in had and set(doc) == {"version"}:
-        del doc["version"]
-    if known and known["made"] and not doc:
+    if same:
+        plan.put(real, back)
+    elif known and known["made"] and not doc:
         plan.drop(real)
     else:
         plan.put(real, _dump(doc, data))
@@ -878,9 +987,49 @@ def _variant(spot, variant, enforcement):
     return picked, found
 
 
+def _check_python(python):
+    # run it, so no hook line names a thing that can not run the hook
+    if not python or not os.path.isabs(python) or not os.path.isfile(python):
+        raise Refused("give the full path of Python with `--python`")
+    wrong = "{} is not Python 3.9 or newer; give one with `--python`".format(python)
+    try:
+        done = subprocess.run(
+            [python, "-I", "-c", _PROBE], stdin=subprocess.DEVNULL, capture_output=True, timeout=30)
+    except (OSError, subprocess.SubprocessError) as error:
+        raise Refused("{}: {}".format(wrong, error)) from error
+    found = re.fullmatch(rb"cave (\d+) (\d+)\s*", done.stdout)
+    if done.returncode != 0 or not found or (int(found.group(1)), int(found.group(2))) < (3, 9):
+        raise Refused(wrong)
+
+
+def _made_by_others(spot, paths):
+    # paths that one more run of this tool made, and that this one sits in too.
+    # we note them as well, so the last one out can drop them
+    near = {spot.rel(up) for path in paths for up in _ups(path) if os.path.isdir(up)}
+    out = set()
+    for agent in AGENTS:
+        try:
+            other = spot_for(agent, spot.scope, spot.base if spot.scope == "project" else None)
+            record = None if other.skill == spot.skill else _load_record(other)
+        except (Refused, OSError):
+            continue  # a bad list there is no cause to stop here
+        if record:
+            out.update(near.intersection(record["folders"]))
+    return out
+
+
+def _tell_of_usual(plan, spot):
+    if spot.usual and os.path.isfile(os.path.join(spot.usual, RECORD)):
+        plan.notes.append("an install is also in {}; unset `CLAUDE_CONFIG_DIR` to uninstall that one"
+                          .format(spot.usual))
+
+
 def install(spot, variant=None, enforcement=None, python=None, hooks=True, rules=True):
+    if python is not None:
+        _check_python(python)
     plan = Plan()
     plan.notes.extend(spot.notes)
+    _tell_of_usual(plan, spot)
     _check_skill_folder(spot)
     if _overlap(SOURCE, spot.skill):
         raise Refused("the skill cannot be copied on top of its own source")
@@ -956,8 +1105,11 @@ def install(spot, variant=None, enforcement=None, python=None, hooks=True, rules
 
     manifest = os.path.join(spot.skill, RECORD)
     made = set(record["folders"])
-    for path in [manifest] + [path for path, _ in writes] + [step[0] for step in plan.steps]:
+    paths = [manifest] + [path for path, _ in writes] + [step[0] for step in plan.steps]
+    for path in paths:
         made.update(spot.rel(up) for up in _ups(path) if not os.path.lexists(up))
+    used = [*spot.own, *(path for path in (spot.block, spot.hooks) if path)]
+    made.update(_made_by_others(spot, paths + used))
     record["folders"] = sorted(made)
 
     rest = plan.steps
@@ -1000,6 +1152,7 @@ def _tell(plan, spot, picked, hooks, rules):
 
 def uninstall(spot):
     plan = Plan()
+    _tell_of_usual(plan, spot)
     _check_skill_folder(spot)
     record = _load_record(spot)
     listed = bool(record) and spot.agent in record["agents"]
@@ -1035,6 +1188,7 @@ def uninstall(spot):
     rest = None
     caches = []
     if listed:
+        _drop_original(plan, spot, one.get("hooks"), targets)
         del record["agents"][spot.agent]
         rest = sorted(record["agents"])
         if rest:
@@ -1136,7 +1290,9 @@ def _parser():
         "--strict-block", dest="enforcement", action="store_const", const="strict",
         help="same as --enforcement strict",
     )
-    parser.add_argument("--python", metavar="PATH", help="Python for the hooks; default: the one running this")
+    parser.add_argument(
+        "--python", metavar="PATH",
+        help="Python 3.9+ for the hooks; it is run once to check it; default: the one running this")
     parser.add_argument("--no-hooks", action="store_true", help="do not set up hooks")
     parser.add_argument("--no-rules", action="store_true", help="do not add the instructions the host always reads")
     parser.add_argument("--dry-run", action="store_true", help="list what would change and change nothing")
@@ -1160,7 +1316,7 @@ def main(argv=None):
     try:
         spot = spot_for(agent, scope, args.project)
         if args.action == "install":
-            python = os.path.abspath(args.python) if args.python else None
+            python = None if args.python is None else os.path.abspath(args.python)
             plan = install(spot, args.variant, args.enforcement, python, not args.no_hooks, not args.no_rules)
         else:
             plan = uninstall(spot)

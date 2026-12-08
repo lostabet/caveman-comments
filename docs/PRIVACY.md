@@ -18,7 +18,8 @@ project does not control that.
 | What | Where | Holds | Removed by |
 |---|---|---|---|
 | Skill copy and `variant.json` | the agent's skills folder | the skill and your chosen variant | uninstall (files you edited or added stay) |
-| `.install.json` | the skill folder | which files and folders the installer made, and for which agents | uninstall |
+| `.install.json` | the skill folder | which files and folders the installer made, for which agents, and hashes of the hook entries | uninstall |
+| `.originals/`, only if a hook config already existed | the skill folder | a copy of that config as it was, **including any keys or tokens in it** | uninstall (a copy you edited stays) |
 | Instructions and hook entries | the agent's config files | the rules text; hook commands with **full paths on your computer** | uninstall |
 | Preservation records, only under `preserve` | `<project>/.caveman/` | file names, original and new comment text, hashes of nearby code | `caveman.py purge` |
 | Hook state, only with hooks | see [HOOKS.md](HOOKS.md#state) | file names, hashes, flagged words | after 14 days, at a later session start; or delete the folder |
