@@ -158,6 +158,11 @@ _MARKER = _rx(
     r"^\W{0,4}(?:BEGIN|END|START|STOP|MARK|ANCHOR)\b",
     r"^\W{0,4}\[(?:START|END)\b",
     r"^\s*(?:>>>.*>>>|<<<.*<<<)\s*$",
+    # checks hunt for these to stop a push. as one word, or in caps, they count in all spots
+    r"\b(?i:nocommit|donotsubmit|donotmerge)\b",
+    r"\bDO[ \t]+NOT[ \t]+(?:SUBMIT|MERGE|COMMIT)\b",
+    # if not, they count just at the start of a line, or else it is just talk
+    r"^\W{0,4}(?i:do[ \t]+not[ \t]+(?:submit|merge|commit))\b",
     flags=re.M,
 )
 _URL = _rx(r"://", r"\bwww\.\w", r"\bmailto:", r"\burn:\w", flags=_I)
