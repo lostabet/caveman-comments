@@ -54,8 +54,23 @@ Missing a comment is acceptable. Treating code as a comment is a release-blockin
     a title (`# %% Load data`, `#  %%% Sub step`). `%%` later in the line does not count, and the mark does not
     spread to the comments next to it.
   - Lone markers kept: an HTML comment that is exactly `more`, `sse`, `/sse`, `endinject`, `truncate`, `nextpage`,
-    `toc` or `tocstop` (surrounding space and line breaks ignored), and in any language a comment with a line that is
-    exactly `vale on` or `vale off`.
+    `toc`, `tocstop`, `noteaser`, `break` or `pagebreak` (surrounding space and line breaks ignored), and in any
+    language a comment with a line that is exactly `vale on` or `vale off`. An HTML comment with `more` stuck to the
+    `<!--` is kept with any text after it (`<!--more Read on-->`).
+  - Notebook marks kept (Python and SQL, case matters): `Databricks`, `Fabric` or `Synapse notebook source`;
+    `COMMAND`, `CELL`, `PARAMETERS CELL`, `MARKDOWN` or `METADATA` followed by a row of `-` or `*`; lines starting
+    `MAGIC`, `META` or `DBTITLE`. A Python `jupyter:` header is kept up to its closing `---`.
+  - PowerShell script info and help kept: `PSScriptInfo` and the `.KEY` lines (`.VERSION`, `.GUID`, `.SYNOPSIS` and
+    the rest), in any letter case. Signed scripts are not lexed at all.
+  - Asset directives kept: any comment with a line that starts with `=` and then a name, path or quote, such as
+    Sprockets `*= require_tree .`.
+  - SQL migration marks kept: `!Ups`, `!Downs`, `Up Migration`, `Down Migration`, a lone `up` or `down`, and the
+    header lines of other migration tools (`depends:`, `requires:`, `create above`, `Deploy name:change`).
+  - Boot script headers kept: shell lines starting `chkconfig:`, `description:`, `processname:`, `pidfile:`,
+    `config:` or `probe:`. A run of adjacent line comments holding one of the first four is kept whole (in Python,
+    YAML, TOML and PowerShell, `description:` does not hold the run).
+  - Bundler comments kept: names starting `webpack`, `turbopack`, `rspack` or `rolldown` and continuing, such as
+    `turbopackIgnore`; `@vite-ignore`.
   - Whole run kept: adjacent line comments share licence, generated-file, tag, marker and code findings. An SPDX
     line does not spread.
   - Whole block kept: from a begin to an end marker (PEP 723, init info, managed or generated blocks, `>>>`/`<<<`,
