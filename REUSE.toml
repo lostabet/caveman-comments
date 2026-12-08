@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-# law facts for each file, as the `REUSE` spec asks. a block down the page wins.
+# law facts for each file, as the `REUSE` spec asks.
 version = 1
 
 [[annotations]]

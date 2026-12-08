@@ -2,50 +2,99 @@
 
 **Big words bad. Short words good. Code stays the same.**
 
+Install once. Code normally. Get caveman comments.
+
+Version `0.1.0-alpha.1`, an early alpha.
+
 | Caveman | Plain English |
 |---|---|
-| This is a skill for code bots. It makes notes in code short and blunt. | An agent skill that has your coding agent write source comments in short, blunt caveman English. |
-| It is not an app. Your bot does the talk. A small tool checks the words. | It is not a standalone app and has no model of its own. Your agent writes; a bundled Python script checks words and applies rewrites. |
-| Bot is told: true comes first. If short talk is not true, the old note stays. | The agent is told to put accuracy first and to leave a comment alone if it cannot be both true and short. |
+| Skill for code bots. Bot writes code notes like blunt cave man. | A skill that asks your coding agent to write source-code comments in short, blunt, funny caveman English. |
+| Just notes talk funny. Bot talk, code, docs stay plain. | Chat replies, code, identifiers, docstrings, commit messages, READMEs, error messages and UI text stay in normal English. |
+| No app. No word cop. Bot does work. | Two text files and an installer. Nothing checks or rewrites what your agent writes. |
 
-The voice is a made-up, pop-culture caveman. It is not an imitation of any real people or language. English only.
+"Code stays the same" is the aim: the skill is about how comments are worded, not what the code does. It is an
+instruction to a model, and nothing enforces it, so read the diff.
+
+The voice is a made-up cartoon caveman. It is not an imitation of any real people or language.
 
 ## What it looks like
 
-Before:
+These examples show the style the skill asks for. They were written by hand and are not recorded output from a model.
+Your agent's words will differ.
 
-```python
-# Initialize the retry counter before entering the loop.
-retries = 0
+A file header in `Styles.html`, before:
+
+```html
+<!--
+  Master styling engine for the Loyalty Review Hub.
+  Ensures accessibility and readability across all 56+ themes.
+  Included by Index.html, overridden by Themes.html.
+-->
 ```
 
 After:
 
+```html
+<!--
+  Big words for boss:
+  Makes all looks good on Loyalty Review Hub. Has sizes, moves, and style plan so all 56+ themes easy read.
+  Needs: Index.html. Changed by: Themes.html.
+-->
+```
+
+`retry_cache.py`, before:
+
 ```python
-# set `retries` to 0, then loop.
-retries = 0
+# Retrieves values through a cache, retrying failed requests with exponential backoff.
+import time
+
+_cache = {}
+
+
+def get(key, fetch, max_tries=5):
+    # Return the cached value immediately if one is available.
+    if key in _cache:
+        return _cache[key]
+    for attempt in range(max_tries):
+        try:
+            _cache[key] = fetch(key)
+            return _cache[key]
+        except OSError:
+            # Propagate the error once the final attempt has failed.
+            if attempt == max_tries - 1:
+                raise
+            time.sleep(2 ** attempt)  # Double the delay after every failure.
 ```
 
-The checker on the first file:
+After (same code, new comments):
 
-```text
-src/a.py:1: comment 0: `Initialize`: two or more syllables
-src/a.py:1: comment 0: `retry`: two or more syllables
-src/a.py:1: comment 0: `counter`: two or more syllables
-src/a.py:1: comment 0: `before`: two or more syllables
-src/a.py:1: comment 0: `entering`: two or more syllables
+```python
+# Get thing, keep thing. Ask fail? Wait, ask again. More fail, more wait.
+import time
+
+_cache = {}
+
+
+def get(key, fetch, max_tries=5):
+    # Have it already? Give back now.
+    if key in _cache:
+        return _cache[key]
+    for attempt in range(max_tries):
+        try:
+            _cache[key] = fetch(key)
+            return _cache[key]
+        except OSError:
+            # Last try fail? Throw error up.
+            if attempt == max_tries - 1:
+                raise
+            time.sleep(2 ** attempt)  # Each fail, wait twice as long.
 ```
-
-The checker counts syllables. It does not judge whether a comment is true or sounds like a caveman; that is left to
-the agent and to you. More examples: [docs/VARIANTS.md](docs/VARIANTS.md#examples).
 
 ## Install
 
 | Caveman | Plain English |
 |---|---|
-| Grab the files. Run one line. Add `--dry-run` to look first. | You need a clone of this repository and Python 3.9 or newer. Nothing is fetched and there are no packages to add. |
-
-Get the files, then work from the clone:
+| Grab files. Run one line. Want look first? Add `--dry-run`. | You need a clone of this repository and Python 3.9 or newer. The installer fetches nothing and has no dependencies. |
 
     git clone https://github.com/lostabet/caveman-comments
     cd caveman-comments
@@ -55,68 +104,48 @@ Get the files, then work from the clone:
 `--agent` takes `antigravity`, `claude`, `copilot`, `codex` (or `chatgpt`), `cursor`, `windsurf` (or `devin`),
 `gemini` or `generic` (or `ollama`). Use `python` or `py` if that is what your system calls Python.
 
-By default the skill is installed for your user account and stays **off** until you ask for it or a project has a
-`.caveman.json`. To turn it on for a project, put this file at the project root:
+By default this installs for your user account, with a short always-on rule, so new sessions in any project are asked
+to write caveman comments. Then code as you normally do. Two cases need one more step:
+
+- **Cursor** has no file for user rules. Paste the rule the installer prints into Cursor's settings, or install into a
+  project with `--project DIR`.
+- **`generic` and `ollama`** get a system prompt file that you load into your tool yourself.
+
+To turn it off in one project, put this in `.caveman.json` at the project root:
 
 ```json
-{"enabled": true}
+{"enabled": false}
 ```
 
-All options and the files written for each agent: [docs/INSTALL.md](docs/INSTALL.md).
+Comments that are already in your code are left alone, unless the agent changes the code they describe or you ask.
+
+Options and the files written for each agent: [docs/INSTALL.md](docs/INSTALL.md).
 
 ## Uninstall
 
 | Caveman | Plain English |
 |---|---|
-| Want old notes back? Get them back first. Then take the skill out. | If you used `preserve`, restore the original comments before you uninstall. |
+| Take skill out. Your stuff stay. | Uninstall removes what the installer added. Files you edited or added are left in place and named. |
 
     python3 install.py uninstall --agent claude --dry-run
     python3 install.py uninstall --agent claude
 
-Files you edited or added are left in place and named. Preservation records (`.caveman/` in a project) and the hooks'
-state folder are not removed.
-
-## Variants
-
-| Caveman | Plain English |
-|---|---|
-| Pick the words. Pick what we do with old notes. | `mode` sets the word rule. `existing` sets what happens to comments that were already there. |
-
-| Variant | Words | Old comments |
-|---|---|---|
-| `practical+leave` (default) | one syllable, plus listed tech terms | not restyled |
-| `practical+convert` | one syllable, plus listed tech terms | rewritten when you ask; no record |
-| `practical+preserve` | one syllable, plus listed tech terms | rewritten when you ask; originals recorded |
-| `strict+leave` | one syllable | not restyled |
-| `strict+convert` | one syllable | rewritten when you ask; no record |
-| `strict+preserve` | one syllable | rewritten when you ask; originals recorded |
-
-New comments are caveman in all six. Hook enforcement is a separate setting: `off`, `warn` (default) or `strict`.
-How to choose and set them: [docs/VARIANTS.md](docs/VARIANTS.md).
-
-## What it reads
-
-JavaScript, TypeScript, CSS, Python, shell (`sh`, `bash`), YAML, TOML, PowerShell, Lua, SQL and HTML. JSX and TSX are
-not supported. A file the tool cannot read with certainty is skipped, and some valid files are skipped.
+Comments your agent already wrote stay in your code.
 
 ## Safety
 
 | Caveman | Plain English |
 |---|---|
-| Not sure? Then we do not touch it. | The tool refuses rather than guesses. |
-| Law text, tool marks and to-do notes stay. | Licence text, tool directives, `TODO` notes, URLs, commented-out code and other special comments are protected. |
-| The tool can be wrong. Save your code in `git` first, and read the diff. | The checks lower risk; they do not prove an edit is safe. |
+| No one check bot words. Bot can be wrong. | Nothing verifies that a comment is true, or that the agent changed only comments. |
+| Save code in `git` first. Read diff. | Use version control and review every change. |
 
-The checks cover the tool's own `apply` and `restore` commands. They do not cover edits your agent makes with its own
-editor. What is checked and what is not: [docs/SAFETY.md](docs/SAFETY.md).
-
-**Provided as is, without warranty of any kind** (see [LICENSE](LICENSE)). Use version control and review every change.
+**Provided as is, without warranty of any kind** (see [LICENSE](LICENSE)). More: [docs/SAFETY.md](docs/SAFETY.md).
 
 ## Privacy
 
 | Caveman | Plain English |
 |---|---|
-| This tool does not call out. Your bot may. | The installer and scripts make no network requests and send no usage data. Your agent and its model provider handle your code under their own terms. |
+| Installer not call out. Your bot may. | The installer makes no network requests and sends no usage data. Your agent and its model provider handle your code under their own terms. |
 
 What is stored on your computer: [docs/PRIVACY.md](docs/PRIVACY.md).
 
@@ -124,23 +153,24 @@ What is stored on your computer: [docs/PRIVACY.md](docs/PRIVACY.md).
 
 | Caveman | Plain English |
 |---|---|
-| We built for lots of bots. We ran three live. The rest, not yet. | Claude Code, Codex CLI and Antigravity CLI were tried in short live sessions. **Other adapters have not been run inside a live agent.** |
+| Paths come from maker docs. Live bot tries for this build: none on record. | Automated tests cover installing and uninstalling. No live agent session is recorded for this alpha. |
 
-What each agent gets, and what is unconfirmed: [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
+How well a model follows the style depends on the agent and model. Details:
+[docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
 
 ## More
 
-- Word rules (language spec): [docs/LANGUAGE.md](docs/LANGUAGE.md); style guide:
+- What the agent is told: [SKILL.md](skill/caveman-comments/SKILL.md) and
   [style.md](skill/caveman-comments/references/style.md)
-- What the agent is told: [SKILL.md](skill/caveman-comments/SKILL.md)
-- Design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md); hooks: [docs/HOOKS.md](docs/HOOKS.md)
+- The style rules explained: [docs/LANGUAGE.md](docs/LANGUAGE.md); design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - Contributing: [CONTRIBUTING.md](CONTRIBUTING.md); conduct: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
 - Security reports: [SECURITY.md](SECURITY.md); who decides: [docs/GOVERNANCE.md](docs/GOVERNANCE.md)
 
+An earlier, larger version of this project is kept on the `archive/engine-v1` branch. It is not part of this release.
+
 ## License
 
-MIT, see [LICENSE](LICENSE). The word check uses the CMU Pronouncing Dictionary, which keeps its own terms:
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+MIT, see [LICENSE](LICENSE). Third-party notices: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 This project is not affiliated with or endorsed by any agent or model vendor named here, or by any other project that
 uses the word "Caveman".
