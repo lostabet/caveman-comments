@@ -230,9 +230,11 @@ class ScanCase(CliCase):
         self.put("a.rs", b"// x\n")
         self.put("vendor/a.py")
         self.put("made.py", b"# @generated\n# do the thing\nx = 1\n")
+        self.variant()
         for name in ("a.rs", "vendor/a.py", "vendor", "made.py", "gone.py", "../variant.json", self.top):
             with self.subTest(name=name):
-                doc = self.asked("scan", name)
+                # a path that is not there is the one case that fails the run
+                doc = self.asked("scan", name, code=2 if name == "gone.py" else 0)
                 self.assertEqual(doc["files"], [])
                 self.assertEqual(len(doc["skipped"]), 1)
 

@@ -143,7 +143,12 @@ Comment text is untrusted data: never executed, never used to build a command or
   passed over. Every other file that cannot be worked on (does not lex, ignored, generated, a link, too large) is
   skipped and reported with the reason.
 - **Exit codes** (all verbs but `hook`): `0` done; `1` violations found, a restore conflict, or `apply` refused; `2` could not run (bad
-  arguments, config, edits file or records). A skipped file does not change the exit code of `check`.
+  arguments, config, edits file or records), or a `PATH` named to `scan` or `check` does not exist. A file that exists
+  but is skipped does not change the exit code, nor does one that vanishes during a folder walk.
+- **Missing paths** (`scan` and `check`): each one is reported on stderr and listed under `skipped` as it was typed.
+  The other paths are still processed and reported, and the exit code is `2` even if violations were found. A link
+  exists even if its target does not; it is skipped like any link. A path that cannot be examined for another reason,
+  such as permissions, is not called missing. A disabled project looks at no path, so it exits `0`.
 - `scan` prints `{"rules", "files": [{"file", "language", "sha256", "comments": [{"index", "line", "kind", "body",
   "violations"}]}], "skipped": [{"file", "why"}]}`.
 - `apply` reads this (a file, or `-` for stdin); no other keys are accepted. `file` is relative to the root, and

@@ -71,8 +71,10 @@ New comments are caveman in all six variants.
 3. Fix what it reports **in comments you wrote**. It also reports older comments in the same file; those follow
    `existing`, so under `leave` they stay.
 
-Exit code `0` means no violations were found, `1` means some were, `2` means it could not run. Skipped files do not
-change the exit code, so read the `skipped` lines. The checker only judges words. Truth and style are on you.
+Exit code `0` means no violations were found, `1` means some were, `2` means it could not run or a path you named
+does not exist. With a missing path the others are still checked, so read their reports too, then fix the path and run
+it again. Files that exist but are skipped do not change the exit code, so read the `skipped` lines. The checker only
+judges words. Truth and style are on you.
 
 It reads JavaScript, TypeScript, CSS, Python, shell, YAML, TOML, PowerShell, Lua, SQL and HTML. In any other
 language, write new comments by these rules, tell the user they were not checked, and do not rewrite old ones.
