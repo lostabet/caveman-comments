@@ -3,14 +3,19 @@
 # the text in a note is just read. it is not run, and it does not name a file.
 import io
 import keyword
+import os
 import re
+import stat
 import tokenize
+import unicodedata
 from dataclasses import dataclass
 
-from . import protect, words
-from .lex import comments, language_for
+from . import config, protect, words
+from .lex import BY_EXT, comments, language_for
 from .model import LexError, Refused
 
+_MARKS = (config.PROJECT_FILE, ".caveman", ".git")
+_HIDDEN = frozenset(("Cc", "Cf", "Co", "Cs", "Zl", "Zp"))
 _BREAK = re.compile("\r\n|\r|\n")
 # a string with no end runs to the end of its line, so one pass is all it takes
 _STRING = re.compile(
@@ -57,6 +62,42 @@ class File:
     lang: str
     notes: tuple  # just the ones that may be changed
     names: frozenset
+
+
+def clean(text):
+    # text from a file must not drive the screen
+    return "".join(
+        char if char == "\t" or unicodedata.category(char) not in _HIDDEN
+        else "\\u{:04x}".format(ord(char))
+        for char in text
+    )
+
+
+def find_root(start):
+    # walk up from `start` till a spot has a mark of a code base
+    start = here = os.path.realpath(start)
+    while True:
+        if any(os.path.lexists(os.path.join(here, mark)) for mark in _MARKS):
+            return here
+        up = os.path.dirname(here)
+        if up == here:
+            return start
+        here = up
+
+
+def is_source(full, name):
+    # in a walk, pass by files in a tongue we do not know
+    ext = os.path.splitext(name)[1].lower()
+    if ext:
+        return ext in BY_EXT
+    try:
+        if not stat.S_ISREG(os.lstat(full).st_mode):
+            return False
+        with open(full, "rb") as handle:
+            first = handle.readline(256)
+    except OSError:
+        return False
+    return language_for(name, first.decode("utf-8", "replace")) is not None
 
 
 def names(src, found, lang):

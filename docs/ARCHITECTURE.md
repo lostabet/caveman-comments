@@ -129,7 +129,8 @@ How the rules are applied:
 `scan PATH...` (JSON: eligible comments with index and body), `check PATH...` (rule violations, exit 1),
 `apply EDITS.json [--dry-run]`, `restore|retire|purge [PATH...]`, `status`, `hook EVENT`.
 Comment text is untrusted data: never executed, never used to build a command or a path.
-`hook EVENT` is not implemented yet.
+`hook EVENT --host HOST` is the host adapter (`cave/hooks.py`, described in [HOOKS.md](HOOKS.md)). It always exits
+`0` and prints one JSON object, so it can never block or break a session by failing.
 
 - **Root**: `--root DIR`, else the nearest folder at or above the current one that holds `.caveman.json`, `.caveman`
   or `.git`, else the current folder. Relative `PATH`s are read from `--root` when given, else from the current
@@ -137,7 +138,7 @@ Comment text is untrusted data: never executed, never used to build a command or
 - **Folders** are walked without following links. Vendored and build folders, and files in unknown languages, are
   passed over. Every other file that cannot be worked on (does not lex, ignored, generated, a link, too large) is
   skipped and reported with the reason.
-- **Exit codes**: `0` done; `1` violations found, a restore conflict, or `apply` refused; `2` could not run (bad
+- **Exit codes** (all verbs but `hook`): `0` done; `1` violations found, a restore conflict, or `apply` refused; `2` could not run (bad
   arguments, config, edits file or records). A skipped file does not change the exit code of `check`.
 - `scan` prints `{"rules", "files": [{"file", "language", "sha256", "comments": [{"index", "line", "kind", "body",
   "violations"}]}], "skipped": [{"file", "why"}]}`.
