@@ -34,7 +34,7 @@ Implemented means merged with passing offline unit tests.
 | `hooks-multi-root-report` | feature | implemented | Correct hook messages in multi-root workspaces | [change](../changes/hooks-multi-root-report.md) |
 | `fix-shell-lexer` | fix | implemented | Shell lexer must not report code or string text as a comment (array subscripts; `case` inside `$(`) | [change](../changes/fix-shell-lexer.md) |
 | `fix-protect-functional` | fix | implemented | Protect functional comments an independent review found rewritable | [change](../changes/fix-protect-functional.md) |
-| `fix-cli-own-files` | fix | planned | CLI writes no bytecode and never scans its own installed folder |  |
+| `fix-cli-own-files` | fix | implemented | CLI writes no bytecode and never scans its own installed folder | [change](../changes/fix-cli-own-files.md) |
 | `fix-installer-edges` | fix | planned | Installer edge defects from independent review |  |
 
-29 implemented, 2 planned.
+30 implemented, 1 planned.
