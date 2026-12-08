@@ -401,63 +401,91 @@ def records(root):
         return [] if box is None else box.load()
 
 
-def preserve(root, path, edits):
-    # change notes in one file as `edit.apply` would, and keep the old ones.
-    # gives back the `id` of each slip made or moved on
-    name = "/".join(repo._split(root, path)[1])
+def _record(kept, name, lang, data, new):
+    # work out the slips for one change. gives the new list and the slips made or moved on.
+    # the slips in `kept` may be changed, and no file is touched
+    before, after = _View(data, lang), _View(new, lang)
+    changed = [i for i in range(len(before.found)) if before.raw(i) != after.raw(i)]
+    mine = [r for r in kept if r["file"] == name and r["language"] == lang and r["status"] == ACTIVE]
+    held = before.claims(mine)
+    claimed = {record["id"] for group in held.values() for record in group}
+
+    made, gone = {}, set()
+    for i in changed:
+        group = held.pop(i, [])
+        if len(group) > 1:
+            raise Refused("comment {}: two records claim it; `retire` one first".format(i))
+        if group:
+            # changed once more: the first text is still the one to go back to
+            record = group[0]
+        else:
+            record = {
+                "id": secrets.token_hex(8), "file": name, "language": lang,
+                "original": before.raw(i), "status": ACTIVE,
+            }
+        if after.raw(i) == record["original"]:
+            gone.add(record["id"])
+            continue
+        if not after.anchor(i, record):
+            raise Refused("comment {}: could not be told from its twins later".format(i))
+        made[i] = record
+    # old finds that now look at some spot we wrote would put back the wrong text
+    for record in mine:
+        if record["id"] not in claimed and set(after.places(record)) & set(changed):
+            record["status"] = RETIRED
+    # a change can make one note the twin of the next, so set those once more
+    for i, group in held.items():
+        for record in group:
+            after.anchor(i, record)
+
+    # say no now if the old text could not come back
+    try:
+        _back(after, new, lang, {i: record["original"] for i, record in made.items()})
+    except Refused as error:
+        raise Refused("could not be restored later: {}".format(error)) from error
+
+    ids = {record["id"] for record in kept}
+    kept = [record for record in kept if record["id"] not in gone]
+    kept += [record for record in made.values() if record["id"] not in ids]
+    return kept, list(made.values())
+
+
+def _ready(root, path, edits, expect):
     # check first, so a bad ask leaves no new box.
     # if the file moves on from here, `repo.write` will say no at the end
+    name = "/".join(repo._split(root, path)[1])
     data = repo.read(root, name)
+    if expect is not None and data != expect:
+        raise Refused(name + ": changed since it was read")
     lang = _language(name, data)
-    new = edit.apply(data, lang, edits)
+    return name, lang, data, edit.apply(data, lang, edits)
+
+
+def preview(root, path, edits, expect=None):
+    # say no where `preserve` would say no, but keep no slip and write no file
+    name, lang, data, new = _ready(root, path, edits, expect)
+    if new == data:
+        return
+    with _box(root) as box:
+        kept = []
+        if box is not None:
+            if box.look(_IGNORE) is not None:
+                box.hide()
+            kept = box.load()
+        _record(kept, name, lang, data, new)
+
+
+def preserve(root, path, edits, expect=None):
+    # change notes in one file as `edit.apply` would, and keep the old ones.
+    # gives back the `id` of each slip made or moved on.
+    # if you pass `expect`, the file must still hold just those bytes
+    name, lang, data, new = _ready(root, path, edits, expect)
     if new == data:
         return []
     with _box(root, create=True) as box:
         kept = box.load()
         old = [dict(record) for record in kept]
-        before, after = _View(data, lang), _View(new, lang)
-        changed = [i for i in range(len(before.found)) if before.raw(i) != after.raw(i)]
-        mine = [r for r in kept if r["file"] == name and r["language"] == lang and r["status"] == ACTIVE]
-        held = before.claims(mine)
-        claimed = {record["id"] for group in held.values() for record in group}
-
-        made, gone = {}, set()
-        for i in changed:
-            group = held.pop(i, [])
-            if len(group) > 1:
-                raise Refused("comment {}: two records claim it; `retire` one first".format(i))
-            if group:
-                # changed once more: the first text is still the one to go back to
-                record = group[0]
-            else:
-                record = {
-                    "id": secrets.token_hex(8), "file": name, "language": lang,
-                    "original": before.raw(i), "status": ACTIVE,
-                }
-            if after.raw(i) == record["original"]:
-                gone.add(record["id"])
-                continue
-            if not after.anchor(i, record):
-                raise Refused("comment {}: could not be told from its twins later".format(i))
-            made[i] = record
-        # old finds that now look at some spot we wrote would put back the wrong text
-        for record in mine:
-            if record["id"] not in claimed and set(after.places(record)) & set(changed):
-                record["status"] = RETIRED
-        # a change can make one note the twin of the next, so set those once more
-        for i, group in held.items():
-            for record in group:
-                after.anchor(i, record)
-
-        # say no now if the old text could not come back
-        try:
-            _back(after, new, lang, {i: record["original"] for i, record in made.items()})
-        except Refused as error:
-            raise Refused("could not be restored later: {}".format(error)) from error
-
-        ids = {record["id"] for record in kept}
-        kept = [record for record in kept if record["id"] not in gone]
-        kept += [record for record in made.values() if record["id"] not in ids]
+        kept, made = _record(kept, name, lang, data, new)
         # slips first: if the run dies half way, the old text is not lost
         box.save(kept)
         try:
@@ -465,7 +493,7 @@ def preserve(root, path, edits):
         except BaseException:
             box.save(old)
             raise
-        return [record["id"] for record in made.values()]
+        return [record["id"] for record in made]
 
 
 def _plan(root, name, active, chosen):
