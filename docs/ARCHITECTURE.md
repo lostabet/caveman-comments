@@ -11,6 +11,11 @@ Everything a user installs lives in `skill/caveman-comments/`.
       scripts/cave/         library
     install.py              copies the skill, writes the variant, wires hooks
 
+## Portability (mandatory)
+The skill and CLI must work across different LLMs and coding agents (Claude, Codex, Antigravity, Copilot, Ollama, and generic/manual setups):
+- `skill/caveman-comments/` (`SKILL.md`, `references/`, `scripts/`) is agent- and model-agnostic; core behavior must not depend on vendor-specific features.
+- `install.py` handles target-specific install locations and optional hook wiring; harnesses without hook support invoke `scripts/caveman.py` directly via CLI or prompt instructions.
+
 ## Design rule: refuse, do not guess
 A lexer that meets a construct it cannot classify with certainty raises `LexError`; the file is skipped.
 Missing a comment is acceptable. Treating code as a comment is a release-blocking defect.
