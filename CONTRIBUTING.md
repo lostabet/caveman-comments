@@ -12,9 +12,9 @@ Do not add material from other projects unless its license allows it, and list i
 ## Rules for changes
 
 - Python 3.9+ standard library only. No runtime dependencies, no network.
-- **Refuse, do not guess.** Unsure syntax raises `LexError`; an unsafe edit raises `Refused`. Never treat code as a
-  comment.
-- Every source comment is strict caveman: one-syllable words (code names in backticks are fine), true and short.
+- The product is a two-file skill and `install.py`. Keep it that small.
+- **Refuse, do not guess.** When the installer is unsure about a user's file, it raises `Refused` and writes nothing.
+- Every source comment is short caveman: true, and mostly one-syllable words (code names in backticks are fine).
 - Every source file starts with `# SPDX-License-Identifier: MIT` (after a `#!` line, if there is one).
 - `skill/caveman-comments/` stays independent of any agent or model vendor.
 - Add tests. Do not delete or weaken existing ones.
@@ -22,8 +22,7 @@ Do not add material from other projects unless its license allows it, and list i
   `CHANGELOG.md`, `docs/FEATURES.md` or `docs/releases/`; the maintainer generates them from the change records.
 - Claim nothing you have not tested. Say what you did not test.
 
-Design and module contracts: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Word rules:
-[docs/LANGUAGE.md](docs/LANGUAGE.md).
+Design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Style rules: [docs/LANGUAGE.md](docs/LANGUAGE.md).
 
 ## Run the tests
 

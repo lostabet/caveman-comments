@@ -18,14 +18,14 @@ There is no promise of a response time, a fix or a schedule, and there is no bug
 
 For example:
 
-- code outside a comment changed, or code treated as a comment;
-- reading or writing outside the project root, or through a link;
-- running anything from a scanned file or from comment text;
 - the installer overwriting or deleting files it should not;
-- preservation records or hook state used to change anything other than comment text.
+- the installer reading or writing outside the folders it is meant to use, or through a link in a project;
+- the installer running anything from a file it reads;
+- shipped skill or rule text that leads an agent to do something harmful.
 
 How a model behaves when it reads hostile text is mostly outside what this project can control; see
-[docs/SAFETY.md](docs/SAFETY.md). A report that the shipped instructions or tools make such a thing worse is welcome.
+[docs/SAFETY.md](docs/SAFETY.md). A report that the shipped instructions or installer make such a thing worse is
+welcome.
 
 ## Versions
 

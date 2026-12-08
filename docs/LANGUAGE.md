@@ -1,59 +1,47 @@
 # Caveman language rules
 
-Fictional pop-culture caveman speech. Not an imitation of any real people or language.
+A fictional pop-culture caveman voice. It is not an imitation of any real people or language.
 
-## Style (judged by the agent and review, not by code)
-Short direct statements, concrete words, drop articles and helper verbs, plain verb forms, blunt and playful.
-Meaning and technical accuracy come first. If a comment cannot be made true and short, leave it as it is.
+These rules are guidance to a model. No program enforces them. The text the agent actually reads is
+[SKILL.md](../skill/caveman-comments/SKILL.md) and [style.md](../skill/caveman-comments/references/style.md); if this
+page differs from them, they win.
 
-## Words (checked by code)
-Both modes split comment prose into words and check each against a list built from the CMU Pronouncing Dictionary.
-A syllable is one vowel sound in a pronunciation.
+## Scope
 
-| Case | Strict | Practical |
-|---|---|---|
-| Dictionary word, every pronunciation one syllable | pass | pass |
-| Pronunciations differ (`fire`, `our`) | fail | pass |
-| Two or more syllables | fail | pass only if a listed technical term |
-| Unknown word | fail | pass only if a listed technical term |
-| Hyphenated word | each part checked | same |
-| Contraction | checked as written | same |
-| Code-like token (backticked, `snake_case`, `camelCase`, `a.b`, `f()`, path, URL, number) | skipped | skipped |
-| Word that is an identifier in the same file | skipped only if code-like or backticked | skipped |
-| Acronym or initialism | fail unless one syllable aloud and in the list | pass |
-| Proper noun | no exception; rephrase or leave the comment | pass if a listed term |
+Only source-code comments: file headers, function descriptions, block explanations and inline comments. Chat replies,
+reasoning, commit messages, READMEs, error messages, UI text, identifiers and Python docstrings stay in normal
+English.
 
-Technical terms for practical mode: `data/terms.txt`, plus a project `.caveman-terms` file (one word per line).
-Ordinary English must not be added to the term list.
-Strict has no ordinary multisyllable exceptions. A comment that cannot be converted accurately stays unchanged.
+## How to write
 
-## How the checker reads a comment
-**Terms.** Matched whole, ignoring case. Plurals and possessives are not derived: list each form you need.
-In `.caveman-terms`, `#` starts a note and a line that is not a single word (spaces, hyphens, digits) is ignored.
-A `.caveman-terms` that is a symlink, not a regular file, over 64 KiB, or not UTF-8 is refused.
+1. Grasp the whole point first, then say it. Do not swap words one by one.
+2. Use short, simple words, mostly one syllable, and concrete cause and effect. "Mostly" means that a longer word is
+   fine when it is the right one.
+3. Drop small words such as `a`, `an`, `the`, `is`, `are` and `will`. Blunt fragments are good.
+4. Keep facts and code names exact: names, files, numbers, units.
+5. A little humor is welcome. A joke never replaces a fact and never mocks people.
 
-**Apostrophes.** Curly marks count as `'`. A mark at the edge of a word is kept when the dictionary lists the word
-that way (`'tis`, `dogs'`), otherwise it is a quote mark.
+## Accuracy comes first
 
-**Code-like tokens.** Besides the shapes in the table: `--flag`, `$VAR`, `@name`, `%s`, `.name`, email addresses,
-`a::b`, `a->b`, `a=b`, `a[0]`, backslashes, and any word containing a digit. A backtick span must close on its own
-line. A call is a name directly followed by parentheses; if the first argument contains a space it is read as prose.
-`word(s)` is read as `word`.
+Shortening must not lose meaning. Keep `not`, `no` and `never`; every condition; the difference between `must`, `may`
+and `can`; order, units, limits and off-by-one detail; and the reason, when there is one. If the short form would lose
+something a maintainer needs, use more words.
 
-**Identifiers in the same file.** Python: name tokens, not keywords. JavaScript, TypeScript, CSS, Lua and SQL: words
-in the code outside comments and quoted strings, minus common long keywords. Shell and PowerShell: variable and
-function names. YAML and TOML: keys (and TOML table names). HTML: none.
+## Examples
 
-**Slashes.** Two plain words around one slash (`and/or`, `input/output`) are prose. Any other slash token is a path.
-Backtick a path such as `src/cave`.
+| Normal | Caveman |
+|---|---|
+| Calculates exponential backoff delay before retrying a failed request. | Find sleep time before try again. More fail, more wait. |
+| Skip empty lines and lines starting with a hash. | No empty lines. No hash lines. |
+| Requires auth.py for token verification. Used by routes.py. | NEED auth.py for token check. routes.py use this. |
+| Returns None if no matching record is found. | No match? Give back `None`. |
 
-**Acronyms.** Two to five capital letters, optionally followed by `s` or `'s`. Longer all-capital words are ordinary
-words. In a comment with several words and no lowercase letter, capitals carry no meaning, so nothing is treated as
-an acronym. Dotted forms such as `U.S.` are skipped as `a.b`.
+## Leave alone
 
-**Reasons.** `two or more syllables`, `unknown word`, `pronunciations differ in syllable count`, and `no vowel sound`
-(entries such as `shh`, which have no syllable and so are not one-syllable words).
+Shebang and encoding lines, license and SPDX headers, tool directives, generated-file markers, `TODO` labels, doc
+tags, URLs and commented-out code stay as they are. In doc comments, tags, types and parameter names stay exact.
+Existing comments are not restyled unless their code changes or you ask.
 
 ## Other human languages
-English is the only language today. Its dictionary, term list and acronym rule live in `scripts/cave/english.py`;
-tokenizing and the table above live in `scripts/cave/words.py`.
+
+The rules and examples are written for English. Other languages have not been tried.
