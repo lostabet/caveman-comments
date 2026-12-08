@@ -5,6 +5,7 @@
 - **Safe comment editing** (`edit`): Added `edit.apply`, which replaces comment bodies and refuses any change that breaks a code integrity rule.
 - **Property and adversarial tests for every language** (`fuzz`): Added seeded property and adversarial tests for all 11 lexed languages, and fixed a crash they found: a path holding a lone surrogate character is now refused instead of raising `UnicodeEncodeError`.
 - **Host hooks** (`hooks`): Added `caveman.py hook EVENT --host HOST`: adapters that give the rules to an agent and check new or changed comments for Claude Code, Codex, Antigravity, Copilot and Cursor, with rules only for Devin (Windsurf) and Gemini CLI.
+- **Installer for eight agent targets** (`installer`): `install.py` installs and uninstalls the skill for Antigravity, Claude Code, GitHub Copilot, Codex/ChatGPT, Cursor, Windsurf (Devin), Gemini CLI and generic/Ollama setups, in user (default) or project scope.
 - **JavaScript, TypeScript and CSS lexer** (`lex-cfamily`): Comments can now be found in JavaScript, TypeScript and CSS files; files the lexer is unsure about are skipped.
 - **Shell, YAML, TOML and PowerShell comment lexer** (`lex-hashmark`): Added comment finding for shell (sh, bash), YAML, TOML and PowerShell; a file with syntax the lexer cannot classify with certainty is refused with `LexError`.
 - **HTML comment lexer** (`lex-html`): Added an HTML lexer that reports `<!-- -->` comments only and refuses files it cannot classify.
