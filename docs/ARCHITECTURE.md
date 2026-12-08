@@ -77,6 +77,19 @@ Path resolves inside `root`; no symlinks in any component; regular file; at most
 vendored or build folders; no generated-file marker; write is atomic, keeps permissions, and is refused if the file
 changed since it was read. Never runs a git command that writes.
 
+How those rules are applied (all refusals raise `Refused`):
+- `path` is relative to `root`, or absolute and inside it. Any `..` is refused. `root` itself may be a symlink; the
+  symlink rule covers every component below it. A file with more than one hard link is refused.
+- Folder names below `root` that are refused, in any letter case: version-control and `.caveman` folders, dependency
+  folders (`node_modules`, `vendor`, `third_party`, virtualenvs and the like), and build or cache folders (`build`,
+  `dist`, `out`, `target`, `obj`, `coverage` and the like). The full list is `_SKIP` in `repo.py`.
+- Ignored means a git ignore rule matches and the file is not tracked, asked of the repository at or above `root`
+  and of each one nested below it. Only `git check-ignore` and `git ls-files` are run, with optional locks and
+  `core.fsmonitor` off. If there is a `.git` but git is missing or fails, the file is refused.
+- The generated-file marker is `protect.generated`, so the file must be UTF-8, in a known language, and lex.
+- `write` also refuses a read-only file and a new text over 1 MiB. It keeps mode, owner, group and, where Python
+  exposes them, extended attributes, or refuses.
+
 ## Preservation (`store`)
 `<root>/.caveman/originals.json`, mode 0600, beside `.caveman/.gitignore` containing `*`. Works without git.
 Each record: id, file, language, original raw comment, new raw comment, hash of nearby code, status
