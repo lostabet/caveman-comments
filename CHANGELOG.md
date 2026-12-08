@@ -16,5 +16,6 @@
 - **Safe file reads and writes inside a project** (`repo`): Added `repo.read` and `repo.write`, which refuse path traversal, links, non-regular and oversized files, git-ignored, vendored, build and generated files, and replace a file atomically only if it has not changed.
 - **Skill instructions for the six variants** (`skill-text`): `skill/caveman-comments/SKILL.md` and `references/` tell any coding agent how to write and rewrite caveman comments under each of the six variants.
 - **Preserve, restore, retire and purge original comments** (`store`): Added `store`: comment edits can keep their original text in local records (`.caveman/originals.json`) and be restored, retired or purged later, with or without git.
+- **Website** (`website`): A GitHub Pages site in `site/` explains the benefits, usage and install steps for each agent, with a Plain English / Caveman switch.
 - **Word checker** (`words`): Added `words.check`, which reports comment words that break the strict or practical rules, using the CMU Pronouncing Dictionary and a technical term list.
 <!-- unreleased:end -->
