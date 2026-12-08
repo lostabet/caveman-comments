@@ -47,4 +47,5 @@ and check that the documents agree with the installer and license data.
 ## History
 
 An earlier version had lexers, a word checker, host adapters and a bundled dictionary. It is not part of this release
-and is kept on the `archive/engine-v1` branch.
+and is kept on the `archive/engine-v1` branch. The full account is in
+[DEVELOPMENT_HISTORY.md](../DEVELOPMENT_HISTORY.md).

@@ -167,6 +167,7 @@ How well a model follows the style depends on the agent and model. Details:
 - Security reports: [SECURITY.md](SECURITY.md); who decides: [docs/GOVERNANCE.md](docs/GOVERNANCE.md)
 
 An earlier, larger version of this project is kept on the `archive/engine-v1` branch. It is not part of this release.
+Why it was replaced: [DEVELOPMENT_HISTORY.md](DEVELOPMENT_HISTORY.md) (background reading, not needed to use the skill).
 
 ## License
 
