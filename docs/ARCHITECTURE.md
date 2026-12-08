@@ -97,6 +97,29 @@ Each record: id, file, language, original raw comment, new raw comment, hash of 
 hash matches exactly one place; otherwise it reports a conflict and changes nothing. `retire` keeps the record and
 stops restoring it. `purge` deletes records. Restore goes through the same integrity checks as `edit.apply`.
 
+Calls (all refusals raise `Refused`):
+- `store.preserve(root, path, edits) -> list[id]`: `repo.read`, `edit.apply`, save records, `repo.write`. The only way an
+  edit is recorded. Records are dropped again if the write fails.
+- `store.restore(root, paths=None, ids=None) -> Outcome(restored, conflicts)`; each conflict has `id`, `file`, `why`.
+- `store.retire(...)`, `store.purge(...)` (same arguments) `-> list[id]`; `store.records(root) -> list[dict]`.
+- `paths` are files or folders, relative to `root` or absolute inside it. `None` means all; an empty list means none.
+
+How the rules are applied:
+- Nearby code is the code on the comment's own line and 3 non-blank code lines on each side, with all comments cut
+  out, plus the comment's turn among identical comments that have no code between them. If that is not unique, 12 and
+  then 48 lines are tried (`span` in the record). If still not unique, the edit is refused.
+- An edit is also refused if restoring it right away would fail `edit.apply` (for example the old text holds a comment
+  mark that the new text does not).
+- A comment edited again keeps its first original. Editing it back to the original drops the record.
+- One conflict anywhere in a `restore` call means no file and no record changes; narrow the call with `paths` or
+  `ids`, or `retire` the stale record. If a write fails part way, files already written are put back.
+- A restored record becomes `retired`.
+- The record file carries a SHA-256 of its records and every field is validated. It is refused if damaged or hand
+  edited, if it is a link, and on POSIX if it is not owned by the user or is open to group or others (so a copy that
+  arrives with a checkout is not used). `.caveman` and the files in it must not be links; `.caveman/.gitignore` must
+  hide everything. The checksum is not a signature: restore still only ever changes comment text, under the rules above.
+- `.caveman/lock` stops two runs from changing the records at once.
+
 ## CLI (`scripts/caveman.py`), for the agent to call
 `scan PATH...` (JSON: eligible comments with index and body), `check PATH...` (rule violations, exit 1),
 `apply EDITS.json [--dry-run]`, `restore|retire|purge [PATH...]`, `status`, `hook EVENT`.
