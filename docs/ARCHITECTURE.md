@@ -42,6 +42,9 @@ Missing a comment is acceptable. Treating code as a comment is a release-blockin
     such as `generated` or `do not edit`; tool directives, pragmas, editor modelines and version pins; doc tags,
     annotations and markup; `TODO`-style and upper-case `LABEL:` markers; URLs; commented-out code; comments with
     no letters, non-ASCII letters, control or bidirectional characters, or table and box drawing; unknown languages.
+  - Cell markers kept: a Python comment whose text, after the `#` signs and spaces, starts with `%%`, with or without
+    a title (`# %% Load data`, `#  %%% Sub step`). `%%` later in the line does not count, and the mark does not
+    spread to the comments next to it.
   - Lone markers kept: an HTML comment that is exactly `more`, `sse`, `/sse`, `endinject`, `truncate`, `nextpage`,
     `toc` or `tocstop` (surrounding space and line breaks ignored), and in any language a comment with a line that is
     exactly `vale on` or `vale off`.

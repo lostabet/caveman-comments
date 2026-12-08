@@ -375,6 +375,9 @@ def _directive(note, lang):
         return True
     if lang == "html" and body.strip() in _HTML_MARKS:
         return True
+    # a cell mark, with a name or not: lose it and two cells turn to one
+    if lang == "python" and note.text.startswith("%%"):
+        return True
     extra = _LEAD_BY_LANG.get(lang)
     for line in note.lines:
         if _LEAD.match(line) or _KEY_VALUE.match(line) or _VERSION.match(line):
