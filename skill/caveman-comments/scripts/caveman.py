@@ -18,6 +18,8 @@ FOUND = 1  # bad words, a clash, or a change we said no to
 FAILED = 2  # could not do the job at all
 
 _EDITS_CAP = 16 * 1024 * 1024
+_MISSING = "this path does not exist"
+_BAD_NAME = 123  # how `Windows` says no file can have such a name
 
 
 def _say(text):
@@ -65,10 +67,28 @@ def _parts(run, path):
     raise Refused(path + ": outside the root")
 
 
-def _files(run, paths, skipped):
-    # root based names of all files asked for, each one once
+def _is_missing(full):
+    # a link is a thing that is there, so we do not look at where it points
+    try:
+        os.lstat(full)
+    except (FileNotFoundError, NotADirectoryError):
+        return True
+    except OSError as error:
+        # it may well be there, so let the read say what is wrong
+        return getattr(error, "winerror", None) == _BAD_NAME
+    return False
+
+
+def _files(run, paths, skipped, missing):
+    # root based names of all files asked for, each one once.
+    # a path you typed that is not there goes in `missing`, too
     out = {}
     for path in paths:
+        if _is_missing(run.full(path)):
+            if path not in missing:
+                missing.append(path)
+                skipped.append({"file": path, "why": _MISSING})
+            continue
         try:
             parts = _parts(run, path)
             full = os.path.join(run.base, *parts)
@@ -97,9 +117,9 @@ def _files(run, paths, skipped):
     return list(out)
 
 
-def _survey(run, paths, cfg, terms, skipped):
+def _survey(run, paths, cfg, terms, skipped, missing):
     # give each file that is safe to work on; note the rest in `skipped`
-    for name in _files(run, paths, skipped):
+    for name in _files(run, paths, skipped, missing):
         try:
             data = repo.read(run.root, name)
             seen = survey.look(name, data, cfg.mode, terms)
@@ -128,9 +148,9 @@ def _off(cfg):
 
 def _scan(run, args):
     cfg, terms = run.rules()
-    files, skipped = [], []
+    files, skipped, missing = [], [], []
     if not _off(cfg):
-        for name, data, seen in _survey(run, args.paths, cfg, terms, skipped):
+        for name, data, seen in _survey(run, args.paths, cfg, terms, skipped, missing):
             if not seen.notes:
                 continue
             files.append({
@@ -146,16 +166,18 @@ def _scan(run, args):
                 ],
             })
     _show({"rules": _rules_shown(cfg), "files": files, "skipped": skipped})
-    return OK
+    for path in missing:
+        _say("skipped {}: {}".format(path, _MISSING))
+    return FAILED if missing else OK
 
 
 def _check(run, args):
     cfg, terms = run.rules()
     if _off(cfg):
         return OK
-    skipped = []
+    skipped, missing = [], []
     count = checked = 0
-    for name, _, seen in _survey(run, args.paths, cfg, terms, skipped):
+    for name, _, seen in _survey(run, args.paths, cfg, terms, skipped, missing):
         checked += 1
         for note in seen.notes:
             for word, why in note.bad:
@@ -164,6 +186,9 @@ def _check(run, args):
     for skip in skipped:
         _say("skipped {}: {}".format(skip["file"], skip["why"]))
     _say("{} mode: {} bad in {} files checked, {} skipped".format(cfg.mode, count, checked, len(skipped)))
+    # a path that is not there beats bad words: you did not get what you asked for
+    if missing:
+        return FAILED
     return FOUND if count else OK
 
 
