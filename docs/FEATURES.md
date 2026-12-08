@@ -8,8 +8,8 @@ Implemented means merged with passing offline unit tests.
 | `skill-minimal` | feature | implemented | Replace SKILL.md and references/ with the minimal experimental skill; archive v1 Python engine off main | [change](../changes/skill-minimal.md) |
 | `installer-simple` | feature | implemented | Simplify install.py for automatic activation on install, cross-agent support, and reversible uninstall | [change](../changes/installer-simple.md) |
 | `live-agent-acceptance` | test | planned | Verify clean-env live-agent acceptance (install -> ordinary prompt -> caveman comments + normal chat) |  |
-| `docs-alpha` | docs | planned | Update README.md, docs/, and licensing notices for simplified v0.1.0-alpha.1 product |  |
+| `docs-alpha` | docs | implemented | Update README.md, docs/, and licensing notices for simplified v0.1.0-alpha.1 product | [change](../changes/docs-alpha.md) |
 | `dev-history` | docs | planned | Create DEVELOPMENT_HISTORY.md documenting the v1 engine, lessons learned, and transition to minimal skill |  |
 | `website-alpha` | feature | planned | Update site/ GitHub Pages landing page for simplified v0.1.0-alpha.1 product |  |
 
-2 implemented, 4 planned.
+3 implemented, 3 planned.
