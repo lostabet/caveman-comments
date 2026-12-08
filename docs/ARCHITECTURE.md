@@ -31,6 +31,12 @@ Missing a comment is acceptable. Treating code as a comment is a release-blockin
   before the matching `]`: a `#` after a blank, a line end, and `; & | < > ( )`. Inside `$(`, `<(` and `>(`, a bare
   `case` word that is not plainly at the start of a command raises, even where it is only an argument, as in
   `$(echo case)`.
+  `case`, `esac` and `[[` share one idea of where a command may start. They are key words there and plain text among
+  the arguments of an ordinary command. Anywhere in between they raise: after `time -p` or `time --`, `coproc`,
+  `function name` (but see below), `for v do`, `select v do`, `for ... in` words, an assignment or redirection before
+  the command name, and directly after a closed block. A top-level `function name {` or `function name() {` is read as
+  usual; inside `$(`, `<(` and `>(` it raises. A key word split by a line join raises, as does a `]]` inside a group
+  or right after `|` within `[[`.
   Lua: standard Lua only; `/*`, backticks, `!` and other characters it cannot hold raise, as does a long bracket
   after `//` on the same line. A first line starting with `#` is not a comment.
   SQL: the dialect is unknown, so places where dialects could disagree on what is a comment raise: nested block

@@ -57,7 +57,17 @@ _SH_CASE = re.compile(
     r"(?:c(?:\\\n)*a(?:\\\n)*s(?:\\\n)*e|e(?:\\\n)*s(?:\\\n)*a(?:\\\n)*c)(?:\\\n)*(?=[ \t\r\n;&|()<>]|$)"
 )
 _SH_PICK = re.compile(r"(?:[ \t]|\\\n)*[)|]")
-_SH_KEY =re.compile(r"(case|esac|then|do|else|elif|if|while|until|time|!|\[\[|\]\]|\{)(?=[ \t\r\n;&|()<>]|$)")
+# a bare word, line joins and all
+_SH_WORD = re.compile(r"(?:[^ \t\r\n;&|()<>\\'\"`$]|\\\n)+(?=[ \t\r\n;&|()<>]|$)")
+# words that change how what comes next is read, by what they do
+_SH_JOIN = frozenset(("then", "do", "else", "elif"))  # a `cmd` comes next
+_SH_SHUT = frozenset(("fi", "done", "}"))  # a block ends
+_SH_LEAD = frozenset(("if", "while", "until", "time", "!", "{"))  # a `cmd` comes next, if one may start here
+_SH_ODD = frozenset(("coproc", "function", "for", "select", "in"))  # we can not tell what comes next
+_SH_KEYS = _SH_JOIN | _SH_SHUT | _SH_LEAD | _SH_ODD | {"case", "esac", "[[", "]]"}
+_SH_SET = re.compile(r"[A-Za-z_]\w*(?:\+?=|\[)")
+# the one `function` head we trust, up to its `{`
+_SH_NAMED = re.compile(r"function[ \t]+[A-Za-z_][A-Za-z0-9_:.-]*(?:[ \t]*\([ \t]*\))?[ \t]*\{(?=[ \t\r\n])")
 _SH_ANSI = re.compile(r"'[^'\\]*(?:\\[\s\S][^'\\]*)*'")
 _SH_REDIR = re.compile(r"<>|<&|>&|>>|>\||<|>")
 _SH_FUNC = re.compile(r"\([ \t]*\)")
@@ -67,6 +77,34 @@ _SH_HERE = re.compile(
 )
 _SH_TICK = re.compile(r"[^`\\]*(?:\\[\s\S][^`\\]*)*`")
 _SH_COUNT = re.compile(r"\$\{?#")
+
+
+# where we are in a `cmd`. `case`, `esac` and `[[` all go by this:
+#   "start": a `cmd` may start here, so a key word is a key word
+#   "end": a block just shut, so just words such as `then` may come
+#   `arg`: past the name of a plain `cmd`, so a key word is just text
+#   `unsure`: we can not tell
+
+
+def _after_word(src, i, at):
+    # where we are once a word that is not a key word starts at `i`
+    if at == "arg":
+        return at
+    if at == "start" and src[i] != "-" and not _SH_SET.match(src, i):
+        return "arg"
+    return "unsure"  # as in `time -p`, `x=1` or a word past a block
+
+
+def _after_key(key, at):
+    if at == "arg":
+        return at
+    if key in _SH_JOIN and at in ("start", "end"):
+        return "start"
+    if key in _SH_SHUT and at in ("start", "end"):
+        return "end"
+    if key in _SH_LEAD and at == "start":
+        return "start"
+    return "unsure"
 
 
 class _Shell:
@@ -121,7 +159,8 @@ class _Shell:
         src, n = self.src, len(self.src)
         plain = kind in ("top", "sub", "paren")  # key words count just in these
         gap = True  # true: a `#` here starts a note. false: it does not. none: not sure
-        first = True  # a `cmd` name may come next
+        at = "start"  # see the list up top
+        inner = test  # this `(` sits in a `[[`, so no `]]` may be in it
         cases = 0
         self.deeper(i)
         while i < n:
@@ -137,7 +176,7 @@ class _Shell:
                     self.fail(i - 1, "line end while a heredoc is due")
                 if self.docs:
                     i = self.read_docs(i, crlf)
-                gap = first = True
+                gap, at = True, "start"
                 continue
             if c == "#":
                 if gap is None or (gap and (test or kind == "glob")):
@@ -156,83 +195,100 @@ class _Shell:
                     if i and src[i - 1] in "<>$();&|":
                         self.fail(i, "mark split by a line join")
                 else:
-                    gap = first = False
+                    if gap is not False:
+                        at = _after_word(src, i, at)
+                    gap = False
                 i += 2
                 continue
             if plain and gap is not False:
                 word = _SH_CASE.match(src, i)
                 if word:
-                    self.case_word(word, bool(gap and first and not test), cases)
+                    self.case_word(word, gap, at, test, cases)
             if gap and plain:
-                hit = _SH_KEY.match(src, i)
-                if hit:
-                    key = hit.group(1)
-                    lead = False
-                    if key == "]]":
-                        test = False
-                    elif key == "{":
-                        # in `$(` a stray `{` may be just a word
-                        lead = first or not self.subs
-                    elif first and not test:
-                        if key == "case":
-                            cases += 1
-                        elif key == "esac":
-                            if not cases:
-                                self.fail(i, "stray esac")
-                            cases -= 1
-                        elif key == "[[":
+                hit = _SH_WORD.match(src, i)
+                key = hit.group().replace("\\\n", "") if hit else None
+                if key in _SH_KEYS:
+                    if key != hit.group():
+                        self.fail(i, "key word split by a line join")
+                    named = None
+                    if key == "function" and at == "start" and not test and not self.subs:
+                        named = _SH_NAMED.match(src, i)
+                    if named:
+                        hit = named
+                    elif test:
+                        if key == "]]":
+                            # in a match rule, `]]` may be just text
+                            if inner or src[i - 1] == "|":
+                                self.fail(i, "cannot tell if ]] ends the [[")
+                            test, at = False, "end"
+                    elif key == "[[":
+                        if at == "start":
                             test = True
-                        else:
-                            lead = True
+                        elif at != "arg":
+                            self.fail(i, "cannot tell if [[ is a key word")
+                    elif key in ("case", "esac"):
+                        # `case_word` said no to all spots we are not sure of
+                        if at == "start":
+                            if key == "case":
+                                cases, at = cases + 1, "unsure"
+                            else:
+                                if not cases:
+                                    self.fail(i, "stray esac")
+                                cases, at = cases - 1, "end"
+                    else:
+                        at = _after_key(key, at)
                     i = hit.end()
-                    gap, first = False, lead
+                    gap = False
                     continue
+            if gap is not False and c not in "()<>;&|":
+                at = _after_word(src, i, at)
             if c == "'":
                 stop = src.find("'", i + 1)
                 if stop < 0:
                     self.fail(i, "string has no end")
                 i = self.span(i, stop + 1)
-                gap = first = False
+                gap = False
             elif c == '"':
                 i = self.quoted(i + 1)
-                gap = first = False
+                gap = False
             elif c == "`":
                 i = self.tick(i + 1)
-                gap = first = False
+                gap = False
             elif c == "$":
                 i = self.dollar(i, False)
-                gap = first = False
+                gap = False
             elif c == "(":
                 prev = src[i - 1] if i else ""
                 if gap is False and prev and prev in "?*+@!":
                     i = self.command(i + 1, "glob")
-                    gap, first = None, False
-                elif gap is False and prev == "=":
+                    gap, at = None, "unsure" if at == "start" else at
+                elif gap is False and prev == "=" and not test:
                     i = self.command(i + 1, "array")
-                    gap, first = None, False
-                elif src.startswith("((", i) and (gap or first):
+                    gap = None
+                elif src.startswith("((", i) and (gap or at == "start"):
                     i = self.math(i + 2)
-                    gap, first = None, False
+                    gap, at = None, {"start": "end", "end": "unsure"}.get(at, at)
                 elif test and gap is False:
                     i = self.command(i + 1, "glob")  # part of a match rule, as in `^(a|b)`
-                    first = False
                 elif gap is False:
                     hit = _SH_FUNC.match(src, i)
                     if not hit:
                         self.fail(i, "unknown use of (")
                     i = hit.end()
-                    gap = first = True
+                    gap, at = True, "start"
                 else:
+                    # past `()` or a `case` pick a `cmd` starts; past a group in `( )` none may
+                    empty = _SH_FUNC.match(src, i)
                     i = self.command(i + 1, "paren", test)
-                    gap = first = True
+                    gap, at = True, "start" if empty or cases else "end"
             elif c == ")":
                 if cases:
-                    gap = first = True  # ends a `case` pick
+                    gap, at = True, "start"  # ends a `case` pick
                     i += 1
                     continue
                 if kind == "top":
                     self.fail(i, "stray )")
-                if test and kind != "paren":
+                if test and not inner:
                     self.fail(i, "[[ has no end")
                 self.depth -= 1
                 return i + 1
@@ -247,14 +303,16 @@ class _Shell:
                     self.docs.append((one or two or bare, bool(tabs), bare is None or bool(slash)))
                     i = hit.end()
                 elif src.startswith("(", i + 1):
+                    if gap is not False:
+                        at = _after_word(src, i, at)
                     i = self.sub(i + 2)
-                    gap = first = False
+                    gap = False
                     continue
                 else:
                     i = _SH_REDIR.match(src, i).end()
-                gap, first = None, False
+                gap, at = None, at if at == "arg" else "unsure"
             elif c in ";&|":
-                gap = first = True
+                gap, at = True, "start"
                 i += 1
             elif c == "[":
                 # `x[` may start a key, as may a lone `[` in a list
@@ -262,10 +320,10 @@ class _Shell:
                     i = self.square(i + 1)
                 else:
                     i += 1
-                gap = first = False
+                gap = False
             else:
                 i = _SH_RUN.match(src, i).end()
-                gap = first = False
+                gap = False
         if kind != "top":
             self.fail(n, "( has no end")
         if cases:
@@ -274,13 +332,15 @@ class _Shell:
             self.fail(n, "heredoc has no end")
         return n
 
-    def case_word(self, word, sure, cases):
+    def case_word(self, word, gap, at, test, cases):
         # a `case` we miss, or one we count when we should not, moves the end of a `$(`.
-        # `sure`: the word sits where a `cmd` name may.
         src, i = self.src, word.start()
         text = word.group()
         if "\\" in text:
             self.fail(i, "key word split by a line join")
+        if not test and at in ("end", "unsure"):
+            self.fail(i, f"cannot tell if {text} is a key word")
+        sure = bool(gap) and at == "start" and not test
         if text == "case":
             if sure and _SH_PICK.match(src, word.end()):
                 self.fail(i, "cannot tell if case is a key word")
