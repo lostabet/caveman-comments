@@ -39,6 +39,6 @@ Implemented means merged with passing offline unit tests.
 | `fix-shell-test-opener` | fix | implemented | Shell lexer refuses `[[` in spots it cannot classify | [change](../changes/fix-shell-test-opener.md) |
 | `fix-protect-conditional` | fix | implemented | Protect conditional-compile, commented notebook magic and block end markers | [change](../changes/fix-protect-conditional.md) |
 | `fix-shell-code-compare` | fix | implemented | Refuse a shell edit unless bash parses old and new files to the same code | [change](../changes/fix-shell-code-compare.md) |
-| `fix-shell-round-three` | fix | planned | Shell lexer refuses seven constructs where string, pattern or heredoc text was read as a comment |  |
+| `fix-shell-round-three` | fix | implemented | Shell lexer refuses seven constructs where string, pattern or heredoc text was read as a comment | [change](../changes/fix-shell-round-three.md) |
 
-34 implemented, 1 planned.
+35 implemented, 0 planned.
