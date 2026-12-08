@@ -11,7 +11,7 @@ Implemented means merged with passing offline unit tests.
 | `lex-hashmark` | feature | implemented | Shell, YAML, TOML, PowerShell lexer | [change](../changes/lex-hashmark.md) |
 | `lex-luasql` | feature | implemented | Lua and SQL lexer | [change](../changes/lex-luasql.md) |
 | `lex-html` | feature | implemented | HTML comment lexer | [change](../changes/lex-html.md) |
-| `protect` | feature | planned | protect.reason: licences, directives, annotations, doc tags, markers, commented-out code, when unsure |  |
+| `protect` | feature | implemented | protect.reason: licences, directives, annotations, doc tags, markers, commented-out code, when unsure | [change](../changes/protect.md) |
 | `edit` | feature | planned | edit.apply with every integrity rule in docs/ARCHITECTURE.md |  |
 | `repo` | feature | planned | repo.read/write boundaries |  |
 | `store` | feature | planned | Preserve, restore, retire, purge |  |
@@ -23,4 +23,4 @@ Implemented means merged with passing offline unit tests.
 | `docs` | feature | planned | README, install, variants, safety, privacy, compatibility, governance, THIRD_PARTY_NOTICES.md (CMUdict), CONTRIBUTING.md, SECURITY.md, Caveman and Plain English |  |
 | `website` | feature | planned | GitHub Pages site explaining benefits, usage, and install per agent with Caveman / Plain English switch |  |
 
-6 implemented, 11 planned.
+7 implemented, 10 planned.

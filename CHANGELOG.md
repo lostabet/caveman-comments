@@ -6,5 +6,6 @@
 - **HTML comment lexer** (`lex-html`): Added an HTML lexer that reports `<!-- -->` comments only and refuses files it cannot classify.
 - **Lua and SQL comment lexer** (`lex-luasql`): Add a Lua and SQL comment lexer that refuses a file when it cannot be sure what is a comment.
 - **Python lexer** (`lex-python`): Python lexer on the standard `tokenize` module: finds `#` comments with exact offsets; docstrings and strings are never comments.
+- **Protected comments** (`protect`): Added `protect.reason`, which says why a comment must not be rewritten: licences, shebang and encoding lines, tool directives, doc tags, generated-code markers, source maps, URLs, markers, commented-out code and unclear cases.
 - **Word checker** (`words`): Added `words.check`, which reports comment words that break the strict or practical rules, using the CMU Pronouncing Dictionary and a technical term list.
 <!-- unreleased:end -->
