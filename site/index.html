@@ -1,0 +1,332 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- load no thing from far off, and run no script -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Caveman Comments: short, blunt code comments from your coding agent</title>
+<meta name="description" content="An agent skill that has your coding agent write source comments in short, blunt caveman English. What it does, how to use it and how to install it for each agent.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header>
+  <h1>Caveman Comments</h1>
+  <p class="tag">Big words bad. Short words good. Code stays the same.</p>
+</header>
+
+<!-- pick one voice. the style sheet does the swap. old web views show both -->
+<fieldset class="switch">
+  <legend>Page voice</legend>
+  <label><input type="radio" name="voice" id="voice-plain" checked> Plain English</label>
+  <label><input type="radio" name="voice" id="voice-cave"> Caveman</label>
+</fieldset>
+
+<nav aria-label="On this page">
+  <ul>
+    <li><a href="#what">What it is</a></li>
+    <li><a href="#benefits">Benefits</a></li>
+    <li><a href="#usage">Usage</a></li>
+    <li><a href="#install">Install</a></li>
+    <li><a href="#variants">Variants</a></li>
+    <li><a href="#safety">Safety and privacy</a></li>
+  </ul>
+</nav>
+
+<main id="main" tabindex="-1">
+
+<section aria-labelledby="what">
+  <h2 id="what">What it is</h2>
+  <p class="plain">An agent skill that has your coding agent write source comments in short, blunt caveman English.</p>
+  <p class="cave">This is a skill for code bots. It makes notes in code short and blunt.</p>
+  <p class="plain">It is not a standalone app and has no model of its own. Your agent writes; a bundled Python script checks words and applies rewrites.</p>
+  <p class="cave">It is not an app. Your bot does the talk. A small tool checks the words.</p>
+  <p class="plain">The voice is a made-up, pop-culture caveman. It is not an imitation of any real people or language. English only.</p>
+  <p class="cave">The voice is a made-up cave man from shows and strips. It does not ape how real folk talk. The tool knows one tongue, the one you read now.</p>
+
+  <h3>What it looks like</h3>
+  <p>Before:</p>
+  <pre tabindex="0"><code class="before"># Initialize the retry counter before entering the loop.
+retries = 0</code></pre>
+  <p>After:</p>
+  <pre tabindex="0"><code class="after"># set `retries` to 0, then loop.
+retries = 0</code></pre>
+  <p>The checker on the first file:</p>
+  <pre tabindex="0"><code class="report">src/a.py:1: comment 0: `Initialize`: two or more syllables
+src/a.py:1: comment 0: `retry`: two or more syllables
+src/a.py:1: comment 0: `counter`: two or more syllables
+src/a.py:1: comment 0: `before`: two or more syllables
+src/a.py:1: comment 0: `entering`: two or more syllables</code></pre>
+  <p class="plain">The checker counts syllables. It does not judge whether a comment is true or sounds like a caveman; that is left to the agent and to you.</p>
+  <p class="cave">The tool counts beats in each word. It can not tell if a note is true, or if it sounds right. That is on the bot and on you.</p>
+</section>
+
+<section aria-labelledby="benefits">
+  <h2 id="benefits">Benefits</h2>
+  <ul class="cards">
+    <li>
+      <h3>Truth first</h3>
+      <p class="plain">The agent is told to put accuracy first and to leave a comment alone if it cannot be both true and short.</p>
+      <p class="cave">Bot is told: true comes first. If short talk is not true, the old note stays.</p>
+    </li>
+    <li>
+      <h3>Refuses rather than guesses</h3>
+      <p class="plain">A file the tool cannot read with certainty is skipped, and some valid files are skipped.</p>
+      <p class="cave">Not sure? Then we do not touch it. Some good files get passed by, too.</p>
+    </li>
+    <li>
+      <h3>Special comments stay</h3>
+      <p class="plain">Licence text, tool directives, <code>TODO</code> notes, URLs, commented-out code and other special comments are protected.</p>
+      <p class="cave">Law text, tool marks and to-do notes stay. So do web links and code that was turned to a note.</p>
+    </li>
+    <li>
+      <h3>Old comments are your choice</h3>
+      <p class="plain">Old comments are left alone by default. You can have them rewritten when you ask, with or without a record of the originals.</p>
+      <p class="cave">We leave old notes be, till you say. Want them changed? Ask. We can keep the old ones, or not.</p>
+    </li>
+    <li>
+      <h3>No network calls of its own</h3>
+      <p class="plain">The installer and scripts make no network requests and send no usage data. Your agent and its model provider handle your code under their own terms.</p>
+      <p class="cave">This tool does not call out. Your bot may.</p>
+    </li>
+    <li>
+      <h3>Off until you ask</h3>
+      <p class="plain">By default the skill is installed for your user account and stays off until you ask for it or a project has a <code>.caveman.json</code>.</p>
+      <p class="cave">It sits still till you ask for it, or your code has a <code>.caveman.json</code>.</p>
+    </li>
+  </ul>
+</section>
+
+<section aria-labelledby="usage">
+  <h2 id="usage">Usage</h2>
+
+  <h3>1. Turn it on</h3>
+  <p class="plain">Ask your agent for caveman comments. Or, to turn the skill on for a project, put this file at the project root, named <code>.caveman.json</code>:</p>
+  <p class="cave">Ask your bot for cave talk. Or put this in a file named <code>.caveman.json</code> at the top of your code:</p>
+  <pre tabindex="0"><code class="config">{"enabled": true}</code></pre>
+
+  <h3>2. Code as usual</h3>
+  <p class="plain">New comments are caveman in every variant. Comments that were already there follow the <code>existing</code> setting.</p>
+  <p class="cave">Fresh notes come out in cave talk. What we do with old notes is up to <code>existing</code>.</p>
+
+  <h3>3. Check the words</h3>
+  <p class="plain">The agent is told to check the files it touched. You can run the same commands. Replace <code>SKILL_DIR</code> with the installed <code>caveman-comments</code> folder, <code>PROJECT</code> with your project folder and <code>FILE</code> with a source file in it.</p>
+  <p class="cave">The bot is told to check the files it touched. You can, too. Swap <code>SKILL_DIR</code> for where the skill sits, <code>PROJECT</code> for your code and <code>FILE</code> for one file in it.</p>
+  <pre tabindex="0"><code class="verbs">python3 SKILL_DIR/scripts/caveman.py --root PROJECT status
+python3 SKILL_DIR/scripts/caveman.py --root PROJECT check FILE</code></pre>
+  <p class="plain"><code>status</code> shows the rules in force and where each came from. <code>check</code> lists words that break them.</p>
+  <p class="cave"><code>status</code> shows which rules count and where each came from. <code>check</code> lists words that break them.</p>
+
+  <h3>4. Get old comments back</h3>
+  <p class="plain">Only <code>preserve</code> keeps originals. <code>restore</code> puts them back, but reports a conflict and changes nothing if the comment or the code near it no longer matches. With no path or <code>--id</code> it acts on all records without asking. It is not a substitute for version control.</p>
+  <p class="cave">Just <code>preserve</code> keeps old notes. <code>restore</code> puts them back. If the note or code near it has changed, it says so and does not touch a thing. With no path and no <code>--id</code> it puts back all of them, and does not ask first. Still use <code>git</code>.</p>
+  <pre tabindex="0"><code class="back">python3 SKILL_DIR/scripts/caveman.py --root PROJECT restore</code></pre>
+</section>
+
+<section aria-labelledby="install">
+  <h2 id="install">Install</h2>
+  <p class="plain">You need a clone of this repository and Python 3.9 or newer. Nothing is fetched and there are no packages to add. Run the commands from the clone. Use <code>python</code> or <code>py</code> if that is what your system calls Python.</p>
+  <p class="cave">Grab the files. You need <code>Python</code> 3.9 or up. Run one line from where the files sit. Add <code>--dry-run</code> to look first.</p>
+  <p class="plain"><strong>No adapter has been run inside a live agent.</strong> Adapters were written from vendor documentation and tested with constructed input. Treat what is listed for each agent as expected, not proven.</p>
+  <p class="cave"><strong>We built for lots of bots. We have not yet run it in a live one.</strong> What we say each bot gets is what we hope, not what we saw.</p>
+  <p class="plain">The paths below are for the default user scope; <code>~</code> is your home folder. To install into one project, add <code>--project DIR</code>, and give it again when you uninstall. A project install turns the skill on in that project. After a user install, hooks act only in a project whose <code>.caveman.json</code> says <code>"enabled": true</code>.</p>
+  <p class="cave">Paths here are for a set-up for you, in your home, shown as <code>~</code>. To set it up in just one code base, add <code>--project DIR</code>, and add it once more when you take it out. Then it is on there. With the home set-up, hooks act just where <code>.caveman.json</code> says <code>"enabled": true</code>.</p>
+  <p class="plain">Hook files hold full paths from your computer. Do not commit them.</p>
+  <p class="cave">Hook files name spots on your own box. Do not put them in <code>git</code>.</p>
+
+  <nav aria-label="Agents">
+    <ul>
+      <li><a href="#claude">Claude Code</a></li>
+      <li><a href="#codex">Codex and ChatGPT</a></li>
+      <li><a href="#antigravity">Antigravity</a></li>
+      <li><a href="#copilot">Copilot</a></li>
+      <li><a href="#cursor">Cursor</a></li>
+      <li><a href="#windsurf">Windsurf and Devin</a></li>
+      <li><a href="#gemini">Gemini CLI</a></li>
+      <li><a href="#generic">Ollama and others</a></li>
+    </ul>
+  </nav>
+
+  <article class="agent" data-agent="claude" aria-labelledby="claude">
+    <h3 id="claude">Claude Code</h3>
+    <pre tabindex="0"><code class="install">python3 install.py --agent claude --dry-run
+python3 install.py --agent claude</code></pre>
+    <dl>
+      <dt>Skill</dt><dd><code class="path">~/.claude/skills/caveman-comments</code></dd>
+      <dt>Instructions</dt><dd><code class="path">~/.claude/rules/caveman-comments.md</code></dd>
+      <dt>Hooks</dt><dd><code class="path">~/.claude/settings.json</code></dd>
+    </dl>
+    <p class="plain">Rules are given at the start by a hook and the rules file. New comments are checked after <code>Write</code> and <code>Edit</code>.</p>
+    <p class="cave">The bot gets the rules at the start. Fresh notes get checked when it runs <code>Write</code> or <code>Edit</code>.</p>
+    <p>Uninstall:</p>
+    <pre tabindex="0"><code class="uninstall">python3 install.py uninstall --agent claude</code></pre>
+  </article>
+
+  <article class="agent" data-agent="codex" aria-labelledby="codex">
+    <h3 id="codex">Codex and ChatGPT</h3>
+    <pre tabindex="0"><code class="install">python3 install.py --agent codex --dry-run
+python3 install.py --agent codex</code></pre>
+    <dl>
+      <dt>Skill</dt><dd><code class="path">~/.agents/skills/caveman-comments</code></dd>
+      <dt>Instructions</dt><dd>a marked part of <code class="path">~/.codex/AGENTS.md</code></dd>
+      <dt>Hooks</dt><dd><code class="path">~/.codex/hooks.json</code></dd>
+    </dl>
+    <p class="plain"><code>--agent chatgpt</code> means the same. New comments are checked after <code>apply_patch</code>, once you approve the hooks in <code>/hooks</code>. If <code>AGENTS.override.md</code> exists, the instructions go there. Hooks are not set up on Windows.</p>
+    <p class="cave"><code>--agent chatgpt</code> is the same. You must say yes to the hooks in <code>/hooks</code>. Then fresh notes get checked when it runs <code>apply_patch</code>. If there is an <code>AGENTS.override.md</code>, the rules go there. No hooks on <code>Windows</code>.</p>
+    <p>Uninstall:</p>
+    <pre tabindex="0"><code class="uninstall">python3 install.py uninstall --agent codex</code></pre>
+  </article>
+
+  <article class="agent" data-agent="antigravity" aria-labelledby="antigravity">
+    <h3 id="antigravity">Antigravity</h3>
+    <pre tabindex="0"><code class="install">python3 install.py --agent antigravity --dry-run
+python3 install.py --agent antigravity</code></pre>
+    <dl>
+      <dt>Skill</dt><dd><code class="path">~/.gemini/config/skills/caveman-comments</code></dd>
+      <dt>Instructions</dt><dd><code class="path">~/.gemini/config/rules/caveman-comments.md</code></dd>
+      <dt>Hooks</dt><dd><code class="path">~/.gemini/config/hooks.json</code></dd>
+    </dl>
+    <p class="plain">Rules are given at the start by a hook and the rules file. New comments are checked after edits, and findings are reported at the next step.</p>
+    <p class="cave">The bot gets the rules at the start. Fresh notes get checked, and the bot is told at its next step.</p>
+    <p>Uninstall:</p>
+    <pre tabindex="0"><code class="uninstall">python3 install.py uninstall --agent antigravity</code></pre>
+  </article>
+
+  <article class="agent" data-agent="copilot" aria-labelledby="copilot">
+    <h3 id="copilot">Copilot</h3>
+    <pre tabindex="0"><code class="install">python3 install.py --agent copilot --dry-run
+python3 install.py --agent copilot</code></pre>
+    <dl>
+      <dt>Skill</dt><dd><code class="path">~/.copilot/skills/caveman-comments</code></dd>
+      <dt>Instructions</dt><dd><code class="path">~/.copilot/instructions/caveman-comments.instructions.md</code></dd>
+      <dt>Hooks</dt><dd><code class="path">~/.copilot/hooks/caveman-comments.json</code></dd>
+    </dl>
+    <p class="plain">New comments are checked after edits, in git projects only. In VS Code, treat the checks as instructions only.</p>
+    <p class="cave">Fresh notes get checked just in code kept by <code>git</code>. In <code>VS Code</code>, the bot is just asked to check.</p>
+    <p>Uninstall:</p>
+    <pre tabindex="0"><code class="uninstall">python3 install.py uninstall --agent copilot</code></pre>
+  </article>
+
+  <article class="agent" data-agent="cursor" aria-labelledby="cursor">
+    <h3 id="cursor">Cursor</h3>
+    <pre tabindex="0"><code class="install">python3 install.py --agent cursor --dry-run
+python3 install.py --agent cursor</code></pre>
+    <dl>
+      <dt>Skill</dt><dd><code class="path">~/.cursor/skills/caveman-comments</code></dd>
+      <dt>Instructions</dt><dd>no file in user scope; the installer prints text for you to paste</dd>
+      <dt>Hooks</dt><dd><code class="path">~/.cursor/hooks.json</code></dd>
+    </dl>
+    <p class="plain">New comments are checked after edits. It warns only. A project install writes a rules file instead of printing text.</p>
+    <p class="cave">Fresh notes get checked. It just warns. For you in your home, there is no rules file: paste the text it prints. In one code base, it writes the file.</p>
+    <p>Uninstall:</p>
+    <pre tabindex="0"><code class="uninstall">python3 install.py uninstall --agent cursor</code></pre>
+  </article>
+
+  <article class="agent" data-agent="windsurf" aria-labelledby="windsurf">
+    <h3 id="windsurf">Windsurf and Devin</h3>
+    <pre tabindex="0"><code class="install">python3 install.py --agent windsurf --dry-run
+python3 install.py --agent windsurf</code></pre>
+    <dl>
+      <dt>Skill</dt><dd><code class="path">~/.config/devin/skills/caveman-comments</code></dd>
+      <dt>Instructions</dt><dd><code class="path">~/.devin/rules/caveman-comments.md</code></dd>
+      <dt>Hooks</dt><dd><code class="path">~/.config/devin/config.json</code></dd>
+    </dl>
+    <p class="plain"><code>--agent devin</code> means the same. It targets Devin Desktop, not legacy Cascade. Checking is instruction only: the agent is asked to run the checker itself. Hooks are not set up on Windows.</p>
+    <p class="cave"><code>--agent devin</code> is the same. The bot is just asked to check its own notes. No hooks on <code>Windows</code>. Old <code>Cascade</code> is not what we aim at.</p>
+    <p>Uninstall:</p>
+    <pre tabindex="0"><code class="uninstall">python3 install.py uninstall --agent windsurf</code></pre>
+  </article>
+
+  <article class="agent" data-agent="gemini" aria-labelledby="gemini">
+    <h3 id="gemini">Gemini CLI</h3>
+    <pre tabindex="0"><code class="install">python3 install.py --agent gemini --dry-run
+python3 install.py --agent gemini</code></pre>
+    <dl>
+      <dt>Skill</dt><dd><code class="path">~/.gemini/skills/caveman-comments</code></dd>
+      <dt>Instructions</dt><dd>a marked part of <code class="path">~/.gemini/GEMINI.md</code></dd>
+      <dt>Hooks</dt><dd><code class="path">~/.gemini/settings.json</code></dd>
+    </dl>
+    <p class="plain">Checking is instruction only: the agent is asked to run the checker itself. Hooks are not set up on Windows. Gemini CLI’s consumer service has ended.</p>
+    <p class="cave">The bot is just asked to check its own notes. No hooks on <code>Windows</code>. The plan for home folk to use this bot has shut down.</p>
+    <p>Uninstall:</p>
+    <pre tabindex="0"><code class="uninstall">python3 install.py uninstall --agent gemini</code></pre>
+  </article>
+
+  <article class="agent" data-agent="generic" aria-labelledby="generic">
+    <h3 id="generic">Ollama and others</h3>
+    <pre tabindex="0"><code class="install">python3 install.py --agent generic --dry-run
+python3 install.py --agent generic</code></pre>
+    <dl>
+      <dt>Skill</dt><dd><code class="path">~/.caveman-comments/caveman-comments</code></dd>
+      <dt>System prompt</dt><dd><code class="path">~/.caveman-comments/SYSTEM.txt</code></dd>
+      <dt>For Ollama</dt><dd><code class="path">~/.caveman-comments/Modelfile.system</code></dd>
+    </dl>
+    <p class="plain"><code>--agent ollama</code> means the same. For Ollama, copy <code>Modelfile.system</code>, add a <code>FROM &lt;model&gt;</code> line, then run <code>ollama create NAME -f FILE</code>. For anything else, paste <code>SYSTEM.txt</code> as the system prompt. There are no hooks, so check files yourself.</p>
+    <p class="cave"><code>--agent ollama</code> is the same. For that one, make a twin of <code>Modelfile.system</code>, add a <code>FROM &lt;model&gt;</code> line, then run <code>ollama create NAME -f FILE</code>. For the rest, paste <code>SYSTEM.txt</code> in as the first thing the bot reads. No hooks here, so you check the files.</p>
+    <p>Uninstall:</p>
+    <pre tabindex="0"><code class="uninstall">python3 install.py uninstall --agent generic</code></pre>
+  </article>
+
+  <h3>Before you uninstall</h3>
+  <p class="plain">If you used <code>preserve</code>, restore the original comments before you uninstall. Files you edited or added are left in place and named. Preservation records (<code>.caveman/</code> in a project) and the hooks’ state folder are not removed.</p>
+  <p class="cave">Want old notes back? Get them back first. Then take the skill out. Files you changed or made stay, and get named. What sits in <code>.caveman/</code> and what the hooks wrote down stay, too.</p>
+</section>
+
+<section aria-labelledby="variants">
+  <h2 id="variants">Variants</h2>
+  <p class="plain"><code>mode</code> sets the word rule. <code>existing</code> sets what happens to comments that were already there.</p>
+  <p class="cave">Pick the words. Pick what we do with old notes.</p>
+  <div class="scroll" role="region" aria-label="Table of the six variants" tabindex="0">
+    <table>
+      <caption>The six variants</caption>
+      <thead>
+        <tr><th scope="col">Variant</th><th scope="col">Words</th><th scope="col">Old comments</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row"><code>practical+leave</code> (default)</th><td>one syllable, plus listed tech terms</td><td>not restyled</td></tr>
+        <tr><th scope="row"><code>practical+convert</code></th><td>one syllable, plus listed tech terms</td><td>rewritten when you ask; no record</td></tr>
+        <tr><th scope="row"><code>practical+preserve</code></th><td>one syllable, plus listed tech terms</td><td>rewritten when you ask; originals recorded</td></tr>
+        <tr><th scope="row"><code>strict+leave</code></th><td>one syllable</td><td>not restyled</td></tr>
+        <tr><th scope="row"><code>strict+convert</code></th><td>one syllable</td><td>rewritten when you ask; no record</td></tr>
+        <tr><th scope="row"><code>strict+preserve</code></th><td>one syllable</td><td>rewritten when you ask; originals recorded</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="plain">Words that are code, such as a backticked name, are not counted.</p>
+  <p class="cave">Code names, like ones in back ticks, do not count.</p>
+  <p class="plain">Hook enforcement is a separate setting: <code>off</code>, <code>warn</code> (default) or <code>strict</code>. Pick a variant when you install, or set it for one project in <code>.caveman.json</code>, which wins:</p>
+  <p class="cave">Hooks have their own knob: <code>off</code>, <code>warn</code> (what you get if you do not pick) or <code>strict</code>. Pick when you set it up, or per code base in <code>.caveman.json</code>, which wins:</p>
+  <pre tabindex="0"><code class="install">python3 install.py --agent claude --variant strict+preserve --enforcement warn</code></pre>
+  <pre tabindex="0"><code class="config">{"enabled": true, "mode": "practical", "existing": "preserve", "enforcement": "warn"}</code></pre>
+
+  <h3>What it reads</h3>
+  <p class="plain">JavaScript, TypeScript, CSS, Python, shell (<code>sh</code>, <code>bash</code>), YAML, TOML, PowerShell, Lua, SQL and HTML. JSX and TSX are not supported.</p>
+  <p class="cave">It reads <code>JavaScript</code>, <code>TypeScript</code>, <code>CSS</code>, <code>Python</code>, shell (<code>sh</code>, <code>bash</code>), <code>YAML</code>, <code>TOML</code>, <code>PowerShell</code>, <code>Lua</code>, <code>SQL</code> and <code>HTML</code>. Not <code>JSX</code> or <code>TSX</code>.</p>
+</section>
+
+<section aria-labelledby="safety">
+  <h2 id="safety">Safety and privacy</h2>
+  <p class="plain">The tool refuses rather than guesses. The checks lower risk; they do not prove an edit is safe. Use version control and review every change.</p>
+  <p class="cave">The tool can be wrong. Save your code in <code>git</code> first, and read the diff.</p>
+  <p class="plain">The checks cover the tool’s own <code>apply</code> and <code>restore</code> commands. They do not cover edits your agent makes with its own editor.</p>
+  <p class="cave">The checks watch just what <code>apply</code> and <code>restore</code> do. They do not watch what your bot types on its own.</p>
+  <p class="plain">The installer and scripts make no network requests and send no usage data. Your agent and its model provider handle your code under their own terms.</p>
+  <p class="cave">This tool does not call out. Your bot may.</p>
+  <p class="plain"><strong>Provided as is, without warranty of any kind.</strong></p>
+  <p class="cave"><strong>You get it as it is. We do not swear it will work.</strong></p>
+  <p>The full rules are in the <code>docs</code> folder of the repository: <code>SAFETY.md</code>, <code>PRIVACY.md</code>, <code>COMPATIBILITY.md</code>, <code>INSTALL.md</code> and <code>VARIANTS.md</code>.</p>
+</section>
+
+</main>
+
+<footer>
+  <p>MIT license. The word check uses the CMU Pronouncing Dictionary, which keeps its own terms: see <code>THIRD_PARTY_NOTICES.md</code> in the repository.</p>
+  <p>This project is not affiliated with or endorsed by any agent or model vendor named here, or by any other project that uses the word “Caveman”.</p>
+</footer>
+</body>
+</html>
