@@ -173,6 +173,8 @@ _SPANS = (
         None,
     ),
     (re.compile(r">>>.*>>>$"), re.compile(r"<<<.*<<<$"), None),
+    # file set up that `Emacs` reads
+    (re.compile(r"Local Variables:$"), re.compile(r"End:$"), None),
 )
 
 # ---- old code kept in a note ----
@@ -489,13 +491,14 @@ class _File:
                 continue
             inside = False
             for i, note in enumerate(self.notes):
-                line = note.lines[0] if note.lines else ""
-                if not inside and start.match(line):
-                    inside = True
-                elif inside and end.match(line):
-                    self.near[i] = self.near[i] or MARKER
-                    inside = False
-                if inside:
+                held = inside
+                # a mark may sit on each line of a block note
+                for line in note.lines:
+                    if not inside and start.match(line):
+                        inside = held = True
+                    elif inside and end.match(line):
+                        inside = False
+                if held:
                     # with no end mark, all that comes next is kept
                     self.near[i] = self.near[i] or MARKER
 

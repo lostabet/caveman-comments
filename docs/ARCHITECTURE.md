@@ -50,8 +50,10 @@ Missing a comment is acceptable. Treating code as a comment is a release-blockin
     exactly `vale on` or `vale off`.
   - Whole run kept: adjacent line comments share licence, generated-file, tag, marker and code findings. An SPDX
     line does not spread.
-  - Whole block kept: from a begin to an end marker (PEP 723, init info, managed or generated blocks, `>>>`/`<<<`),
-    or to the end of the file if the end marker is missing.
+  - Whole block kept: from a begin to an end marker (PEP 723, init info, managed or generated blocks, `>>>`/`<<<`,
+    Emacs `Local Variables:` to `End:`), or to the end of the file if the end marker is missing. The markers are
+    looked for on every line of every comment, and a comment that holds any part of a block is kept whole. For Emacs
+    both marker lines must be exactly that text (case matters) once comment signs and surrounding space are removed.
   - Plain prose in a doc comment (`/** */`, `///`, `---`) is eligible. Its leading mark is part of the body.
 - `protect.generated(found, src, lang) -> bool`: a comment starting in the first 40 lines marks the whole file as
   generated; `reason` then protects every comment.
