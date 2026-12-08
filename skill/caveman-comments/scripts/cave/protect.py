@@ -126,6 +126,9 @@ _LEAD_BY_LANG = {
     "yaml": re.compile(r"--(?:\s|$)"),  # doc line in a chart file
 }
 _JS_BLOCK_LEAD = re.compile(r"(?:globals?|exported)\s+[$A-Za-z_]")
+# an `HTML` note that holds one of these and no more is a mark for a tool
+_HTML_MARKS = frozenset(("more", "sse", "/sse", "endinject"))
+_VALE = re.compile(r"vale\s+(?:on|off)")  # the whole line, or else it is just talk
 # a mark stuck to the start of the text most times means a tool reads it
 _STUCK = frozenset("!#@:=+%$?~^&|<>\\[{.")
 _KEY_VALUE = _rx(
@@ -370,11 +373,13 @@ def _directive(note, lang):
         body = body.lstrip("*")
     if body[:1] in _STUCK:
         return True
+    if lang == "html" and body.strip() in _HTML_MARKS:
+        return True
     extra = _LEAD_BY_LANG.get(lang)
     for line in note.lines:
         if _LEAD.match(line) or _KEY_VALUE.match(line) or _VERSION.match(line):
             return True
-        if line.startswith(("^", ":")) or (extra and extra.match(line)):
+        if _VALE.fullmatch(line) or line.startswith(("^", ":")) or (extra and extra.match(line)):
             return True
         if lang in _SCRIPT and note.comment.kind == "block" and _JS_BLOCK_LEAD.match(line):
             return True
