@@ -3,6 +3,7 @@
 import re
 
 from ..model import Comment, LexError
+from . import _tool
 
 _LONE_CR = re.compile("\r(?!\n)")
 _DEEP = 60  # nest past this and we give up
@@ -18,11 +19,16 @@ def comments(src, lang):
     hit = _LONE_CR.search(src)
     if hit:
         _fail(src, hit.start(), "carriage return with no line feed")
+    return lex(src, _top(src))
+
+
+def _top(src):
+    # where the code starts: past a BOM and the `#!` line
     i = 1 if src.startswith("﻿") else 0
     if src.startswith("#!", i):
         # the first `#!` line tells the host what to run; leave it be
         i = _line_end(src, i)
-    return lex(src, i)
+    return i
 
 
 def _fail(src, pos, why):
@@ -79,6 +85,9 @@ _SH_TICK = re.compile(r"[^`\\]*(?:\\[\s\S][^`\\]*)*`")
 _SH_COUNT = re.compile(r"\$\{?#")
 _SH_ESCAPE = re.compile(r"\\[\s\S]")
 _SH_ALIAS = re.compile(r"\\?alias(?=[ \t]|\\\n)")
+# a code for one char in `$'...'`
+_SH_CODE = re.compile(r"\\(?:x([0-9A-Fa-f]{1,2})|([0-7]{1,3})|u([0-9A-Fa-f]{1,4})|U0{0,4}([0-9A-Fa-f]{1,4}))")
+_SH_DASH = "sh and dash do not read (( as bash does"
 
 
 # where we are in a `cmd`. `case`, `esac` and `[[` all go by this:
@@ -120,6 +129,12 @@ class _Shell:
         self.depth = 0
         self.subs = 0
         self.peek = False  # true: just find where a thing ends
+        self.sums = 0  # count of `((` we are in
+        self.aliased = None  # spot of the first `alias` word
+        self.quiet = []  # spans of text the shell takes as it is: (start, stop)
+        # true if the `#!` line asks for `sh` or `dash`
+        top = src[1:] if src.startswith("﻿") else src
+        self.sh = top.startswith("#!") and _tool(top.split("\n", 1)[0]) in ("sh", "dash")
 
     def look(self):
         # a spare lex, to find where a thing ends with no marks left on this one
@@ -149,9 +164,11 @@ class _Shell:
             if crlf and not src.startswith("\r\n", word_stop):
                 self.fail(word_stop, "carriage return and heredoc")
             parts = []  # lines the shell glues to one
+            begin = i
             while True:
                 if i >= n:
                     self.fail(n, "heredoc has no end")
+                head = i
                 stop = src.find("\n", i)
                 stop = n if stop < 0 else stop
                 line = src[i:stop]
@@ -168,6 +185,8 @@ class _Shell:
                 if test == end:
                     if parts:
                         self.fail(stop, "cannot tell where heredoc ends")
+                    if raw:
+                        self.quiet.append((begin, head))
                     break
                 if self.shut_early(test, end):
                     self.fail(stop, "cannot tell where heredoc ends")
@@ -273,6 +292,8 @@ class _Shell:
                 word = _SH_ALIAS.match(src, i)
                 if word:
                     self.alias(word.end())
+                if self.aliased is None and c in "a\\'\"$" and _says_alias(src, i):
+                    self.aliased = i
             if c == "\\":
                 nxt = src[i + 1:i + 2]
                 if nxt in ("", "\r"):
@@ -333,6 +354,7 @@ class _Shell:
                 stop = src.find("'", i + 1)
                 if stop < 0:
                     self.fail(i, "string has no end")
+                self.quiet.append((i, stop + 1))
                 i = self.span(i, stop + 1)
                 gap = False
             elif c == '"':
@@ -349,6 +371,8 @@ class _Shell:
                 if prev == "!" and src.startswith("((", i):
                     # a glob to some, `!` and then math to the rest
                     self.fail(i, "cannot tell what !(( means")
+                if self.sh and src.startswith("((", i):
+                    self.fail(i, _SH_DASH)
                 if kind == "glob":
                     i = self.command(i + 1, "glob")  # in a glob, all `(` are glob
                     gap = None
@@ -516,6 +540,8 @@ class _Shell:
         src = self.src
         nxt = src[i + 1:i + 2]
         if src.startswith("$((", i):
+            if self.sh:
+                self.fail(i, _SH_DASH)
             return self.math(i + 3)
         if nxt == "(":
             return self.sub(i + 2)
@@ -531,6 +557,7 @@ class _Shell:
                 self.fail(i, "string has no end")
             if self.split is None and "\\'" in _SH_ESCAPE.findall(hit.group()):
                 self.split = i
+            self.quiet.append((i, hit.end()))
             return self.span(i, hit.end())
         if nxt == '"' and not quoted:
             return self.quoted(i + 2)
@@ -569,6 +596,10 @@ class _Shell:
             c = src[i]
             if c == "}":
                 self.depth -= 1
+                text = src[start:i]
+                # `bash` may count these to find the `))`, and then read the rest as code
+                if self.sums and ("(" in text or ")" in text):
+                    self.fail(start, "( or ) in ${ inside ((")
                 return self.span(start, i + 1)
             if c == "\\":
                 i += 2
@@ -597,6 +628,7 @@ class _Shell:
         start = i - 2
         level = 0
         self.deeper(start)
+        self.sums += 1
         while i < n:
             c = src[i]
             if c == ")":
@@ -604,6 +636,7 @@ class _Shell:
                     level -= 1
                 elif src.startswith("))", i):
                     self.depth -= 1
+                    self.sums -= 1
                     return self.span(start, i + 2)
                 else:
                     self.fail(i, "cannot tell math from a subshell")
@@ -634,6 +667,8 @@ class _Shell:
         if not hit:
             self.fail(i - 1, "back tick has no end")
         text = hit.group()
+        if self.sh and "((" in text:
+            self.fail(i - 1, _SH_DASH)
         if "#" in _SH_COUNT.sub("", text) or "<<" in text:
             self.fail(i - 1, "cannot read back tick text with # or <<")
         return self.span(i - 1, hit.end())
@@ -649,6 +684,100 @@ def _whole_code(text):
         return False
 
 
+def _char(found):
+    hex2, octal, hex4, hex8 = found.groups()
+    return chr(int(octal, 8) if octal else int(hex2 or hex4 or hex8, 16))
+
+
+def _says_alias(src, i):
+    # true if the word at `i` means `alias` once its quote marks are gone
+    word = ""
+    while "alias".startswith(word):
+        if src.startswith("\\\n", i):
+            i += 2
+            continue
+        c = src[i:i + 1]
+        if c in ("", " ", "\t", "\r", "\n", ";", "&", "|", "<", ">", "(", ")"):
+            return word == "alias"
+        if c == "\\":
+            word += src[i + 1:i + 2]
+            i += 2
+        elif c == "'":
+            stop = src.find("'", i + 1)
+            if stop < 0:
+                return False
+            word += src[i + 1:stop]
+            i = stop + 1
+        elif c == '"':
+            stop = i + 1
+            while stop < len(src) and src[stop] != '"':
+                stop += 2 if src[stop] == "\\" else 1
+            word += re.sub(r'\\([$`"\\\n])', r"\1", src[i + 1:stop]).replace("\n", "")
+            i = stop + 1
+        elif src.startswith("$'", i):
+            hit = _SH_ANSI.match(src, i + 1)
+            if not hit:
+                return False
+            word += _SH_CODE.sub(_char, hit.group()[1:-1])
+            i = hit.end()
+        elif src.startswith('$"', i):
+            i += 1
+        elif c in "$`":
+            return False
+        else:
+            word += c
+            i += 1
+    return False
+
+
+# a use of the name of the script, as a whole path
+_SH_SELF = r"\$(?:0|BASH_SOURCE\b|\{(?:0|BASH_SOURCE(?:\[[^\]\n]*\])?)(?::?[-=?][^}\n]*)?\})(?![/\w.-])"
+# tools that read a file, and so can see its notes
+_SH_READS = re.compile(r"(?<![\w$.{-])(?:cat|sed|head|tail|[ef]?grep|[gmn]?awk)(?![\w.=/-])")
+
+
+def reads_itself(src):
+    # true if the script may hand its own file to a tool that reads text.
+    # then new text in a note may change what the script does.
+    start = _top(src)
+    lex = _Shell(src)
+    try:
+        lex.command(start, "top")
+        cuts = [(c.start, c.end, "") for c in lex.found]
+        for a, b in lex.quiet:
+            # keep a plain word such as `'sed'`; the rest may not count, as in `awk '{print $0}'`
+            word = src[a:b].lstrip("$").strip("'")
+            cuts.append((a, b, word if re.fullmatch(r"[\w./-]*", word) else "_"))
+    except LexError:
+        cuts = []  # look at all of it
+    parts = []
+    done = start
+    for a, b, put in sorted(cuts):
+        if a >= done:
+            parts += (src[done:a], put)
+            done = b
+    parts.append(src[done:])
+    text = "".join(parts).replace("\\\n", "")
+    text = re.sub(r"\\(.)", lambda m: "_" if m[1] in "$;&|\"'\\" else m[1], text)
+    # what `dirname` gives is not the script
+    text = re.sub(r"\$\(\s*dirname\b(?:[^()\n]|\$\([^()\n]*\))*\)", "_", text)
+    text = re.sub(r">&|&>", ">", text.replace('"', ""))
+    # names that were set to the path of the script
+    names = re.findall(
+        r"\b([A-Za-z_]\w*)=(?:\$\((?:readlink|realpath)\b[^()\n]*?)?" + _SH_SELF + r"\)?(?=[\s;&|)]|$)", text
+    )
+    me = _SH_SELF
+    if names:
+        me += r"|\$(?:(?:{0})\b|\{{(?:{0})\}})(?![/\w.-])".format("|".join(set(names)))
+    me = re.compile(me)
+    fed = re.compile(r"(?<!<)<[ \t]*(?:" + me.pattern + ")")
+    for part in re.split(r"[\n;&|]", text):
+        tool = _SH_READS.search(part)
+        if tool and (me.search(part, tool.end()) or fed.search(part)):
+            return True
+    return False
+
+
 def _shell(src, i):
     hit = src.replace("\\\n", "").find("expand_aliases")
     if hit >= 0:
@@ -658,6 +787,11 @@ def _shell(src, i):
     lex.command(i, "top")
     if lex.split is not None:
         _check_posix(src, i, lex)
+    if lex.aliased is not None:
+        # `sh` and `posix` mode swap in `alias` text, and `bash` does not show that when it prints
+        bare = re.sub(r"\\\n|[\\'\"]", "", src)
+        if lex.sh or "posix" in bare.lower() or "expand_aliases" in bare:
+            _fail(src, lex.aliased, "cannot tell what an `alias` may stand for")
     return lex.found
 
 

@@ -51,7 +51,7 @@ still reports the words.
 ## Python and operating systems
 
 Python 3.9 or newer, standard library only. Development testing was on Linux. CI runs the tests on Linux, macOS and Windows, and on Linux with
-Python 3.9; see the repository's Actions page for current results. Live agent sessions were run on Linux only. On macOS the system `bash` is too old for the second shell guard ([SAFETY.md](SAFETY.md)). On Windows a rewrite is refused while another program holds the file open. Parts of the safety rules (file owner
+Python 3.9; see the repository's Actions page for current results. Live agent sessions were run on Linux only. Shell files are not rewritten or restored with the macOS system `bash` (3.2), or where no `bash` is found on `PATH`; a newer `bash` earlier on `PATH` is used. `scan`, `check` and hooks do not need `bash` ([SAFETY.md](SAFETY.md)). On Windows a rewrite is refused while another program holds the file open. Parts of the safety rules (file owner
 and mode checks, extended attributes) work differently or less fully outside Linux.
 
 ## Source languages
@@ -61,7 +61,7 @@ and mode checks, extended attributes) work differently or less fully outside Lin
 | JavaScript, TypeScript | `.js .mjs .cjs .ts .mts .cts`, `node` or `nodejs` shebang (JavaScript) | no JSX or TSX; a shebang counts only in a file with no extension; [lex-cfamily.md](lex-cfamily.md) |
 | CSS | `.css` | |
 | Python | `.py .pyi`, `python` or `pythonw` shebang, with or without a version such as `3` or `3.12` | must parse with the Python running the tool; docstrings are never touched; a shebang counts only in a file with no extension |
-| Shell | `.sh .bash`, `sh` or `bash` shebang | no Zsh, Dash or other shells; a shebang counts only in a file with no extension |
+| Shell | `.sh .bash`, `sh` or `bash` shebang | no Zsh, Dash or other shells; a shebang counts only in a file with no extension; rewriting needs a `bash` that can pretty-print |
 | YAML, TOML | `.yml .yaml .toml` | |
 | PowerShell | `.ps1 .psm1 .psd1` | |
 | Lua | `.lua` | standard Lua only |

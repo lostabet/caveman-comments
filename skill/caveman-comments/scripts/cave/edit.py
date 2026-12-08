@@ -12,6 +12,7 @@ import warnings
 
 from . import protect
 from .lex import comments
+from .lex.hashmark import reads_itself
 from .model import Comment, LexError, Refused
 
 _BREAK = re.compile("(\r\n|\r|\n| | )")
@@ -148,10 +149,18 @@ def _same_code(old, new, lang):
         return
     if lang not in _CHECKERS:
         return
+    if lang == "shell":
+        # we can see these two with no tool
+        if old.startswith(codecs.BOM_UTF8):
+            raise Refused("shell file starts with a BOM, so bash runs line 1 as a command, not as a comment")
+        if reads_itself(old.decode("utf-8")):
+            raise Refused("the script reads its own text, so a new comment could change what it does")
     name, flags, suffix = _CHECKERS[lang]
     path = _safe_path()
     tool = shutil.which(name, path=path)
     if not tool or not os.path.isabs(tool):
+        if lang == "shell":
+            raise Refused("bash was not found, so a shell change cannot be checked")
         return
     # if the old file does not pass, the tool has naught to say
     if _passes(tool, flags, suffix, old, path) and not _passes(tool, flags, suffix, new, path):
@@ -162,17 +171,18 @@ def _same_code(old, new, lang):
 
 def _same_print(tool, old, new, path):
     # a new note must not change what `bash` reads. this can catch a bad read by `lex`.
-    # `bash` takes a BOM as part of a word, but `lex` does not, so leave it out here
-    old = old.removeprefix(codecs.BOM_UTF8)
-    new = new.removeprefix(codecs.BOM_UTF8)
     plain = _printed(tool, _PRINT, old, path)
     ways = [(_PRINT, plain)]
     # `extglob` code may read in two ways, so check both
     if plain is None or b"extglob" in old:
         ways.append((_PRINT + _GLOBS, _printed(tool, _PRINT + _GLOBS, old, path)))
+    ways = [(flags, was) for flags, was in ways if was is not None]
+    # no print of the old file means no proof, and with no proof we say no
+    if not ways:
+        raise Refused("bash cannot print the old file (too old a bash, a parse error or a time out), "
+                      "so a shell change cannot be checked")
     for flags, was in ways:
-        # no print of the old file, as with some old `bash`: the `-n` check is all we have
-        if was is not None and _printed(tool, flags, new, path) != was:
+        if _printed(tool, flags, new, path) != was:
             raise Refused("the change would alter the code as bash reads it")
 
 

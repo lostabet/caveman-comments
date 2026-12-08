@@ -8,7 +8,7 @@ import tokenize
 import unittest
 from unittest import mock
 
-from tests import lexkit  # noqa: F401  puts `cave` on the path
+from tests import lexkit  # puts `cave` on the path
 from cave import repo, store, words
 from cave.model import Refused
 
@@ -194,6 +194,11 @@ class RestoreCase(StoreCase):
         }
         for name, (data, body) in cases.items():
             with self.subTest(name=name):
+                if name == "a.sh" and not lexkit.bash_prints():
+                    with self.assertRaises(Refused):
+                        self.keep(name, {0: body}, data)
+                    self.assertEqual(self.get(name), data)
+                    continue
                 self.keep(name, {0: body}, data)
                 self.assertNotEqual(self.get(name), data)
                 self.assertEqual(len(store.restore(self.root, [name]).restored), 1)

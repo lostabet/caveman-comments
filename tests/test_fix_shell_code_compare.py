@@ -56,11 +56,13 @@ class StringTextCase(unittest.TestCase):
             ("shebang first", b"#!/bin/bash\necho '# abc'\n"),
             ("crlf", b"echo '# abc'\r\n"),
             ("count", b"(( 1 # abc\n ))\n"),
-            ("past a BOM", b"\xef\xbb\xbfecho '# abc'\n"),
         ):
             with self.subTest(name=name):
                 with self.assertRaisesRegex(Refused, WHY):
                     fake(data, "abc")
+        # a BOM now gets a no on sight
+        with self.assertRaisesRegex(Refused, "BOM"):
+            fake(b"\xef\xbb\xbfecho '# abc'\n", "abc")
 
     def test_the_old_check_would_let_it_by(self):
         with mock.patch.object(edit, "_same_print"):
@@ -85,14 +87,31 @@ class StringTextCase(unittest.TestCase):
 
 
 class NoteCase(unittest.TestCase):
-    # true notes can still be changed
-    def good(self, src):
+    # true notes can still be changed, where `bash` can print the code
+    def edits(self, src):
         found = comments(src, "shell")
         edits = {i: c.body(src).replace("old", "new")
                  for i, c in enumerate(found) if "old" in c.body(src)}
         self.assertTrue(edits)
-        out = edit.apply(src.encode(), "shell", edits)
+        return edits
+
+    def good(self, src):
+        if not PRINTS:
+            with self.assertRaises(Refused):
+                edit.apply(src.encode(), "shell", self.edits(src))
+            return
+        out = edit.apply(src.encode(), "shell", self.edits(src))
         self.assertEqual(out, src.replace("old", "new").encode())
+
+    def test_refused_places(self):
+        for src, why in (
+            # `bash` takes `then\r` as a word, so it can not read this
+            ("if true; then\r\n  # old one\r\n  echo a\r\nfi\r\n", "cannot print the old file|cannot be checked"),
+            ("﻿# old one\necho a\n", "BOM"),
+        ):
+            with self.subTest(src=src):
+                with self.assertRaisesRegex(Refused, why):
+                    edit.apply(src.encode(), "shell", self.edits(src))
 
     def test_each_place(self):
         for name, src in (
@@ -113,9 +132,7 @@ class NoteCase(unittest.TestCase):
             ("only notes", "# old one\n# old two\n"),
             ("extglob", "shopt -s extglob\n# old one\necho @(a|b) # old two\n"),
             ("crlf lone", "#!/bin/bash\r\n# old one\r\necho a # old two\r\n\r\nb=2\r\n"),
-            ("crlf block", "if true; then\r\n  # old one\r\n  echo a\r\nfi\r\n"),
             ("odd text", "# old one\necho 'café \U0001f600' $'\\t' $\"hi\"\n"),
-            ("BOM", "﻿# old one\necho a\n"),
         ):
             with self.subTest(name=name):
                 self.good(src)
@@ -146,12 +163,14 @@ class FallBackCase(unittest.TestCase):
         return run
 
     def test_no_print_of_the_old_file(self):
-        self.assertEqual(self.apply(self.tool(None, None)), b"# b\n")
+        with self.assertRaisesRegex(Refused, "cannot print the old file"):
+            self.apply(self.tool(None, None))
         self.assertEqual(len(self.seen), 4)
 
     def test_print_hangs_on_the_old_file(self):
         hang = subprocess.TimeoutExpired("bash", 1)
-        self.assertEqual(self.apply(self.tool(hang, hang)), b"# b\n")
+        with self.assertRaisesRegex(Refused, "cannot print the old file"):
+            self.apply(self.tool(hang, hang))
 
     def test_old_prints_but_new_does_not(self):
         for got in (None, subprocess.TimeoutExpired("bash", 1), OSError("gone"), b"other"):

@@ -25,10 +25,14 @@ can enforce.
   one. ES modules and TypeScript get no
   `node` check. Other languages have no syntax checker.
 - Shell, in addition: `bash` prints the old and new file back without comments (`--pretty-print`, which runs nothing).
-  If it can print the old one, both printouts must be the same, so text that `bash` reads as code or string cannot be
-  changed. This is a second guard in case the shell reader is wrong. It does nothing where `bash` is missing, is too old
-  to print (the `bash` 3.2 that ships with macOS is), or cannot parse the file. A leading byte order mark is left out of this comparison, although `bash` itself
-  reads a `#` stuck to it as part of a command, not as a comment.
+  Both printouts must be made and must be the same, or the edit is refused. This is a second guard in case the shell
+  reader is wrong. So **no shell file is rewritten or restored** where `bash` is missing, is too old to print (the
+  `bash` 3.2 that ships with macOS is), cannot parse the file, or takes too long.
+- Shell files that start with a byte order mark are never rewritten: `bash` runs their first line as a command, even
+  if it looks like a comment.
+- Shell scripts that hand `$0` or `BASH_SOURCE` to `sed`, `grep`, `awk`, `head`, `tail` or `cat` are never rewritten,
+  because their comments may be output or data. This check reads the text only; a script that reads itself some other
+  way is not caught.
 - Every file in the request is checked before any is written. A write that then fails stops the run and is reported;
   files already written stay rewritten.
 - Files outside the project, links, ignored, vendored, build, generated, read-only and files over 1 MiB are refused.
@@ -73,7 +77,13 @@ see [SECURITY.md](../SECURITY.md).
 The shell reader skips a whole file when it cannot be sure what a word means. A common case: the bare word `case` as an
 argument inside `$( )`, as in `$(grep -c case "$f")`. Whether `case` there opens a `case` block decides where the
 `$( )` ends, and a wrong guess turns string text into a "comment". Quoting the word (`"case"`) avoids the skip. In a
-review of 507 installed `sh` and `bash` scripts, 8 were skipped, none for this reason.
+review of 507 installed `sh` and `bash` scripts, 8 were skipped, none for this reason. That review was done before the
+two rules below.
+
+Files with a `sh` or `dash` shebang are skipped if their code holds `((`, including `$((...))` sums, because `dash` and
+`bash` do not read it the same way. A file that uses `alias` together with a `sh` or `dash` shebang, `posix` or
+`expand_aliases` is skipped too: an alias can change what the rest of the file means. Skipped files are not checked by
+`check` or hooks either.
 
 Shell is the hardest language here: repeated reviews found rare constructs that were read wrongly. Review shell diffs
 with extra care.
