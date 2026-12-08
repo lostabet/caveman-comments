@@ -27,6 +27,10 @@ Missing a comment is acceptable. Treating code as a comment is a release-blockin
 - `lex.comments(src, lang) -> list[Comment]`, ordered, non-overlapping. Raises `LexError`. Handles `\n` and `\r\n`.
   Python: docstrings and strings are never comments; the file must also parse with the running Python; comments
   inside f-string fields are not reported.
+  Shell: places where the reading is unsure raise. After `name[` (or a `[` starting an array element) these raise
+  before the matching `]`: a `#` after a blank, a line end, and `; & | < > ( )`. Inside `$(`, `<(` and `>(`, a bare
+  `case` word that is not plainly at the start of a command raises, even where it is only an argument, as in
+  `$(echo case)`.
   Lua: standard Lua only; `/*`, backticks, `!` and other characters it cannot hold raise, as does a long bracket
   after `//` on the same line. A first line starting with `#` is not a comment.
   SQL: the dialect is unknown, so places where dialects could disagree on what is a comment raise: nested block

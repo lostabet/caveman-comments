@@ -51,8 +51,13 @@ def _line_note(src, i, found):
 
 # ---- shell ----
 
-_SH_RUN = re.compile(r"[^ \t\r\n#\\'\"`$()<>;&|]+")
-_SH_KEY = re.compile(r"(case|esac|then|do|else|elif|if|while|until|time|!|\[\[|\]\]|\{)(?=[ \t\r\n;&|()<>]|$)")
+_SH_RUN = re.compile(r"[^ \t\r\n#\\'\"`$()<>;&|\[]+")
+# `case` or `esac`, with line joins let in, as the shell drops them
+_SH_CASE = re.compile(
+    r"(?:c(?:\\\n)*a(?:\\\n)*s(?:\\\n)*e|e(?:\\\n)*s(?:\\\n)*a(?:\\\n)*c)(?:\\\n)*(?=[ \t\r\n;&|()<>]|$)"
+)
+_SH_PICK = re.compile(r"(?:[ \t]|\\\n)*[)|]")
+_SH_KEY =re.compile(r"(case|esac|then|do|else|elif|if|while|until|time|!|\[\[|\]\]|\{)(?=[ \t\r\n;&|()<>]|$)")
 _SH_ANSI = re.compile(r"'[^'\\]*(?:\\[\s\S][^'\\]*)*'")
 _SH_REDIR = re.compile(r"<>|<&|>&|>>|>\||<|>")
 _SH_FUNC = re.compile(r"\([ \t]*\)")
@@ -154,6 +159,10 @@ class _Shell:
                     gap = first = False
                 i += 2
                 continue
+            if plain and gap is not False:
+                word = _SH_CASE.match(src, i)
+                if word:
+                    self.case_word(word, bool(gap and first and not test), cases)
             if gap and plain:
                 hit = _SH_KEY.match(src, i)
                 if hit:
@@ -162,7 +171,8 @@ class _Shell:
                     if key == "]]":
                         test = False
                     elif key == "{":
-                        lead = True
+                        # in `$(` a stray `{` may be just a word
+                        lead = first or not self.subs
                     elif first and not test:
                         if key == "case":
                             cases += 1
@@ -246,6 +256,13 @@ class _Shell:
             elif c in ";&|":
                 gap = first = True
                 i += 1
+            elif c == "[":
+                # `x[` may start a key, as may a lone `[` in a list
+                if (kind == "array" and gap is not False) or self.past_name(i):
+                    i = self.square(i + 1)
+                else:
+                    i += 1
+                gap = first = False
             else:
                 i = _SH_RUN.match(src, i).end()
                 gap = first = False
@@ -256,6 +273,78 @@ class _Shell:
         if self.docs:
             self.fail(n, "heredoc has no end")
         return n
+
+    def case_word(self, word, sure, cases):
+        # a `case` we miss, or one we count by mistake, moves the end of a `$(`.
+        # `sure`: the word sits where a `cmd` name may.
+        src, i = self.src, word.start()
+        text = word.group()
+        if "\\" in text:
+            self.fail(i, "key word split by a line join")
+        if text == "case":
+            if sure and _SH_PICK.match(src, word.end()):
+                self.fail(i, "cannot tell if case is a key word")
+            if not sure and self.subs:
+                self.fail(i, "cannot tell if case is a key word")
+        elif sure:
+            j = i
+            while j and src[j - 1] in " \t\r\n\\":
+                j -= 1
+            if j and src[j - 1] == "|":
+                self.fail(i, "cannot tell if esac is a key word")
+        elif cases and self.subs:
+            self.fail(i, "cannot tell if esac is a key word")
+
+    def past_name(self, i):
+        # true if the text just left of `i` may end a name
+        src = self.src
+        while src.endswith("\\\n", 0, i):
+            i -= 2
+        return i > 0 and (src[i - 1] == "_" or src[i - 1].isalnum())
+
+    def square(self, i):
+        # past the `[` in `x[`. as a `cmd` name the shell reads on to the `]`, blanks, `#` and all.
+        # in other spots it does not. so say no to all that the two would read in not the same way.
+        src, n = self.src, len(self.src)
+        start = i - 1
+        level = 1
+        gap = False
+        while i < n:
+            c = src[i]
+            if c in " \t":
+                gap = True
+                i += 1
+                continue
+            if src.startswith("\\\n", i):
+                i += 2
+                continue
+            if c in "\r\n;&|<>()" or (c == "#" and gap):
+                self.fail(i, "cannot tell what is in [")
+            gap = False
+            if c == "[":
+                level += 1
+                i += 1
+            elif c == "]":
+                level -= 1
+                i += 1
+                if not level:
+                    return i
+            elif c == "\\":
+                i += 2
+            elif c == "'":
+                stop = src.find("'", i + 1)
+                if stop < 0:
+                    self.fail(i, "string has no end")
+                i = self.span(i, stop + 1)
+            elif c == '"':
+                i = self.quoted(i + 1)
+            elif c == "`":
+                i = self.tick(i + 1)
+            elif c == "$":
+                i = self.dollar(i, False)
+            else:
+                i += 1
+        self.fail(start, "[ has no end")
 
     def sub(self, i):
         # code in `$(` or `<(`: docs in it must end in it
@@ -376,6 +465,8 @@ class _Shell:
                 i = self.dollar(i, False)
                 continue
             elif c == "'" or (c == "#" and src[i - 1] in " \t\n;("):
+                self.fail(i, "cannot tell math from a subshell")
+            elif c == "c" and src[i - 1] in " \t\n;&|(" and _SH_CASE.match(src, i):
                 self.fail(i, "cannot tell math from a subshell")
             i += 1
         self.fail(start, "(( has no end")
