@@ -14,6 +14,7 @@
 - **Lua and SQL comment lexer** (`lex-luasql`): Add a Lua and SQL comment lexer that refuses a file when it cannot be sure what is a comment.
 - **Python lexer** (`lex-python`): Python lexer on the standard `tokenize` module: finds `#` comments with exact offsets; docstrings and strings are never comments.
 - **Scripts with a `node` shebang are read as JavaScript** (`node-shebang`): Files with no extension whose shebang runs `node` or `nodejs` are now scanned and checked as JavaScript by the CLI and hooks.
+- **Keep titled notebook cell markers** (`protect-cell-markers`): Python comments that start with `%%`, such as `# %% Load data` or `# %%% Sub step`, are now protected: `scan` does not list them and `apply` refuses to change them.
 - **Keep short marker comments that tools read** (`protect-lone-markers`): Comments such as `<!-- more -->`, `<!--sse-->`, `<!--/sse-->`, `<!-- endinject -->` and `vale off`/`vale on` are now protected, so a rewrite cannot change them.
 - **Protect more tool markers** (`protect-more-markers`): Comments holding `nopep8` or `noreorder`, and HTML comments that are exactly `truncate`, `nextpage`, `toc` or `tocstop`, are now protected as tool directives and are no longer rewritten.
 - **Protected comments** (`protect`): Added `protect.reason`, which says why a comment must not be rewritten: licences, shebang and encoding lines, tool directives, doc tags, generated-code markers, source maps, URLs, markers, commented-out code and unclear cases.
