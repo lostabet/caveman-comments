@@ -105,7 +105,7 @@ _LEAD = _rx(
     r"(?:luacheck|stylua|selene|luacov|sqlfluff|psscriptanalyzer|clang-format|editorconfig)\b",
     r"#?(?:end)?region\b",
     # marks that keep or cut code at build time. the `#` must touch the word
-    r"#(?:ifn?def|if|elif(?:n?def)?|else|endif|define|undef|include|exclude|endexclude)\b",
+    r"#[!_]?(?:ifn?def|if|elif(?:n?def)?|elseif|else|endif|warning|define|undef|include|exclude|endexclude)\b",
     r"In\s*\[[\d ]*\]:",
     r"\{\{\{|\}\}\}",
     r"requires\s+-",

@@ -77,6 +77,8 @@ _SH_HERE = re.compile(
 )
 _SH_TICK = re.compile(r"[^`\\]*(?:\\[\s\S][^`\\]*)*`")
 _SH_COUNT = re.compile(r"\$\{?#")
+_SH_ESCAPE = re.compile(r"\\[\s\S]")
+_SH_ALIAS = re.compile(r"\\?alias(?=[ \t]|\\\n)")
 
 
 # where we are in a `cmd`. `case`, `esac` and `[[` all go by this:
@@ -108,13 +110,22 @@ def _after_key(key, at):
 
 
 class _Shell:
-    def __init__(self, src):
+    def __init__(self, src, posix=False):
         self.src = src
+        self.posix = posix  # read as `sh` does, where `$'` is not one mark
+        self.split = None  # spot of a `$'` that `sh` ends in a new place
         self.found = []
-        self.docs = []  # `heredoc` text due at the next line end: (end word, tabs, raw)
+        self.docs = []  # `heredoc` text due at the next line end: (end word, tabs, raw, word stop)
         self.held = 0  # docs due past the end of the `$(` we are in
         self.depth = 0
         self.subs = 0
+        self.peek = False  # true: just find where a thing ends
+
+    def look(self):
+        # a spare lex, to find where a thing ends with no marks left on this one
+        side = _Shell(self.src, self.posix)
+        side.depth, side.peek = self.depth, True
+        return side
 
     def fail(self, pos, why):
         _fail(self.src, pos, why)
@@ -132,8 +143,12 @@ class _Shell:
 
     def read_docs(self, i, crlf):
         src, n = self.src, len(self.src)
-        for end, tabs, raw in self.docs:
-            joined = False
+        for end, tabs, raw, word_stop in self.docs:
+            # some shells keep a `\r` as part of a word and some drop it. say no
+            # where the two would end the doc in not the same place
+            if crlf and not src.startswith("\r\n", word_stop):
+                self.fail(word_stop, "carriage return and heredoc")
+            parts = []  # lines the shell glues to one
             while True:
                 if i >= n:
                     self.fail(n, "heredoc has no end")
@@ -141,18 +156,86 @@ class _Shell:
                 stop = n if stop < 0 else stop
                 line = src[i:stop]
                 i = stop + 1
-                if crlf and line.endswith("\r"):
-                    line = line[:-1]
+                has_cr = line.endswith("\r")
+                bare = line[:-1] if has_cr else line
+                if has_cr != crlf and stop < n and (bare.lstrip("\t") if tabs else bare) == end:
+                    self.fail(stop, "carriage return and heredoc")
+                if has_cr and not raw and bare.endswith("\\"):
+                    self.fail(stop, "carriage return and heredoc")
+                if crlf:
+                    line = bare
                 test = line.lstrip("\t") if tabs else line
                 if test == end:
-                    if joined:
+                    if parts:
                         self.fail(stop, "cannot tell where heredoc ends")
                     break
-                if self.subs and test.startswith(end) and test[len(end):].lstrip().startswith(")"):
+                if self.shut_early(test, end):
                     self.fail(stop, "cannot tell where heredoc ends")
-                joined = not raw and (len(line) - len(line.rstrip("\\"))) % 2 == 1
+                more = not raw and (len(line) - len(line.rstrip("\\"))) % 2 == 1
+                if more:
+                    parts.append(line[:-1])
+                elif parts:
+                    # the end word may be cut in two by a line join
+                    whole = "".join(parts) + line
+                    if tabs:
+                        whole = whole.replace("\t", "")
+                    if whole == end or self.shut_early(whole, end):
+                        self.fail(stop, "cannot tell where heredoc ends")
+                    parts = []
         self.docs = []
         return min(i, n)
+
+    def shut_early(self, text, end):
+        # in `$(`, some `bash` ends a doc at the end word if a `)` comes late in the line
+        return bool(self.subs) and text.startswith(end) and ")" in text[len(end):]
+
+    def alias(self, i):
+        # the shell may paste `alias` text in as code, so it must be whole by its own self
+        src, n = self.src, len(self.src)
+        while i < n:
+            if src[i] in " \t":
+                i += 1
+                continue
+            if src.startswith("\\\n", i):
+                i += 2
+                continue
+            if src[i] in "\r\n;&|<>()#":
+                return
+            start, word = i, []
+            while i < n and src[i] not in " \t\r\n;&|<>()":
+                c = src[i]
+                if c == "\\":
+                    word.append(src[i + 1:i + 2].replace("\n", ""))
+                    i += 2
+                elif c == "'":
+                    stop = src.find("'", i + 1)
+                    if stop < 0:
+                        self.fail(i, "string has no end")
+                    word.append(src[i + 1:stop])
+                    i = stop + 1
+                elif c == '"':
+                    stop = self.look().quoted(i + 1)
+                    word.append(re.sub(r'\\([$`"\\\n])', r"\1", src[i + 1:stop - 1]))
+                    i = stop
+                elif c == "`":
+                    stop = self.look().tick(i + 1)
+                    word.append(src[i:stop])
+                    i = stop
+                elif c == "$":
+                    if src.startswith("$'", i) and "\\" in src[i:self.look().dollar(i, False)]:
+                        self.fail(i, "cannot read alias value")
+                    if src.startswith(("$'", '$"'), i):
+                        i += 1
+                        continue
+                    stop = self.look().dollar(i, False)
+                    word.append(src[i:stop])
+                    i = stop
+                else:
+                    word.append(c)
+                    i += 1
+            _, mark, value = "".join(word).partition("=")
+            if mark and not _whole_code(value):
+                self.fail(start, "alias value is not whole code")
 
     def command(self, i, kind, test=False):
         # read code from `i`. `kind` says what led here; gives the spot past the end.
@@ -186,6 +269,10 @@ class _Shell:
                 else:
                     i += 1
                 continue
+            if plain and gap is not False and not self.peek:
+                word = _SH_ALIAS.match(src, i)
+                if word:
+                    self.alias(word.end())
             if c == "\\":
                 nxt = src[i + 1:i + 2]
                 if nxt in ("", "\r"):
@@ -259,7 +346,13 @@ class _Shell:
                 gap = False
             elif c == "(":
                 prev = src[i - 1] if i else ""
-                if gap is False and prev and prev in "?*+@!":
+                if prev == "!" and src.startswith("((", i):
+                    # a glob to some, `!` and then math to the rest
+                    self.fail(i, "cannot tell what !(( means")
+                if kind == "glob":
+                    i = self.command(i + 1, "glob")  # in a glob, all `(` are glob
+                    gap = None
+                elif gap is False and prev and prev in "?*+@!":
                     i = self.command(i + 1, "glob")
                     gap, at = None, "unsure" if at == "start" else at
                 elif gap is False and prev == "=" and not test:
@@ -297,10 +390,10 @@ class _Shell:
                     i += 3
                 elif src.startswith("<<", i):
                     hit = _SH_HERE.match(src, i)
-                    if test or not hit:
+                    if test or kind == "glob" or not hit:
                         self.fail(i, "cannot read heredoc")
                     tabs, one, two, slash, bare = hit.groups()
-                    self.docs.append((one or two or bare, bool(tabs), bare is None or bool(slash)))
+                    self.docs.append((one or two or bare, bool(tabs), bare is None or bool(slash), hit.end()))
                     i = hit.end()
                 elif src.startswith("(", i + 1):
                     if gap is not False:
@@ -431,9 +524,13 @@ class _Shell:
         if nxt == "[" or src.startswith("\\\n", i + 1):
             self.fail(i, "unknown use of $")
         if nxt == "'" and not quoted:
+            if self.posix:
+                return i + 1  # a lone `$`, then a plain quote
             hit = _SH_ANSI.match(src, i + 1)
             if not hit:
                 self.fail(i, "string has no end")
+            if self.split is None and "\\'" in _SH_ESCAPE.findall(hit.group()):
+                self.split = i
             return self.span(i, hit.end())
         if nxt == '"' and not quoted:
             return self.quoted(i + 2)
@@ -542,10 +639,39 @@ class _Shell:
         return self.span(i - 1, hit.end())
 
 
+def _whole_code(text):
+    # true if `text` can be put in as code and not change how the rest is read
+    if "<<" in text:
+        return False
+    try:
+        return not _shell(text, 0)
+    except LexError:
+        return False
+
+
 def _shell(src, i):
+    hit = src.replace("\\\n", "").find("expand_aliases")
+    if hit >= 0:
+        # then a name may stand for all sorts of text, quote marks and all
+        _fail(src, hit, "script turns on `expand_aliases`")
     lex = _Shell(src)
     lex.command(i, "top")
+    if lex.split is not None:
+        _check_posix(src, i, lex)
     return lex.found
+
+
+def _check_posix(src, i, lex):
+    # `sh` ends `$'a\'` at the `\'`. each note we found must be a note to `sh`, too
+    other = _Shell(src, posix=True)
+    try:
+        other.command(i, "top")
+    except LexError:
+        _fail(src, lex.split, "cannot tell where $' ends")
+    starts = {c.end: c.start for c in other.found}
+    for note in lex.found:
+        if starts.get(note.end, note.end) > note.start:
+            _fail(src, lex.split, "cannot tell where $' ends")
 
 
 # ---- `YAML` ----
@@ -936,9 +1062,10 @@ class _Power:
             elif c in _P_ANY_CURLY:
                 self.fail(i, "curly quote mark in code")
             elif word is None and src.startswith("--%", i):
-                # the rest of the line goes to the tool as raw text
+                # the rest of the line goes to the tool as raw text, but a pipe
+                # or chain mark ends that in some of its forms
                 stop = _line_end(src, i)
-                if "|" in src[i:stop]:
+                if "|" in src[i:stop] or "&&" in src[i:stop]:
                     self.fail(i, "cannot tell where --% ends")
                 i = stop
             elif src.startswith("${", i):
