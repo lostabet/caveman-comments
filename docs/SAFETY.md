@@ -58,3 +58,7 @@ without asking.
 
 Platform testing and other limits are listed in [COMPATIBILITY.md](COMPATIBILITY.md). To report a security problem,
 see [SECURITY.md](../SECURITY.md).
+
+## Restore with twin code
+
+`restore` finds a comment by its new text and the code lines near it. If you delete a converted comment and write the same words at a spot with the same nearby code, `restore` can put the old comment there. Only comment text changes. Review the result with version control.

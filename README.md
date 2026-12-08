@@ -45,8 +45,10 @@ the agent and to you. More examples: [docs/VARIANTS.md](docs/VARIANTS.md#example
 |---|---|
 | Grab the files. Run one line. Add `--dry-run` to look first. | You need a clone of this repository and Python 3.9 or newer. Nothing is fetched and there are no packages to add. |
 
-From the clone:
+Get the files, then work from the clone:
 
+    git clone https://github.com/lostabet/caveman-comments
+    cd caveman-comments
     python3 install.py --agent claude --dry-run
     python3 install.py --agent claude
 

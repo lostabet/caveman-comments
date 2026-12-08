@@ -151,8 +151,3 @@ Ollama's integration page lists agents run via `ollama launch` (https://docs.oll
 | actions/deploy-pages (https://github.com/actions/deploy-pages/releases/tag/v5.0.1) | v5.0.1 | `368f82528645a54fb793d4d04e342629a3f51346` |
 
 `upload-pages-artifact` excludes dotfiles unless `include-hidden-files: true` (https://github.com/actions/upload-pages-artifact/blob/v5.0.0/action.yml). Whether CPython 3.9 is still installable on current runners: UNVERIFIED.
-
-## 10. Name check
-- GitHub repository search for `caveman-comments` in names returned 0 (https://github.com/search?q=caveman-comments&type=repositories). PyPI and npm return 404 (https://pypi.org/pypi/caveman-comments/json, https://registry.npmjs.org/caveman-comments).
-- https://github.com/JuliusBrussee/caveman: Apache-2.0 (older parts MIT, see LICENSING.md). No source-comment-writing feature seen in the skill list or core skill; it tells agents not to shorten existing comments, and `caveman-review` writes review comments. Not every file was read.
-- **Trademark risk, owner decision needed.** https://github.com/JuliusBrussee/caveman/blob/main/TRADEMARKS.md claims "Caveman" (applications pending, Nice classes 9 and 42) and says naming your own product "Caveman" or anything confusingly similar needs permission. `caveman-comments` is plausibly covered. Rename or ask permission before publishing. This is not legal advice.

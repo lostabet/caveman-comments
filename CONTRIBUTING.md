@@ -19,7 +19,7 @@ Do not add material from other projects unless its license allows it, and list i
 - `skill/caveman-comments/` stays independent of any agent or model vendor.
 - Add tests. Do not delete or weaken existing ones.
 - Add a change record as `changes/<id>.md`, in the format of [changes/README.md](changes/README.md). Do not edit
-  `CHANGELOG.md`, `docs/FEATURES.md` or `docs/releases/`; they are generated.
+  `CHANGELOG.md`, `docs/FEATURES.md` or `docs/releases/`; the maintainer generates them from the change records.
 - Claim nothing you have not tested. Say what you did not test.
 
 Design and module contracts: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Word rules:
