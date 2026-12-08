@@ -9,10 +9,8 @@ import json
 import os
 import stat
 import sys
-import unicodedata
 
-from cave import config, edit, repo, store, survey, words
-from cave.lex import BY_EXT, language_for
+from cave import config, edit, hooks, repo, store, survey, words
 from cave.model import Refused
 
 OK = 0
@@ -20,21 +18,10 @@ FOUND = 1  # bad words, a clash, or a change we said no to
 FAILED = 2  # could not do the job at all
 
 _EDITS_CAP = 16 * 1024 * 1024
-_MARKS = (config.PROJECT_FILE, store.FOLDER, ".git")
-_HIDDEN = frozenset(("Cc", "Cf", "Co", "Cs", "Zl", "Zp"))
-
-
-def _clean(text):
-    # text from a file must not drive the screen
-    return "".join(
-        char if char == "\t" or unicodedata.category(char) not in _HIDDEN
-        else "\\u{:04x}".format(ord(char))
-        for char in text
-    )
 
 
 def _say(text):
-    print("caveman: " + _clean(text), file=sys.stderr)
+    print("caveman: " + survey.clean(text), file=sys.stderr)
 
 
 def _show(doc):
@@ -42,23 +29,11 @@ def _show(doc):
     print(json.dumps(doc, indent=1, ensure_ascii=True))
 
 
-def _find_root():
-    # walk up from here till a spot has a mark of a code base
-    start = here = os.path.realpath(os.getcwd())
-    while True:
-        if any(os.path.lexists(os.path.join(here, mark)) for mark in _MARKS):
-            return here
-        up = os.path.dirname(here)
-        if up == here:
-            return start
-        here = up
-
-
 class _Run:
     def __init__(self, root):
         # paths you type are read from `--root` if you give it, else from where you are
         self.here = os.path.abspath(root) if root is not None else os.getcwd()
-        self.root = os.path.abspath(root) if root is not None else _find_root()
+        self.root = os.path.abspath(root) if root is not None else survey.find_root(os.getcwd())
         if not os.path.isdir(self.root):
             raise Refused("the root is not a folder")
         self.base = os.path.realpath(self.root)
@@ -90,21 +65,6 @@ def _parts(run, path):
     raise Refused(path + ": outside the root")
 
 
-def _is_source(full, name):
-    # in a walk, pass by files in a tongue we do not know
-    ext = os.path.splitext(name)[1].lower()
-    if ext:
-        return ext in BY_EXT
-    try:
-        if not stat.S_ISREG(os.lstat(full).st_mode):
-            return False
-        with open(full, "rb") as handle:
-            first = handle.readline(256)
-    except OSError:
-        return False
-    return language_for(name, first.decode("utf-8", "replace")) is not None
-
-
 def _files(run, paths, skipped):
     # root based names of all files asked for, each one once
     out = {}
@@ -132,7 +92,7 @@ def _files(run, paths, skipped):
             folders[:] = sorted(f for f in folders if f.lower() not in repo._SKIP)
             for name in sorted(names):
                 found = os.path.join(folder, name)
-                if _is_source(found, name):
+                if survey.is_source(found, name):
                     out[os.path.relpath(found, run.base).replace(os.sep, "/")] = None
     return list(out)
 
@@ -200,7 +160,7 @@ def _check(run, args):
         for note in seen.notes:
             for word, why in note.bad:
                 count += 1
-                print(_clean("{}:{}: comment {}: `{}`: {}".format(name, note.line, note.index, word, why)))
+                print(survey.clean("{}:{}: comment {}: `{}`: {}".format(name, note.line, note.index, word, why)))
     for skip in skipped:
         _say("skipped {}: {}".format(skip["file"], skip["why"]))
     _say("{} mode: {} bad in {} files checked, {} skipped".format(cfg.mode, count, checked, len(skipped)))
@@ -298,7 +258,7 @@ def _plan(run, cfg, terms, name, digest, edits):
 def _diff(name, old, new):
     lines = (data.decode("utf-8-sig").splitlines() for data in (old, new))
     for line in difflib.unified_diff(*lines, "a/" + name, "b/" + name, lineterm=""):
-        print(_clean(line))
+        print(survey.clean(line))
 
 
 def _apply(run, args):
@@ -434,10 +394,25 @@ def _parser():
         sub.add_argument("paths", nargs="*", metavar="PATH", help="files or folders; none means all")
         sub.add_argument("--id", action="append", help="just this record; may be given more than once")
     verb("status", _status, "show active rules and preservation records")
+    # here just so `--help` lists it. `main` hands it off, so this does not read it
+    subs.add_parser("hook", help="run as a host hook; see docs/HOOKS.md")
     return parser
 
 
+def _is_hook(argv):
+    at = 0
+    if argv[:1] == ["--root"]:
+        at = 2
+    elif argv and argv[0].startswith("--root="):
+        at = 1
+    return argv[at:at + 1] == ["hook"]
+
+
 def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    # a hook must not end in code 2 on a bad line, as hosts read that as "block"
+    if _is_hook(argv):
+        return hooks.main(argv)
     args = _parser().parse_args(argv)
     # a screen that can not show a char gets its code, not a crash
     for stream in (sys.stdout, sys.stderr):
