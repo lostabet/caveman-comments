@@ -365,7 +365,7 @@ class SpeedCase(Case):
         for text in junk:
             for lang in MARK:
                 one(text, lang)
-        # a runaway match takes ages. some test boxes are slow, so give lots of room
+        # a bad match takes a long time. some test box is slow, so give lots of room
         self.assertLess(time.monotonic() - start, 60)
 
     def test_many_notes(self):
