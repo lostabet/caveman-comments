@@ -27,11 +27,29 @@ MODULE = {
 }
 
 
+# `env` flags that take no word of their own, so the tool may come next
+_ENV_FLAGS = ("-S", "-i", "--split-string", "--ignore-environment")
+
+
+def _runs_node(line):
+    # true if the tool that the `#!` line starts has the full name `node` or `nodejs`
+    words = line[2:].split()
+    if words and words[0].rsplit("/", 1)[-1] == "env":
+        del words[0]
+        # skip known flags and `NAME=x` sets; at a flag we do not know, stop
+        while words and (words[0] in _ENV_FLAGS or ("=" in words[0] and not words[0].startswith("-"))):
+            del words[0]
+    return bool(words) and words[0].rsplit("/", 1)[-1] in ("node", "nodejs")
+
+
 def language_for(path, first_line=""):
     ext = os.path.splitext(path)[1].lower()
     if ext:
         return BY_EXT.get(ext)
     if first_line.startswith("#!"):
+        # ask this first: a path or flag of a `node` line may hold `sh` or `python`
+        if _runs_node(first_line):
+            return "javascript"
         words = first_line[2:].replace("/", " ").split()
         if {"sh", "bash"} & set(words):
             return "shell"
