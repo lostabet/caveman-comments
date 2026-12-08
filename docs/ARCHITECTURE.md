@@ -24,6 +24,8 @@ Missing a comment is acceptable. Treating code as a comment is a release-blockin
 - `model.Comment(start, end, body_start, body_end, kind)`: offsets into the decoded text. `kind` is `line` or `block`.
 - `lex.comments(src, lang) -> list[Comment]`, ordered, non-overlapping. Raises `LexError`. Handles `\n` and `\r\n`.
 - `words.check(body, mode, terms=frozenset(), identifiers=frozenset()) -> list[(word, reason)]`; `mode` is `strict` or `practical`.
+  `terms` adds to the built-in `data/terms.txt` and is used in practical mode only.
+- `words.load_terms(root) -> frozenset`: the project `.caveman-terms`; empty if missing, raises `Refused` if unsafe.
 - `protect.reason(comment, found, src, lang) -> str | None`: why a comment must not be rewritten, `None` if eligible.
 - `edit.apply(data: bytes, lang, edits: dict[int, str]) -> bytes`: keys index `lex.comments`, values are new bodies. Raises `Refused`.
 - `repo.read(root, path) -> bytes` and `repo.write(root, path, old: bytes, new: bytes)`: raise `Refused` for anything outside the rules below.
