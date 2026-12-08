@@ -39,7 +39,9 @@ body {
 h1, h2, h3 { line-height: 1.25; }
 h1 { margin-bottom: 0.25rem; font-size: 2.25rem; }
 h2 { margin-top: 2.5rem; border-bottom: 2px solid var(--line); }
-.tag { margin-top: 0; font-size: 1.25rem; font-weight: 700; }
+.tag { margin: 0; font-size: 1.25rem; font-weight: 700; }
+.pitch { margin: 0.25rem 0; font-size: 1.125rem; }
+.version { margin-top: 0; color: var(--soft); }
 
 a { color: var(--link); }
 
@@ -80,9 +82,9 @@ nav ul {
   list-style: none;
 }
 
-.cards { padding: 0; list-style: none; }
+ul.cards { padding: 0; list-style: none; }
 
-.cards li, .agent {
+.cards > li, .card, .agent {
   margin: 1rem 0;
   padding: 0 1rem;
   border: 1px solid var(--line);
@@ -98,20 +100,15 @@ pre {
   border-radius: 0.5rem;
 }
 
+.example { margin: 1rem 0; }
+.example figcaption { color: var(--soft); font-weight: 700; }
+.example pre { margin-top: 0.25rem; }
+
+/* wrap long notes, so small screens show the whole thing */
+.example code { white-space: pre-wrap; }
+
 dt { color: var(--soft); font-weight: 700; }
 dd { margin: 0 0 0.5rem; }
-
-.scroll { overflow-x: auto; }
-
-table { width: 100%; border-collapse: collapse; }
-caption { text-align: left; font-weight: 700; }
-
-th, td {
-  padding: 0.4rem 0.5rem;
-  border: 1px solid var(--line);
-  text-align: left;
-  vertical-align: top;
-}
 
 footer {
   margin-top: 3rem;
