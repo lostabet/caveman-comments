@@ -53,6 +53,11 @@ def _split(root, path):
     root, path = os.fspath(root), os.fspath(path)
     if not isinstance(root, str) or not isinstance(path, str) or "\0" in root + path:
         raise Refused("bad path")
+    # half of a char pair on its own can not name a file, and would make `os` calls crash
+    try:
+        os.fsencode(root + path)
+    except UnicodeEncodeError as error:
+        raise Refused("bad path") from error
     base = os.path.realpath(root)
     if not os.path.isdir(base):
         raise Refused("the root is not a folder")
