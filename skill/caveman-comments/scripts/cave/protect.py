@@ -80,7 +80,7 @@ _SOURCE_MAP = re.compile(r"source(?:Mapping)?URL\s*=")
 
 # these count in all spots of a note
 _ANYWHERE = _rx(
-    r"\b(?:noqa|nosec|nosonar|nolint\w*|noinspection|nocov|nocover|nosemgrep|pragma)\b",
+    r"\b(?:noqa|nopep8|nosec|nosonar|nolint\w*|noinspection|nocov|nocover|nosemgrep|noreorder|pragma)\b",
     r"\btype\s*:\s*ignore",
     r"\beslint-\w|\beslint\s+[\w@/-]+\s*:",
     r"\b(?:istanbul|c8|v8)\s+ignore",
@@ -127,7 +127,7 @@ _LEAD_BY_LANG = {
 }
 _JS_BLOCK_LEAD = re.compile(r"(?:globals?|exported)\s+[$A-Za-z_]")
 # an `HTML` note that holds one of these and no more is a mark for a tool
-_HTML_MARKS = frozenset(("more", "sse", "/sse", "endinject"))
+_HTML_MARKS = frozenset(("more", "sse", "/sse", "endinject", "truncate", "nextpage", "toc", "tocstop"))
 _VALE = re.compile(r"vale\s+(?:on|off)")  # the whole line, or else it is just talk
 # a mark stuck to the start of the text most times means a tool reads it
 _STUCK = frozenset("!#@:=+%$?~^&|<>\\[{.")
