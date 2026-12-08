@@ -96,6 +96,10 @@ def flat(text):
     return " ".join(text.split())
 
 
+# the one far spot a link may point to
+HOME_URL = "https://github.com/lostabet/caveman-comments"
+
+
 class OffLineCase(unittest.TestCase):
     def test_just_these_files(self):
         self.assertEqual(sorted(os.listdir(SITE)), ["index.html", "style.css"])
@@ -109,11 +113,14 @@ class OffLineCase(unittest.TestCase):
                     if key in ("href", "src", "action", "srcset", "poster", "data"):
                         if value.startswith("#") or value == "data:,":
                             continue
+                        # a link does not load till a click
+                        if node.tag == "a" and (value == HOME_URL or value.startswith(HOME_URL + "/")):
+                            continue
                         self.assertEqual((node.tag, value), ("link", "style.css"))
         for tag in ("script", "style", "iframe", "img", "object", "embed", "form", "base"):
             self.assertEqual(root.find(tag), [], tag)
         self.assertNotRegex(read("site", "style.css"), r"url\(|@import|https?:|//")
-        self.assertNotRegex(read("site", "index.html"), r"https?://")
+        self.assertNotRegex(read("site", "index.html").replace(HOME_URL, ""), r"https?://")
 
     def test_page_bars_the_rest(self):
         rule = [node.attrs["content"] for node in page().find("meta")

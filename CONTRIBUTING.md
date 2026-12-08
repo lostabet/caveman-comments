@@ -36,3 +36,5 @@ Design and module contracts: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Word 
 
 Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md). A contribution may be declined, and there is
 no promise of review or of a timeline ([docs/GOVERNANCE.md](docs/GOVERNANCE.md)).
+
+License data follows the [REUSE](https://reuse.software) spec (`REUSE.toml`); parts are listed in `sbom.spdx.json`.
