@@ -97,7 +97,7 @@ class CaseWordCase(Case):
         )
 
     def test_still_read(self):
-        # the blank in " (" keeps it apart from `$((`, which is math
+        # the blank in " (" keeps it split from `$((`, which is math
         for head in ("", "!", "time", "if", "while", "until", "{", "true;", "true &&", "a |", " (",
                      "f()","if :; then", "for v in 1; do", "for v\ndo", "if :; then :; else"):
             shut = {"if": "; then :; fi", "while": "; do :; done", "until": "; do :; done",

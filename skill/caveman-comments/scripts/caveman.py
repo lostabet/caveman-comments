@@ -10,8 +10,11 @@ import os
 import stat
 import sys
 
-from cave import config, edit, hooks, repo, store, survey, words
-from cave.model import Refused
+# a run must not leave `.pyc` files in your code base, so this goes first
+sys.dont_write_bytecode = True
+
+from cave import __version__, config, edit, hooks, repo, store, survey, words  # noqa: E402
+from cave.model import Refused  # noqa: E402
 
 OK = 0
 FOUND = 1  # bad words, a clash, or a change we said no to
@@ -79,9 +82,40 @@ def _is_missing(full):
     return False
 
 
+def _own_folder():
+    # the `stat` of the spot this skill runs from, if it was put there for use.
+    # in a clone of its source it is code of yours, so that gives `None`
+    top = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+    in_skills = os.path.basename(os.path.dirname(top)).lower() == "skills"
+    # `install.py` leaves this list in each spot it fills
+    if in_skills or os.path.isfile(os.path.join(top, ".install.json")):
+        return os.stat(top)
+    return None
+
+
+def _is_own(path, own):
+    if own is None:
+        return False
+    try:
+        return os.path.samestat(os.stat(path), own)
+    except OSError:
+        return False
+
+
+def _in_own(path, own):
+    # is `path` that spot, or in it?
+    while not _is_own(path, own):
+        up = os.path.dirname(path)
+        if up == path:
+            return False
+        path = up
+    return True
+
+
 def _files(run, paths, skipped, missing):
     # root based names of all files asked for, each one once.
     # a path you typed that is not there goes in `missing`, too
+    own = _own_folder()
     out = {}
     for path in paths:
         if _is_missing(run.full(path)):
@@ -92,6 +126,8 @@ def _files(run, paths, skipped, missing):
         try:
             parts = _parts(run, path)
             full = os.path.join(run.base, *parts)
+            if _in_own(full, own):
+                raise Refused("in the folder of this skill")
             if not os.path.isdir(full):
                 if not parts:
                     raise Refused(path + ": not a file")
@@ -109,7 +145,10 @@ def _files(run, paths, skipped, missing):
             skipped.append({"file": error.filename, "why": error.strerror or str(error)})
 
         for folder, folders, names in os.walk(full, onerror=lost):
-            folders[:] = sorted(f for f in folders if f.lower() not in repo._SKIP)
+            folders[:] = sorted(
+                f for f in folders
+                if f.lower() not in repo._SKIP and not _is_own(os.path.join(folder, f), own)
+            )
             for name in sorted(names):
                 found = os.path.join(folder, name)
                 if survey.is_source(found, name):
@@ -412,6 +451,7 @@ def _parser():
     parser = argparse.ArgumentParser(
         prog="caveman.py", parents=[common], description="Caveman code comments.",
     )
+    parser.add_argument("--version", action="version", version="caveman-comments " + __version__)
     subs = parser.add_subparsers(dest="verb", required=True)
 
     def verb(name, run, text):

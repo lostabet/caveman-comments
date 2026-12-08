@@ -275,7 +275,7 @@ class _Shell:
         return n
 
     def case_word(self, word, sure, cases):
-        # a `case` we miss, or one we count by mistake, moves the end of a `$(`.
+        # a `case` we miss, or one we count when we should not, moves the end of a `$(`.
         # `sure`: the word sits where a `cmd` name may.
         src, i = self.src, word.start()
         text = word.group()
@@ -304,7 +304,7 @@ class _Shell:
 
     def square(self, i):
         # past the `[` in `x[`. as a `cmd` name the shell reads on to the `]`, blanks, `#` and all.
-        # in other spots it does not. so say no to all that the two would read in not the same way.
+        # in the rest of the spots it does not. so say no to all that the two would read in not the same way.
         src, n = self.src, len(self.src)
         start = i - 1
         level = 1

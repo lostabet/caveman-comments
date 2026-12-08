@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: MIT
 # the thing that puts the skill in each host and takes it out. all runs use a throw-off home
+import compileall
 import contextlib
 import io
 import itertools
@@ -789,8 +790,11 @@ class CloneCase(Case):
         done = subprocess.run(
             [sys.executable, copy, "--root", self.root, "check", "a.py"], capture_output=True, timeout=60)
         self.assertEqual(done.returncode, 0, done.stderr)
-        # the run left `.pyc` files; they must go too
-        self.assertTrue(self.there(".claude/skills/caveman-comments/scripts/cave/__pycache__"))
+        cache = ".claude/skills/caveman-comments/scripts/cave/__pycache__"
+        # the run left no `.pyc` files. make some, as a tool of yours may; they must go too
+        self.assertFalse(self.there(cache))
+        self.assertTrue(compileall.compile_dir(os.path.dirname(self.at(cache)), quiet=2))
+        self.assertTrue(self.there(cache))
         run("uninstall", "--agent", "claude")
         self.assertEqual(tree(self.home), {})
 

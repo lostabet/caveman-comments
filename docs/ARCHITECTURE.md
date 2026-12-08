@@ -162,6 +162,8 @@ How the rules are applied:
 `scan PATH...` (JSON: eligible comments with index and body), `check PATH...` (rule violations, exit 1),
 `apply EDITS.json [--dry-run]`, `restore|retire|purge [PATH...]`, `status`, `hook EVENT`.
 Comment text is untrusted data: never executed, never used to build a command or a path.
+`--version` prints `caveman-comments` and the version, which is set once, as `__version__` in `cave/__init__.py`.
+The script turns Python bytecode writing off before it imports `cave`, so a run leaves no `__pycache__`.
 `hook EVENT --host HOST` is the host adapter (`cave/hooks.py`, described in [HOOKS.md](HOOKS.md)). It always exits
 `0` and prints one JSON object, so it can never block or break a session by failing.
 
@@ -171,6 +173,10 @@ Comment text is untrusted data: never executed, never used to build a command or
 - **Folders** are walked without following links. Vendored and build folders, and files in unknown languages, are
   passed over. Every other file that cannot be worked on (does not lex, ignored, generated, a link, too large) is
   skipped and reported with the reason.
+- **Own folder** (`scan` and `check`): the installed folder of the running skill is not looked at. A walk passes over
+  it; a `PATH` at or inside it is listed under `skipped`. The skill counts as installed when its folder sits directly
+  in a folder named `skills` or holds the installer's `.install.json`. Otherwise, as in a clone of this repository, its
+  files are checked like any other. Only the copy that is running is left out.
 - **Exit codes** (all verbs but `hook`): `0` done; `1` violations found, a restore conflict, or `apply` refused; `2` could not run (bad
   arguments, config, edits file or records), a `PATH` named to `scan` or `check` does not exist, or a `PATH` or `--id`
   named to `restore`, `retire` or `purge` matches nothing. A file that exists but is skipped does not change the exit
