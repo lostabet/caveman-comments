@@ -27,6 +27,6 @@ Implemented means merged with passing offline unit tests.
 | `node-shebang` | feature | implemented | Recognise extensionless scripts with a `node` shebang as JavaScript, so command-line tools written that way are scanned and checked by the CLI and hooks as shell and Python shebang scripts already are. | [change](../changes/node-shebang.md) |
 | `records-unknown-target` | feature | implemented | Make `restore`, `retire` and `purge` exit 2 and change nothing when a named PATH or `--id` matches nothing, because by reading `store._wanted` a typo currently appears to print an empty list and exit 0, which looks like success. | [change](../changes/records-unknown-target.md) |
 | `shebang-interpreter-name` | feature | implemented | Choose shell or Python for an extensionless script from the interpreter the shebang runs, as is done for `node`, because `language_for` appears to match any path component or argument, so `#!/opt/sh/bin/ruby` would be lexed as shell and non-shell code could be treated as comments. | [change](../changes/shebang-interpreter-name.md) |
-| `protect-more-markers` | feature | planned | Protect further tool markers that, by reading the rules in `protect.py` without running them, appear eligible for rewriting: `nopep8` and `noreorder` in code comments, and HTML comments that are exactly `truncate`, `nextpage`, `toc` or `tocstop`. |  |
+| `protect-more-markers` | feature | implemented | Protect further tool markers that, by reading the rules in `protect.py` without running them, appear eligible for rewriting: `nopep8` and `noreorder` in code comments, and HTML comments that are exactly `truncate`, `nextpage`, `toc` or `tocstop`. | [change](../changes/protect-more-markers.md) |
 
-22 implemented, 1 planned.
+23 implemented, 0 planned.
