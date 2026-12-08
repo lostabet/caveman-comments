@@ -11,7 +11,7 @@ concurrency:
   group: pages
 jobs:
   build:
-    # Pages is public, so nothing is deployed while the repository is private.
+    # the site is seen by all, so do not put it up while the `repo` is hid
     if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     steps:
