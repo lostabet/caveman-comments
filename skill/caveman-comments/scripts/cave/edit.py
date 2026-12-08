@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
 # swap the text in notes and not one byte more. if not sure it is safe, say no.
 import ast
+import codecs
 import os
 import re
 import shutil
@@ -35,6 +36,9 @@ _CHECKERS = {
     "shell": ("bash", ("--norc", "--noprofile", "-n"), ".sh"),
     "lua": ("luac", ("-p",), ".lua"),
 }
+# ask `bash` to print the code it read, with no notes. `-n` too, so it can not run a thing
+_PRINT = ("--noprofile", "--norc", "--pretty-print", "-n")
+_GLOBS = ("-O", "extglob")
 # what a tool gets to see; things such as `NODE_OPTIONS` could make it run code
 _ENV = ("HOME", "SYSTEMROOT", "SystemRoot", "TEMP", "TMP", "TMPDIR")
 _WAIT = 30  # time cap, in `s`
@@ -152,6 +156,24 @@ def _same_code(old, new, lang):
     # if the old file does not pass, the tool has naught to say
     if _passes(tool, flags, suffix, old, path) and not _passes(tool, flags, suffix, new, path):
         raise Refused(f"{name} reads the old file but not the new one")
+    if lang == "shell":
+        _same_print(tool, old, new, path)
+
+
+def _same_print(tool, old, new, path):
+    # a new note must not change what `bash` reads. this can catch a bad read by `lex`.
+    # `bash` takes a BOM as part of a word, but `lex` does not, so leave it out here
+    old = old.removeprefix(codecs.BOM_UTF8)
+    new = new.removeprefix(codecs.BOM_UTF8)
+    plain = _printed(tool, _PRINT, old, path)
+    ways = [(_PRINT, plain)]
+    # `extglob` code may read in two ways, so check both
+    if plain is None or b"extglob" in old:
+        ways.append((_PRINT + _GLOBS, _printed(tool, _PRINT + _GLOBS, old, path)))
+    for flags, was in ways:
+        # no print of the old file, as with some old `bash`: the `-n` check is all we have
+        if was is not None and _printed(tool, flags, new, path) != was:
+            raise Refused("the change would alter the code as bash reads it")
 
 
 def _safe_path():
@@ -161,7 +183,19 @@ def _safe_path():
 
 
 def _passes(tool, flags, suffix, data, path):
-    # true if the tool can read `data` as code. it must not run it.
+    # true if the tool can read `data` as code
+    done = _ask(tool, flags, suffix, data, path, subprocess.DEVNULL)
+    return done is not None and done.returncode == 0
+
+
+def _printed(tool, flags, data, path):
+    # the code as `bash` prints it, or `None` if it can not
+    done = _ask(tool, flags, ".sh", data, path, subprocess.PIPE)
+    return done.stdout if done is not None and done.returncode == 0 else None
+
+
+def _ask(tool, flags, suffix, data, path, out):
+    # hand `data` to the tool as a file to read. it must not run it.
     env = {key: os.environ[key] for key in _ENV if key in os.environ}
     env.update(PATH=path, LC_ALL="C")
     try:
@@ -169,10 +203,9 @@ def _passes(tool, flags, suffix, data, path):
             file = os.path.join(folder, "check" + suffix)
             with open(file, "wb") as handle:
                 handle.write(data)
-            done = subprocess.run(
+            return subprocess.run(
                 [tool, *flags, file], cwd=folder, env=env, timeout=_WAIT,
-                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.DEVNULL,
             )
     except (OSError, subprocess.SubprocessError):
-        return False
-    return done.returncode == 0
+        return None
