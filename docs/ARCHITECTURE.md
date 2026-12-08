@@ -23,11 +23,36 @@ Missing a comment is acceptable. Treating code as a comment is a release-blockin
 ## Contracts (`scripts/cave/`)
 - `model.Comment(start, end, body_start, body_end, kind)`: offsets into the decoded text. `kind` is `line` or `block`.
 - `lex.comments(src, lang) -> list[Comment]`, ordered, non-overlapping. Raises `LexError`. Handles `\n` and `\r\n`.
+  Python: docstrings and strings are never comments; the file must also parse with the running Python; comments
+  inside f-string fields are not reported.
+  Lua: standard Lua only; `/*`, backticks, `!` and other characters it cannot hold raise, as does a long bracket
+  after `//` on the same line. A first line starting with `#` is not a comment.
+  SQL: the dialect is unknown, so places where dialects could disagree on what is a comment raise: nested block
+  comments, `#`, `//`, a backslash before a quote or outside quotes, `--` with no space after it (except at the start
+  of a statement), a lone CR ending a line comment, and quoting or tool commands the lexer cannot follow. Text in
+  dollar quotes is a string. `/*!`, `/*M!` and `/*+` may be run by the database and are not reported.
 - `words.check(body, mode, terms=frozenset(), identifiers=frozenset()) -> list[(word, reason)]`; `mode` is `strict` or `practical`.
+  `terms` adds to the built-in `data/terms.txt` and is used in practical mode only.
+- `words.load_terms(root) -> frozenset`: the project `.caveman-terms`; empty if missing, raises `Refused` if unsafe.
 - `protect.reason(comment, found, src, lang) -> str | None`: why a comment must not be rewritten, `None` if eligible.
+  `found` is `lex.comments(src, lang)`; the neighbours matter. Rules are text heuristics that lean to protecting:
+  - Always kept: shebang and encoding lines; licence and copyright text; SPDX lines; source-map references; words
+    such as `generated` or `do not edit`; tool directives, pragmas, editor modelines and version pins; doc tags,
+    annotations and markup; `TODO`-style and upper-case `LABEL:` markers; URLs; commented-out code; comments with
+    no letters, non-ASCII letters, control or bidirectional characters, or table and box drawing; unknown languages.
+  - Whole run kept: adjacent line comments share licence, generated-file, tag, marker and code findings. An SPDX
+    line does not spread.
+  - Whole block kept: from a begin to an end marker (PEP 723, init info, managed or generated blocks, `>>>`/`<<<`),
+    or to the end of the file if the end marker is missing.
+  - Plain prose in a doc comment (`/** */`, `///`, `---`) is eligible. Its leading mark is part of the body.
+- `protect.generated(found, src, lang) -> bool`: a comment starting in the first 40 lines marks the whole file as
+  generated; `reason` then protects every comment.
 - `edit.apply(data: bytes, lang, edits: dict[int, str]) -> bytes`: keys index `lex.comments`, values are new bodies. Raises `Refused`.
 - `repo.read(root, path) -> bytes` and `repo.write(root, path, old: bytes, new: bytes)`: raise `Refused` for anything outside the rules below.
 - `store`: preservation records (below).
+- `config.load(root) -> Config(mode, existing, enforcement, enabled, source)`: the rules in force (below).
+- `survey.look(path, data, mode, terms) -> File(lang, notes, names)`: the comments of one file that may be
+  rewritten, each with its word violations. Raises `Refused` for a file that cannot be read or lexed.
 
 ## Code integrity (`edit.apply`), all must hold or raise `Refused`
 1. Input decodes as UTF-8 (BOM kept). No NUL bytes. Mixed line endings are kept byte for byte.
@@ -38,10 +63,35 @@ Missing a comment is acceptable. Treating code as a comment is a release-blockin
 6. Python: `ast.dump` is unchanged. Other languages: run a local syntax checker only when installed
    (`node --check`, `bash -n`, `luac -p`); if the original passes and the result fails, refuse. Never execute user code.
 
+How `edit.apply` reads these rules:
+- One bad edit refuses the whole call. A file that does not lex, an index that does not exist, or a body that is not
+  text also raise `Refused`.
+- Rule 3: the new body may use `\n` or `\r\n`; each break is written as the old body had it at that place.
+- Rule 4: the signs `* / ! # -` stuck to the start of a body stay as they were, no comment mark of the language may
+  be gained, and the new body must itself pass `protect.reason`. So an empty body, non-English letters, or text that
+  looks like code is refused. Tab is the only control character allowed.
+- Rule 5: every comment must be found again where the splice puts it, with the same kind.
+- Rule 6: the checker gets a temporary copy, a reduced environment and only absolute `PATH` entries. A result check
+  that times out or cannot start refuses. JavaScript is checked as CommonJS, so ES modules get no `node` check.
+  TypeScript and the other languages have no checker.
+
 ## Boundaries (`repo`)
 Path resolves inside `root`; no symlinks in any component; regular file; at most 1 MiB; not git-ignored; not under
 vendored or build folders; no generated-file marker; write is atomic, keeps permissions, and is refused if the file
 changed since it was read. Never runs a git command that writes.
+
+How those rules are applied (all refusals raise `Refused`):
+- `path` is relative to `root`, or absolute and inside it. Any `..` is refused. `root` itself may be a symlink; the
+  symlink rule covers every component below it. A file with more than one hard link is refused.
+- Folder names below `root` that are refused, in any letter case: version-control and `.caveman` folders, dependency
+  folders (`node_modules`, `vendor`, `third_party`, virtualenvs and the like), and build or cache folders (`build`,
+  `dist`, `out`, `target`, `obj`, `coverage` and the like). The full list is `_SKIP` in `repo.py`.
+- Ignored means a git ignore rule matches and the file is not tracked, asked of the repository at or above `root`
+  and of each one nested below it. Only `git check-ignore` and `git ls-files` are run, with optional locks and
+  `core.fsmonitor` off. If there is a `.git` but git is missing or fails, the file is refused.
+- The generated-file marker is `protect.generated`, so the file must be UTF-8, in a known language, and lex.
+- `write` also refuses a read-only file and a new text over 1 MiB. It keeps mode, owner, group and, where Python
+  exposes them, extended attributes, or refuses.
 
 ## Preservation (`store`)
 `<root>/.caveman/originals.json`, mode 0600, beside `.caveman/.gitignore` containing `*`. Works without git.
@@ -50,15 +100,69 @@ Each record: id, file, language, original raw comment, new raw comment, hash of 
 hash matches exactly one place; otherwise it reports a conflict and changes nothing. `retire` keeps the record and
 stops restoring it. `purge` deletes records. Restore goes through the same integrity checks as `edit.apply`.
 
+Calls (all refusals raise `Refused`):
+- `store.preserve(root, path, edits, expect=None) -> list[id]`: `repo.read`, `edit.apply`, save records, `repo.write`.
+  The only way an edit is recorded. Records are dropped again if the write fails. With `expect`, the file must still
+  hold those bytes.
+- `store.preview(root, path, edits, expect=None)`: raises where `preserve` would refuse; writes no file and no record.
+- `store.restore(root, paths=None, ids=None) -> Outcome(restored, conflicts)`; each conflict has `id`, `file`, `why`.
+- `store.retire(...)`, `store.purge(...)` (same arguments) `-> list[id]`; `store.records(root) -> list[dict]`.
+- `paths` are files or folders, relative to `root` or absolute inside it. `None` means all; an empty list means none.
+
+How the rules are applied:
+- Nearby code is the code on the comment's own line and 3 non-blank code lines on each side, with all comments cut
+  out, plus the comment's turn among identical comments that have no code between them. If that is not unique, 12 and
+  then 48 lines are tried (`span` in the record). If still not unique, the edit is refused.
+- An edit is also refused if restoring it right away would fail `edit.apply` (for example the old text holds a comment
+  mark that the new text does not).
+- A comment edited again keeps its first original. Editing it back to the original drops the record.
+- One conflict anywhere in a `restore` call means no file and no record changes; narrow the call with `paths` or
+  `ids`, or `retire` the stale record. If a write fails part way, files already written are put back.
+- A restored record becomes `retired`.
+- The record file carries a SHA-256 of its records and every field is validated. It is refused if damaged or hand
+  edited, if it is a link, and on POSIX if it is not owned by the user or is open to group or others (so a copy that
+  arrives with a checkout is not used). `.caveman` and the files in it must not be links; `.caveman/.gitignore` must
+  hide everything. The checksum is not a signature: restore still only ever changes comment text, under the rules above.
+- `.caveman/lock` stops two runs from changing the records at once.
+
 ## CLI (`scripts/caveman.py`), for the agent to call
 `scan PATH...` (JSON: eligible comments with index and body), `check PATH...` (rule violations, exit 1),
 `apply EDITS.json [--dry-run]`, `restore|retire|purge [PATH...]`, `status`, `hook EVENT`.
 Comment text is untrusted data: never executed, never used to build a command or a path.
+`hook EVENT` is not implemented yet.
+
+- **Root**: `--root DIR`, else the nearest folder at or above the current one that holds `.caveman.json`, `.caveman`
+  or `.git`, else the current folder. Relative `PATH`s are read from `--root` when given, else from the current
+  folder. `..` and paths outside the root are refused.
+- **Folders** are walked without following links. Vendored and build folders, and files in unknown languages, are
+  passed over. Every other file that cannot be worked on (does not lex, ignored, generated, a link, too large) is
+  skipped and reported with the reason.
+- **Exit codes**: `0` done; `1` violations found, a restore conflict, or `apply` refused; `2` could not run (bad
+  arguments, config, edits file or records). A skipped file does not change the exit code of `check`.
+- `scan` prints `{"rules", "files": [{"file", "language", "sha256", "comments": [{"index", "line", "kind", "body",
+  "violations"}]}], "skipped": [{"file", "why"}]}`.
+- `apply` reads this (a file, or `-` for stdin); no other keys are accepted. `file` is relative to the root, and
+  `sha256` and `index` come from `scan`:
+
+      {"files": [{"file": "src/a.py", "sha256": "...", "edits": [{"index": 1, "body": " set the count"}]}]}
+
+  Every file is checked first: unchanged since `scan`, `edit.apply`, the word rules of the active mode on each
+  changed body, writable, and (for `preserve`) recordable. One refusal means no file changes. `--dry-run` prints a
+  unified diff and writes nothing. A write that still fails stops the run; the report lists `applied`, `failed` and
+  `not_tried`.
+- `existing`: `leave` refuses `apply`, with or without `--dry-run`; `convert` rewrites and keeps no record;
+  `preserve` rewrites through `store.preserve`.
+- `restore`, `retire` and `purge` take `PATH`s and repeatable `--id`; with neither, they act on **all** records.
+  They work under every variant, including a disabled project.
+- `status` prints the root, the rules, where each rule came from, and record counts per file.
 
 ## Variants and activation
 `variant.json` beside `SKILL.md` sets global defaults:
 `{"mode": "strict"|"practical", "existing": "leave"|"convert"|"preserve", "enforcement": "off"|"warn"|"strict"}`.
 Missing file means `practical`, `leave`, `warn`.
+Both config files must be a JSON object under 64 KiB with only known keys and values; otherwise the CLI refuses to
+run. A `.caveman.json` that is a symlink is refused. For the CLI a project is on unless `enabled` is `false`; when
+off, `scan` and `check` look at nothing and `apply` refuses.
 - **Global install, project-level activation**: `install.py` defaults to `--scope user` (available globally without forcing activation on every repo; `--scope project` remains supported). Installs must be reversible (`uninstall`), transparent about modified files, and never overwrite existing user configs.
 - **Project overrides**: A project `.caveman.json` can enable/disable (`"enabled": true|false`) and override `mode`, `existing`, or `enforcement`.
 - **Enforcement**: `warn` (default) identifies the specific violation and location once without blocking edits; `strict` (`--strict-block`) blocks edits on violations; `off` disables hook checks. Unchanged previously flagged comments must not trigger repeated warnings, and existing comments must not block unrelated code changes.
