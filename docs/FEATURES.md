@@ -9,7 +9,7 @@ Implemented means merged with passing offline unit tests.
 | `installer-simple` | feature | implemented | Simplify install.py for automatic activation on install, cross-agent support, and reversible uninstall | [change](../changes/installer-simple.md) |
 | `live-agent-acceptance` | test | planned | Verify clean-env live-agent acceptance (install -> ordinary prompt -> caveman comments + normal chat) |  |
 | `docs-alpha` | docs | implemented | Update README.md, docs/, and licensing notices for simplified v0.1.0-alpha.1 product | [change](../changes/docs-alpha.md) |
-| `dev-history` | docs | planned | Create DEVELOPMENT_HISTORY.md documenting the v1 engine, lessons learned, and transition to minimal skill |  |
+| `dev-history` | docs | implemented | Create DEVELOPMENT_HISTORY.md documenting the v1 engine, lessons learned, and transition to minimal skill | [change](../changes/dev-history.md) |
 | `website-alpha` | feature | planned | Update site/ GitHub Pages landing page for simplified v0.1.0-alpha.1 product |  |
 
-3 implemented, 3 planned.
+4 implemented, 2 planned.
