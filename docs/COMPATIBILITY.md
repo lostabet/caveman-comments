@@ -38,7 +38,7 @@ and mode checks, extended attributes) work differently or less fully outside Lin
 
 | Language | File names | Notes |
 |---|---|---|
-| JavaScript, TypeScript | `.js .mjs .cjs .ts .mts .cts` | no JSX or TSX; [lex-cfamily.md](lex-cfamily.md) |
+| JavaScript, TypeScript | `.js .mjs .cjs .ts .mts .cts`, `node` or `nodejs` shebang (JavaScript) | no JSX or TSX; a shebang counts only in a file with no extension; [lex-cfamily.md](lex-cfamily.md) |
 | CSS | `.css` | |
 | Python | `.py .pyi`, `python` shebang | must parse with the Python running the tool; docstrings are never touched |
 | Shell | `.sh .bash`, `sh` or `bash` shebang | no Zsh or other shells |

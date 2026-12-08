@@ -97,7 +97,8 @@ def is_source(full, name):
             first = handle.readline(256)
     except OSError:
         return False
-    return language_for(name, first.decode("utf-8", "replace")) is not None
+    # drop a BOM, as is done when the file is named on its own
+    return language_for(name, first.decode("utf-8-sig", "replace")) is not None
 
 
 def names(src, found, lang):
