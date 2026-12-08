@@ -6,6 +6,7 @@
 - **Project documentation** (`docs`): Add the README (Caveman voice with Plain English beside it), guides for variants, safety, privacy, compatibility and governance, and CONTRIBUTING, SECURITY and CODE_OF_CONDUCT.
 - **Safe comment editing** (`edit`): Added `edit.apply`, which replaces comment bodies and refuses any change that breaks a code integrity rule.
 - **Property and adversarial tests for every language** (`fuzz`): Added seeded property and adversarial tests for all 11 lexed languages, and fixed a crash they found: a path holding a lone surrogate character is now refused instead of raising `UnicodeEncodeError`.
+- **Right mode and root in hook messages for multi-root workspaces** (`hooks-multi-root-report`): Hook reports now name each finding's own `mode` when workspace roots differ, and the checker command in the rules text names the project with `--root`.
 - **Host hooks** (`hooks`): Added `caveman.py hook EVENT --host HOST`: adapters that give the rules to an agent and check new or changed comments for Claude Code, Codex, Antigravity, Copilot and Cursor, with rules only for Devin (Windsurf) and Gemini CLI.
 - **Installer for eight agent targets** (`installer`): `install.py` installs and uninstalls the skill for Antigravity, Claude Code, GitHub Copilot, Codex/ChatGPT, Cursor, Windsurf (Devin), Gemini CLI and generic/Ollama setups, in user (default) or project scope.
 - **JavaScript, TypeScript and CSS lexer** (`lex-cfamily`): Comments can now be found in JavaScript, TypeScript and CSS files; files the lexer is unsure about are skipped.

@@ -31,6 +31,6 @@ Implemented means merged with passing offline unit tests.
 | `protect-cell-markers` | feature | implemented | Protect titled notebook cell markers such as `# %% Load data`, which by reading `protect.py` (not run) appear eligible, so a rewrite could drop the `%%` and merge cells in Jupytext, Spyder or VS Code. | [change](../changes/protect-cell-markers.md) |
 | `protect-local-variables` | feature | planned | Keep a whole Emacs `Local Variables:` to `End:` comment block, because by reading `protect.py` (not run) lines such as `mode: sh` appear eligible and rewriting them would break the editor settings. |  |
 | `protect-no-commit-markers` | feature | planned | Protect `DO NOT SUBMIT`, `DO NOT MERGE`, `DO NOT COMMIT` and `NOCOMMIT` comments, which commit and review checks search for and which by reading `protect.py` (not run) appear eligible when written without a colon. |  |
-| `hooks-multi-root-report` | feature | planned | Fix hook messages for multi-root workspaces: by reading `hooks.py` (not run), one report names only the last root's `mode` for all findings, and the checker command in the rules text lacks `--root`, so it can fail for a project other than the current folder. |  |
+| `hooks-multi-root-report` | feature | implemented | Fix hook messages for multi-root workspaces: by reading `hooks.py` (not run), one report names only the last root's `mode` for all findings, and the checker command in the rules text lacks `--root`, so it can fail for a project other than the current folder. | [change](../changes/hooks-multi-root-report.md) |
 
-24 implemented, 3 planned.
+25 implemented, 2 planned.
