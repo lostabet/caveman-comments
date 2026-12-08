@@ -2,6 +2,7 @@
 # each lex mod has one func: comments(src, lang) gives a list of Comment
 import importlib
 import os
+import re
 
 from ..model import LexError
 
@@ -31,15 +32,19 @@ MODULE = {
 _ENV_FLAGS = ("-S", "-i", "--split-string", "--ignore-environment")
 
 
-def _runs_node(line):
-    # true if the tool that the `#!` line starts has the full name `node` or `nodejs`
+def _tool(line):
+    # the name, with no path, of what the `#!` line starts; "" if we can not tell
     words = line[2:].split()
     if words and words[0].rsplit("/", 1)[-1] == "env":
         del words[0]
         # skip known flags and `NAME=x` sets; at a flag we do not know, stop
         while words and (words[0] in _ENV_FLAGS or ("=" in words[0] and not words[0].startswith("-"))):
             del words[0]
-    return bool(words) and words[0].rsplit("/", 1)[-1] in ("node", "nodejs")
+    return words[0].rsplit("/", 1)[-1] if words else ""
+
+
+# full names only: `python` or `pythonw`, then maybe a tag such as `3` or `3.12`
+_PYTHON = re.compile(r"pythonw?(?:[0-9]+(?:\.[0-9]+)?)?")
 
 
 def language_for(path, first_line=""):
@@ -47,13 +52,13 @@ def language_for(path, first_line=""):
     if ext:
         return BY_EXT.get(ext)
     if first_line.startswith("#!"):
-        # ask this first: a path or flag of a `node` line may hold `sh` or `python`
-        if _runs_node(first_line):
+        # paths and args do not count, as they can hold `sh` when some else tool runs
+        tool = _tool(first_line)
+        if tool in ("node", "nodejs"):
             return "javascript"
-        words = first_line[2:].replace("/", " ").split()
-        if {"sh", "bash"} & set(words):
+        if tool in ("sh", "bash"):
             return "shell"
-        if any(w.startswith("python") for w in words):
+        if _PYTHON.fullmatch(tool):
             return "python"
     return None
 

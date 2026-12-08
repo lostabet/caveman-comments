@@ -40,13 +40,18 @@ and mode checks, extended attributes) work differently or less fully outside Lin
 |---|---|---|
 | JavaScript, TypeScript | `.js .mjs .cjs .ts .mts .cts`, `node` or `nodejs` shebang (JavaScript) | no JSX or TSX; a shebang counts only in a file with no extension; [lex-cfamily.md](lex-cfamily.md) |
 | CSS | `.css` | |
-| Python | `.py .pyi`, `python` shebang | must parse with the Python running the tool; docstrings are never touched |
-| Shell | `.sh .bash`, `sh` or `bash` shebang | no Zsh or other shells |
+| Python | `.py .pyi`, `python` or `pythonw` shebang, with or without a version such as `3` or `3.12` | must parse with the Python running the tool; docstrings are never touched; a shebang counts only in a file with no extension |
+| Shell | `.sh .bash`, `sh` or `bash` shebang | no Zsh, Dash or other shells; a shebang counts only in a file with no extension |
 | YAML, TOML | `.yml .yaml .toml` | |
 | PowerShell | `.ps1 .psm1 .psd1` | |
 | Lua | `.lua` | standard Lua only |
 | SQL | `.sql` | dialect unknown, so many dialect-specific constructs cause a skip |
 | HTML | `.html .htm` | `<!-- -->` only, not comments inside `script` or `style`; [lex-html.md](lex-html.md) |
+
+For a file with no extension, only the name of the program the shebang runs counts: the last part of the first path,
+or of the first word after `env`. Folder names and arguments are ignored. After `env`, only `-S`, `--split-string`,
+`-i`, `--ignore-environment` and `NAME=value` words are passed over; any other option leaves the language unknown, as
+does any other program name.
 
 A file with a construct the lexer is not sure about is skipped as a whole. Files must be UTF-8 and at most 1 MiB.
 
