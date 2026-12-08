@@ -87,7 +87,7 @@ _ANYWHERE = _rx(
     r"\b(?!re-)\w+-(?:ignore|disable|enable|expect-error|nocheck)",
     r"\bfalls?[ -]?thr(?:ough|u)\b|\bno break\b",
     r"-\*-",
-    r"\bwebpack[A-Z]\w*",
+    r"\b(?:webpack|turbopack|rspack|rolldown)[A-Z]\w*",
     r"[#@]__\w+__",
     flags=_I,
 )
@@ -115,19 +115,45 @@ _LEAD = _rx(
     r"[\w-]+\s+(?:ignore|disable|enable|skip)(?:\s+(?:next|start|stop|end|line|file)\b|$)",
     flags=_I,
 )
+# cell and head marks of a `notebook` saved as a code file. case counts
+_NOTEBOOK = (
+    r"(?:Databricks|Fabric|Synapse) notebook source$"
+    r"|(?:COMMAND|CELL|PARAMETERS CELL|MARKDOWN|METADATA)\s+(?:-{3,}|\*{3,})"
+    r"|(?:MAGIC|META)(?:\s|$)"
+    r"|DBTITLE\b"
+)
 _LEAD_BY_LANG = {
-    "sql": re.compile(
-        r"(?:\+\s*\w+|(?:liquibase|changeset|rollback|preconditions?|validCheckSum|ignoreLines)\b"
-        r"|(?:name|depends_on|ref|config|atlas|migrate|comment|runOnChange)\s*:"
-        r"|disable_ddl_transaction|(?:no[- ]?)?transaction\b|>\s*statement-breakpoint)",
-        _I,
+    "python": _rx(_NOTEBOOK, r"(?i:processname|pidfile)\s*:"),
+    "shell": re.compile(r"(?:chkconfig|description|processname|pidfile|config|probe)\s*:", _I),
+    "sql": _rx(
+        r"\+\s*\w+|(?:liquibase|changeset|rollback|preconditions?|validCheckSum|ignoreLines)\b",
+        r"(?:name|depends_on|ref|config|atlas|migrate|comment|runOnChange)\s*:",
+        r"(?:depends|requires|conflicts|transactional|record_class)\s*:",
+        r"disable_ddl_transaction|(?:no[- ]?)?transaction\b|>\s*statement-breakpoint",
+        # marks that split the up and down steps of a change to the stored shape
+        r"!\s*\w",
+        r"[\s!=+-]*(?:up|down)s?(?:\s+migrations?)?\W*$",
+        r"[\s=-]*(?:up|down)\s+migration\b",
+        r"[\s-]*create above\b",
+        r"(?:deploy|revert|verify)\s+[\w-]+:\S",
+        "(?-i:" + _NOTEBOOK + ")",
+        flags=_I,
     ),
     "html": re.compile(r"(?:\[|<!|/?ko\b|build:|endbuild\b|noindex\b|/noindex\b|googleo(?:ff|n)\b)"),
     "yaml": re.compile(r"--(?:\s|$)"),  # doc line in a chart file
 }
+# a line that starts with `=` and then a name or path is read by `Sprockets` and its kin
+_EQUALS = re.compile(r"=\s*[\w./\"'<]")
+# a run of notes with one of these is the head of a boot script
+_INIT_SHELL = re.compile(r"(?:chkconfig|description|processname|pidfile)\s*:", _I)
+_INIT = re.compile(r"(?:chkconfig|processname|pidfile)\s*:", _I)
 _JS_BLOCK_LEAD = re.compile(r"(?:globals?|exported)\s+[$A-Za-z_]")
 # an `HTML` note that holds one of these and no more is a mark for a tool
-_HTML_MARKS = frozenset(("more", "sse", "/sse", "endinject", "truncate", "nextpage", "toc", "tocstop"))
+_HTML_MARKS = frozenset(
+    ("more", "sse", "/sse", "endinject", "truncate", "nextpage", "toc", "tocstop", "noteaser", "break", "pagebreak")
+)
+# the cut mark of a blog post may hold the text of its link
+_HTML_MORE = re.compile(r"more(?![\w-])")
 _VALE = re.compile(r"vale\s+(?:on|off)")  # the whole line, or else it is just talk
 # a mark stuck to the start of the text most times means a tool reads it
 _STUCK = frozenset("!#@:=+%$?~^&|<>\\[{.")
@@ -144,8 +170,13 @@ _VERSION = re.compile(r"(?:tag\s*[=:]\s*|pin(?:ned)?\s+)?v\d+(?:\.\d+)*(?![\w])"
 _TAG = _rx(
     r"(?<![\w.])@[A-Za-z_]",
     r"(?:^|\s)\\(?:param|brief|returns?|file|ingroup|throws|see|code|endcode)\b",
-    r"^\s*\.(?:SYNOPSIS|DESCRIPTION|PARAMETER|EXAMPLE|INPUTS|OUTPUTS|NOTES|LINK|COMPONENT|ROLE"
-    r"|FUNCTIONALITY|FORWARDHELP\w*|REMOTEHELPRUNSPACE|EXTERNALHELP)\b",
+    # keys for help and script facts. the shell that reads them does not care for case
+    r"^\s*\.(?i:SYNOPSIS|DESCRIPTION|PARAMETER|EXAMPLE|INPUTS|OUTPUTS|NOTES|LINK|COMPONENT|ROLE"
+    r"|FUNCTIONALITY|FORWARDHELP\w*|REMOTEHELPRUNSPACE|EXTERNALHELP"
+    r"|VERSION|GUID|AUTHOR|COMPANYNAME|COPYRIGHT|TAGS|LICENSEURI|PROJECTURI|ICONURI"
+    r"|EXTERNALMODULEDEPENDENCIES|REQUIREDSCRIPTS|EXTERNALSCRIPTDEPENDENCIES|RELEASENOTES"
+    r"|PRIVATEDATA)\b",
+    r"^\s*(?i:PSScriptInfo)\b",
     r"^\W{0,4}:(?:param|type|returns?|rtype|raises?|var|ivar|cvar|meta)\b[^:\n]*:",
     r"^\W{0,4}\.\. [\w-]+::",
     r"^\s*(?:Args|Arguments|Returns|Raises|Yields|Attributes|Parameters|Examples?):\s*$",
@@ -180,6 +211,8 @@ _SPANS = (
     (re.compile(r">>>.*>>>$"), re.compile(r"<<<.*<<<$"), None),
     # file set up that `Emacs` reads
     (re.compile(r"Local Variables:$"), re.compile(r"End:$"), None),
+    # the head that pairs a script with a `notebook`
+    (re.compile(r"jupyter:$"), re.compile(r"---$"), frozenset(("python",))),
 )
 
 # ---- old code kept in a note ----
@@ -288,7 +321,7 @@ def _lines(comment, src, lang):
         line = line.strip()
         if comment.kind == "block":
             if lang != "html":
-                line = re.sub(r"^\*+(?=\s|$|[@!#])", "", line)
+                line = re.sub(r"^\*+(?=\s|$|[@!#=])", "", line)
         elif lang in _HASH:
             line = line.lstrip("#")
         elif lang in _SCRIPT:
@@ -380,14 +413,14 @@ def _directive(note, lang):
         body = body.lstrip("*")
     if body[:1] in _STUCK:
         return True
-    if lang == "html" and body.strip() in _HTML_MARKS:
+    if lang == "html" and (body.strip() in _HTML_MARKS or _HTML_MORE.match(body)):
         return True
     # a cell mark, with a name or not: lose it and two cells turn to one
     if lang == "python" and note.text.startswith("%%"):
         return True
     extra = _LEAD_BY_LANG.get(lang)
     for line in note.lines:
-        if _LEAD.match(line) or _KEY_VALUE.match(line) or _VERSION.match(line):
+        if _LEAD.match(line) or _KEY_VALUE.match(line) or _VERSION.match(line) or _EQUALS.match(line):
             return True
         if _VALE.fullmatch(line) or line.startswith(("^", ":")) or (extra and extra.match(line)):
             return True
@@ -487,6 +520,10 @@ class _File:
             text = textwrap.dedent("\n".join(note.body.lstrip("#") for note in notes))
             if _parses(text):
                 why = CODE
+        if not why and self.lang in _HASH:
+            head = _INIT_SHELL if self.lang == "shell" else _INIT
+            if any(head.match(line) for note in notes for line in note.lines):
+                why = DIRECTIVE
         if why:
             self.near[first:stop] = [why] * (stop - first)
 
