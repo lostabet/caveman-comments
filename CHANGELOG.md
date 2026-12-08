@@ -3,6 +3,7 @@
 <!-- unreleased:start -->
 - **JavaScript, TypeScript and CSS lexer** (`lex-cfamily`): Comments can now be found in JavaScript, TypeScript and CSS files; files the lexer is unsure about are skipped.
 - **Shell, YAML, TOML and PowerShell comment lexer** (`lex-hashmark`): Added comment finding for shell (sh, bash), YAML, TOML and PowerShell; a file with syntax the lexer cannot classify with certainty is refused with `LexError`.
+- **Lua and SQL comment lexer** (`lex-luasql`): Add a Lua and SQL comment lexer that refuses a file when it cannot be sure what is a comment.
 - **Python lexer** (`lex-python`): Python lexer on the standard `tokenize` module: finds `#` comments with exact offsets; docstrings and strings are never comments.
 - **Word checker** (`words`): Added `words.check`, which reports comment words that break the strict or practical rules, using the CMU Pronouncing Dictionary and a technical term list.
 <!-- unreleased:end -->
