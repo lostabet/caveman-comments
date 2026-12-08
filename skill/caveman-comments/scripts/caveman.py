@@ -341,10 +341,26 @@ def _apply(run, args):
 
 
 def _picks(run, args):
-    paths = None
-    if args.paths:
-        paths = [run.full(path) for path in args.paths]
-    return {"paths": paths, "ids": args.id}
+    # what to act on. a bad name must not look like a win, so each one must be known
+    paths = [run.full(path) for path in args.paths]
+    ids = args.id or []
+    # make these first: `..` and a path out of the root get a no with no look at the slips
+    tests = [store._wanted(run.root, [full], None) for full in paths]
+    if paths or ids:
+        kept = store.records(run.root)
+        # a file may be gone, as long as a slip has its name
+        bad = [
+            "{}: no record and no such path".format(path)
+            for path, full, test in zip(args.paths, paths, tests)
+            if not any(map(test, kept)) and _is_missing(full)
+        ]
+        have = {record["id"] for record in kept}
+        bad += ["--id {}: no record has this id".format(key) for key in ids if key not in have]
+        if bad:
+            for line in dict.fromkeys(bad):
+                _say(line)
+            raise Refused("no file or record was changed")
+    return {"paths": paths or None, "ids": args.id}
 
 
 def _restore(run, args):

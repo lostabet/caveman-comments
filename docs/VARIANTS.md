@@ -40,7 +40,8 @@ Code-like tokens are skipped in both. The exact rules are in [LANGUAGE.md](LANGU
   old text back.
 - **`preserve`**: old comments may be rewritten when you ask, and each original is recorded in
   `.caveman/originals.json`. `restore` puts originals back, but reports a conflict and changes nothing if the comment
-  or the code near it no longer matches. It is not a substitute for version control.
+  or the code near it no longer matches. It is not a substitute for version control. `restore`, `retire` and `purge`
+  exit 2 and change nothing if you name an `--id` that no record has, or a path that has no records and does not exist.
 
 Changing the setting converts nothing by itself.
 
