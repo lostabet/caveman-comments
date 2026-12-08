@@ -33,8 +33,8 @@ Implemented means merged with passing offline unit tests.
 | `protect-no-commit-markers` | feature | implemented | Protect `DO NOT SUBMIT`, `DO NOT MERGE` and `NOCOMMIT` comments | [change](../changes/protect-no-commit-markers.md) |
 | `hooks-multi-root-report` | feature | implemented | Correct hook messages in multi-root workspaces | [change](../changes/hooks-multi-root-report.md) |
 | `fix-shell-lexer` | fix | implemented | Shell lexer must not report code or string text as a comment (array subscripts; `case` inside `$(`) | [change](../changes/fix-shell-lexer.md) |
-| `fix-protect-functional` | fix | planned | Protect functional comments an independent review found rewritable |  |
+| `fix-protect-functional` | fix | implemented | Protect functional comments an independent review found rewritable | [change](../changes/fix-protect-functional.md) |
 | `fix-cli-own-files` | fix | planned | CLI writes no bytecode and never scans its own installed folder |  |
 | `fix-installer-edges` | fix | planned | Installer edge defects from independent review |  |
 
-28 implemented, 3 planned.
+29 implemented, 2 planned.
