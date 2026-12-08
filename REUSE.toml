@@ -7,9 +7,3 @@ path = "**"
 precedence = "override"
 SPDX-FileCopyrightText = "2026 LostABet"
 SPDX-License-Identifier = "MIT"
-
-[[annotations]]
-path = ["skill/caveman-comments/data/cmudict.dict", "skill/caveman-comments/data/cmudict.LICENSE"]
-precedence = "override"
-SPDX-FileCopyrightText = "1993-2015 Carnegie Mellon University"
-SPDX-License-Identifier = "LicenseRef-CMUdict"
