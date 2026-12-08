@@ -12,6 +12,7 @@
 - **HTML comment lexer** (`lex-html`): Added an HTML lexer that reports `<!-- -->` comments only and refuses files it cannot classify.
 - **Lua and SQL comment lexer** (`lex-luasql`): Add a Lua and SQL comment lexer that refuses a file when it cannot be sure what is a comment.
 - **Python lexer** (`lex-python`): Python lexer on the standard `tokenize` module: finds `#` comments with exact offsets; docstrings and strings are never comments.
+- **Keep short marker comments that tools read** (`protect-lone-markers`): Comments such as `<!-- more -->`, `<!--sse-->`, `<!--/sse-->`, `<!-- endinject -->` and `vale off`/`vale on` are now protected, so a rewrite cannot change them.
 - **Protected comments** (`protect`): Added `protect.reason`, which says why a comment must not be rewritten: licences, shebang and encoding lines, tool directives, doc tags, generated-code markers, source maps, URLs, markers, commented-out code and unclear cases.
 - **Safe file reads and writes inside a project** (`repo`): Added `repo.read` and `repo.write`, which refuse path traversal, links, non-regular and oversized files, git-ignored, vendored, build and generated files, and replace a file atomically only if it has not changed.
 - **Skill instructions for the six variants** (`skill-text`): `skill/caveman-comments/SKILL.md` and `references/` tell any coding agent how to write and rewrite caveman comments under each of the six variants.
