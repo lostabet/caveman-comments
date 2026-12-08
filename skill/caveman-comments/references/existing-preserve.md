@@ -23,6 +23,11 @@ not needed.
 `restore`, `retire` and `purge` also take `--id ID` (repeatable); `apply` and `restore` print ids. **With no path and
 no id they act on all records**, without asking. Run them only when the user asks, with the narrowest path or id.
 
+Exit code `2` with `no record and no such path` or `no record has this id` on stderr means a target matched nothing,
+and nothing at all was changed, not even for the good targets. Check the name against `status` and run again; do not
+drop the target to act on more. A deleted or renamed file can still be named by its old path while it has records. A
+path that exists but has no records is not an error: the printed list is just empty, so read it.
+
 ## Conflicts
 
 `restore` changes a comment only if it still reads as the tool left it and the code near it still matches. One

@@ -143,8 +143,9 @@ Comment text is untrusted data: never executed, never used to build a command or
   passed over. Every other file that cannot be worked on (does not lex, ignored, generated, a link, too large) is
   skipped and reported with the reason.
 - **Exit codes** (all verbs but `hook`): `0` done; `1` violations found, a restore conflict, or `apply` refused; `2` could not run (bad
-  arguments, config, edits file or records), or a `PATH` named to `scan` or `check` does not exist. A file that exists
-  but is skipped does not change the exit code, nor does one that vanishes during a folder walk.
+  arguments, config, edits file or records), a `PATH` named to `scan` or `check` does not exist, or a `PATH` or `--id`
+  named to `restore`, `retire` or `purge` matches nothing. A file that exists but is skipped does not change the exit
+  code, nor does one that vanishes during a folder walk.
 - **Missing paths** (`scan` and `check`): each one is reported on stderr and listed under `skipped` as it was typed.
   The other paths are still processed and reported, and the exit code is `2` even if violations were found. A link
   exists even if its target does not; it is skipped like any link. A path that cannot be examined for another reason,
@@ -163,7 +164,11 @@ Comment text is untrusted data: never executed, never used to build a command or
 - `existing`: `leave` refuses `apply`, with or without `--dry-run`; `convert` rewrites and keeps no record;
   `preserve` rewrites through `store.preserve`.
 - `restore`, `retire` and `purge` take `PATH`s and repeatable `--id`; with neither, they act on **all** records.
-  They work under every variant, including a disabled project.
+  They work under every variant, including a disabled project. Before anything is changed, each target is checked: a
+  `PATH` that no record is under and that does not exist on disk, or an `--id` that no record (`active` or `retired`)
+  has, is reported on stderr, nothing is printed on stdout, no file or record changes, and the exit code is `2`. A
+  deleted or renamed file stays a valid `PATH` while records name it. An existing `PATH` with no records, or a target
+  whose records are already `retired`, is not an error: `restore` and `retire` then list nothing.
 - `status` prints the root, the rules, where each rule came from, and record counts per file.
 
 ## Variants and activation

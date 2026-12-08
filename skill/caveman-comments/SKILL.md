@@ -79,5 +79,8 @@ judges words. Truth and style are on you.
 It reads JavaScript, TypeScript, CSS, Python, shell, YAML, TOML, PowerShell, Lua, SQL and HTML. In any other
 language, write new comments by these rules, tell the user they were not checked, and do not rewrite old ones.
 
+The record commands (`restore`, `retire`, `purge`; see [preserve](references/existing-preserve.md)) also exit `2`,
+changing nothing, when a path or id you named matches nothing.
+
 `enforcement` (`off`, `warn`, `strict`) is a setting for editor or agent hooks. It does not change what the commands
 here do, and it does not change how you write.
