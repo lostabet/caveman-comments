@@ -41,5 +41,6 @@ Implemented means merged with passing offline unit tests.
 | `fix-shell-code-compare` | fix | implemented | Refuse a shell edit unless bash parses old and new files to the same code | [change](../changes/fix-shell-code-compare.md) |
 | `fix-shell-round-three` | fix | implemented | Shell lexer refuses seven constructs where string, pattern or heredoc text was read as a comment | [change](../changes/fix-shell-round-three.md) |
 | `fix-shell-fail-closed` | fix | implemented | Shell rewrites fail closed unless bash confirms the code is unchanged | [change](../changes/fix-shell-fail-closed.md) |
+| `fix-shell-self-read` | fix | implemented | Refuse more scripts that read their own comments, and state the limit honestly | [change](../changes/fix-shell-self-read.md) |
 
-36 implemented, 0 planned.
+37 implemented, 0 planned.
