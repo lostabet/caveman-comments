@@ -37,6 +37,21 @@ Missing a comment is acceptable. Treating code as a comment is a release-blockin
   the command name, and directly after a closed block. A top-level `function name {` or `function name() {` is read as
   usual; inside `$(`, `<(` and `>(` it raises. A key word split by a line join raises, as does a `]]` inside a group
   or right after `|` within `[[`.
+  Every `(` inside an extended glob is part of the glob; `#` at the start of a word there raises, as does a heredoc.
+  These raise too:
+  - `!((`, which may be a glob or a negated arithmetic command. `! ((` and `! (` are read as usual.
+  - An unquoted heredoc whose end word is split by a line join; inside `$(`, `<(` and `>(`, a heredoc line that starts
+    with the end word and has `)` later.
+  - A heredoc that shells keeping a carriage return and shells dropping it would not end on the same line: an end word
+    not directly followed by CR LF on a CR LF line, a line that matches the end word but ends differently from the line
+    that opened the heredoc, or a CR LF body line ending in `\` in an unquoted heredoc. Other CR LF heredocs are read.
+  - `$'...'` holding `\'`, when reading the file as `sh` does (where it ends at that quote) fails or does not also put
+    every reported comment inside a comment.
+  - The text `expand_aliases` anywhere in the file, and an `alias` definition whose value is not complete code by
+    itself (open quote or bracket, a comment, `<<`, a final `\`). `alias` text inside strings (as given to `eval`) is
+    not looked at.
+
+  PowerShell: after `--%`, a `|` or `&&` later on the line raises.
   Lua: standard Lua only; `/*`, backticks, `!` and other characters it cannot hold raise, as does a long bracket
   after `//` on the same line. A first line starting with `#` is not a comment.
   SQL: the dialect is unknown, so places where dialects could disagree on what is a comment raise: nested block
@@ -70,9 +85,9 @@ Missing a comment is acceptable. Treating code as a comment is a release-blockin
     the rest), in any letter case. Signed scripts are not lexed at all.
   - Hidden notebook magic kept: a Python comment line that, after the `#` signs and spaces, starts with `%`, `%%`,
     `!` or `!!` stuck to a name (`# %matplotlib inline`, `# !pip install numpy`).
-  - Conditional-compile marks kept: a comment line starting `#if`, `#ifdef`, `#ifndef`, `#elif`, `#else`, `#endif`,
-    `#define`, `#undef`, `#include`, `#exclude` or `#endexclude`, in any letter case (`// #ifdef H5`,
-    `/* #endif */`, `<!-- #ifndef MP-WEIXIN -->`). The comments between two marks stay eligible. In Python, shell,
+  - Conditional-compile marks kept: a comment line starting `#if`, `#ifdef`, `#ifndef`, `#elif`, `#elseif`, `#else`,
+    `#endif`, `#warning`, `#define`, `#undef`, `#include`, `#exclude` or `#endexclude`, also with `!` or `_` after the
+    `#` (`#!if`, `#_if`), in any letter case (`// #ifdef H5`, `/* #endif */`, `<!-- #ifndef MP-WEIXIN -->`). The comments between two marks stay eligible. In Python, shell,
     YAML, TOML and PowerShell the extra `#` is read as part of the comment sign, so this rule does not apply there.
   - Block closers kept: an HTML comment line starting `endbower`, `endbuild`, `endinject`, `endinjector`,
     `endwiredep`, `/build` or `/inject`. Other languages have no closer rule.
