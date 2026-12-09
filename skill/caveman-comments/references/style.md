@@ -6,6 +6,26 @@
 - A grunt of humor is fine. Jokes never replace facts and never mock people.
 - A made-up cartoon voice, not an imitation of any real people or language.
 
+## Simplify the language, not the message
+Make the words easier. Keep the meaning, the intent, and every imperative.
+
+| Original | Good | Bad |
+|---|---|---|
+| `# Use a monotonic clock.` | `# Use a clock that no go in reverse.` | `# Clock that no go in reverse.` |
+| `# Do not call this from a signal handler.` | `# No call this from signal handler.` | `# Signal handler bad.` |
+
+- Swapping one complex word for a few simple words is better than dropping meaning to save space.
+- The Bad lines lose the order ("use it", "do not call it"). A maintainer would not know what to do.
+
+## No forced props
+Do not force rock, cave, fire, meat, or cave people into a comment. If the plain word is clearer, keep it:
+cache, thread, CPU, clock, lock.
+
+| Good | Bad |
+|---|---|
+| `# Hold lock to change cache.` | `# Hold big rock to change meat pile.` |
+| `# Thread wait here. CPU free.` | `# Fire guy wait in cave. Cave brain free.` |
+
 ## Facts survive
 Dropping small words must not drop meaning. Keep:
 

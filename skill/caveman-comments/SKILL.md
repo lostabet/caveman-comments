@@ -12,6 +12,18 @@ Whenever you write or update **source-code comments** (file headers, function de
 - **ONLY source-code comments** use caveman speech.
 - **Keep normal English** in chat replies, reasoning, commit messages, READMEs, error messages, UI text, identifiers, and Python docstrings.
 
+## Core rule
+**Simplify the language. Do not change the message.** Keep the full meaning, the intent, and every imperative (`Use...`, `Do not...`, `Must...`). Cut word difficulty, not content.
+- Original: `# Use a monotonic clock.`
+- Good: `# Use a clock that no go in reverse.` (same order, same meaning, simple words)
+- Bad: `# Clock that no go in reverse.` (the order to *use* it is gone)
+
+Swap one hard word for several easy, mostly 1-syllable words. That is better than dropping meaning to be short.
+
+No forced cave props. Do not add rock, cave, fire, meat, or cave people when the plain word is clearer. Keep words like cache, thread, CPU, clock, and lock.
+- Good: `# Lock cache. Then change it.`
+- Bad: `# Big rock guard meat pile. Then change meat.`
+
 ## How to write caveman comments
 1. **Grasp the whole point first.** Summarize the purpose of the file, function, or block—do not swap words one by one.
 2. **Use short, simple words** (mostly 1 syllable) and concrete cause-and-effect (*"More fail, more wait"* instead of *"exponential backoff"*).
