@@ -27,7 +27,7 @@ Implemented means merged with passing offline unit tests.
 | `docs-diagnostic-history` | docs | implemented | Record diagnostic fault-isolation findings from Tests 1-11, Option F selection, and Ug convention in QA_HISTORY.md and DEVELOPMENT_HISTORY.md |  |
 | `unfamiliar-live-acceptance` | test | implemented | Test installed skill in a fresh Claude session on unfamiliar programming tasks without mentioning caveman comments or Ug |  |
 | `docs-roles-and-attribution` | docs | implemented | Update DEVELOPMENT_HISTORY.md and historical records with all 28 owner roles, Nate's explicit contributions, and accurate team separation of responsibilities | [change](../changes/docs-roles-and-attribution.md) |
-| `skill-documentation-first` | skill | planned | Add documentation-first engineering standard, coverage expectations, priority order, and purpose-based scope (including docstrings and doc-comment prose) to skill and activation rule |  |
-| `docs-documentation-first` | docs | planned | Align README.md, docs/LANGUAGE.md, site/index.html with documentation-first purpose-based scope and record prior docstring exclusion as an AI requirements interpretation failure |  |
+| `skill-documentation-first` | skill | implemented | Add documentation-first engineering standard, coverage expectations, priority order, and purpose-based scope (including docstrings and doc-comment prose) to skill and activation rule |  |
+| `docs-documentation-first` | docs | implemented | Align README.md, docs/LANGUAGE.md, site/index.html with documentation-first purpose-based scope and record prior docstring exclusion as an AI requirements interpretation failure | [change](../changes/docs-documentation-first.md) |
 
-22 implemented, 2 planned.
+24 implemented, 0 planned.
