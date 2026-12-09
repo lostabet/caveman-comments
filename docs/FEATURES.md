@@ -12,7 +12,7 @@ Implemented means merged with passing offline unit tests.
 | `dev-history` | docs | implemented | Create DEVELOPMENT_HISTORY.md documenting the v1 engine, lessons learned, and transition to minimal skill | [change](../changes/dev-history.md) |
 | `website-alpha` | feature | implemented | Update site/ GitHub Pages landing page for simplified v0.1.0-alpha.1 product | [change](../changes/website-alpha.md) |
 | `skill-clarity-recalibration` | feature | implemented | Recalibrate SKILL.md and references/style.md: simplify language without changing the message | [change](../changes/skill-clarity-recalibration.md) |
-| `live-agent-recalibration-check` | test | planned | Re-verify clean-env live-agent comments against the recalibrated clarity-first standard |  |
-| `qa-history` | docs | planned | Publish public-safe QA and testing history in docs/QA_HISTORY.md |  |
+| `live-agent-recalibration-check` | test | implemented | Re-verify clean-env live-agent comments against the recalibrated clarity-first standard | [change](../changes/live-agent-recalibration-check.md) |
+| `qa-history` | docs | implemented | Publish public-safe QA and testing history in docs/QA_HISTORY.md | [change](../changes/qa-history.md) |
 
-7 implemented, 2 planned.
+9 implemented, 0 planned.
