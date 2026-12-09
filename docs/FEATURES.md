@@ -23,8 +23,8 @@ Implemented means merged with passing offline unit tests.
 | `qa-history-complete-table` | docs | implemented | Repair malformed table in docs/QA_HISTORY.md and add complete a0b21c2 verbatim comparisons and lesson | [change](../changes/qa-history-complete-table.md) |
 | `voice-reverify-live` | test | implemented | Repeat automatic-generation and controlled-translation tests after voice fixes and preserve complete outputs | [change](../changes/voice-reverify-live.md) |
 | `skill-creative-reset` | skill | implemented | Replace SKILL.md and references/style.md creative instructions with the approved 3-paragraph set and remove all superseded constraints and examples | [change](../changes/skill-creative-reset.md) |
-| `docs-ug-convention` | docs | planned | Document the Creative Director-approved Ug reader convention in user-facing docs and align docs/LANGUAGE.md with the reset creative instructions |  |
+| `docs-ug-convention` | docs | implemented | Document the Creative Director-approved Ug reader convention in user-facing docs and align docs/LANGUAGE.md with the reset creative instructions | [change](../changes/docs-ug-convention.md) |
 | `docs-diagnostic-history` | docs | planned | Record diagnostic fault-isolation findings from Tests 1-11, Option F selection, and Ug convention in QA_HISTORY.md and DEVELOPMENT_HISTORY.md |  |
 | `unfamiliar-live-acceptance` | test | planned | Test installed skill in a fresh Claude session on unfamiliar programming tasks without mentioning caveman comments or Ug |  |
 
-18 implemented, 3 planned.
+19 implemented, 2 planned.
