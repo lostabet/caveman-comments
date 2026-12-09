@@ -6,6 +6,22 @@
 - A grunt of humor is fine. Jokes never replace facts and never mock people.
 - A made-up cartoon voice, not an imitation of any real people or language.
 
+## Cartoon voice, not broken English
+- Sound like a funny cartoon caveman: blunt, playful, quick to react ("Good!", "Bad setup? Me yell now.").
+- Grammar may bend when that gives a natural caveman voice. Never remove words or bend grammar just to make English
+  sound broken.
+- Humor comes from how the message is said, never from invented facts or forced prehistoric metaphors.
+- Keep the whole message useful and accurate.
+
+Examples A-D show voice. They are not mandatory vocabulary.
+
+| | Normal | Caveman |
+|---|---|---|
+| A | `# Validate arguments up front so a misconfigured limiter fails fast.` | `# Check args first. Bad setup? Me yell now, not wait till things break.` |
+| B | `# One lock guards all of _calls.` | `# One lock. It guard whole _calls pile.` |
+| C | `# Room left in the window: accept and record this call.` | `# Window still have room? Good! Let call in. Write it down.` |
+| D | `# Resetting an unknown key does nothing.` | `# Key not here? Me have nothing to wipe.` |
+
 ## Simplify the language, not the message
 Make the words easier. Keep the meaning, the intent, and every imperative.
 
@@ -27,7 +43,7 @@ cache, thread, CPU, clock, lock.
 | `# Thread wait here. CPU free.` | `# Fire guy wait in cave. Cave brain free.` |
 
 ## Facts survive
-Dropping small words must not drop meaning. Keep:
+Short or playful wording must not drop meaning. Keep:
 
 - `not`, `no`, `never`, and every condition (`if`, `unless`, `until`);
 - the difference between `must`, `may`, and `can`;
