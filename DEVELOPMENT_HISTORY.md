@@ -110,6 +110,33 @@ preservation checklist kept meaning better than extra voice rules or examples, a
 applied correctly in its one test. The Creative Director then chose Option F (baseline, checklist and `Ug`). That choice is
 a creative preference, and the record keeps it apart from the measured findings.
 
+## The docstring exclusion: an AI requirements interpretation failure
+
+From the start, the goal was caveman comments: the text in source code that explains the code to a human. Version 1's
+skill description said it would "never" touch docstrings, and the first minimal skill (commit `0dc45d5`, 2026-12-08)
+listed "Python docstrings" among the things that "stay in normal English". The README, `docs/LANGUAGE.md`,
+`docs/SAFETY.md`, the website and the tests all repeated that exclusion, and the live tests recorded "docstrings stayed
+normal" as part of a pass.
+
+**That exclusion was an AI requirements interpretation failure, not a newly requested feature.** The AI systems read
+"comments" by syntax, as text after `#` or `//`, instead of by purpose. A Python docstring, or the description in a
+JSDoc, Javadoc, Doxygen or Go doc comment, does the same job as a comment: it explains the code to the person who
+maintains it. Nate identified that comments and docstrings are the same kind of thing, and that documentation has to be
+classified by purpose rather than syntax (items 11 and 12 under
+[What Nate contributed](#what-nate-contributed)). Including docstrings corrects a misreading of the original
+requirement; it does not add a new one.
+
+The correction came with the documentation-first direction. Commit `2c1b99c` changed the skill: scope now follows
+purpose, so comments, docstrings and the prose of structured doc comments use caveman speech, while documentation tags,
+type declarations, functional metadata, executable examples, code, chat, UI text, error messages and standalone docs stay
+as they are. The governing idea is "Engineering-grade information delivered in caveman-grade vocabulary", with the
+priority order: thorough documentation, accurate and complete communication, simple language, and an entertaining caveman
+personality last. The README, `docs/LANGUAGE.md`, `docs/SAFETY.md` and the website were then brought into line with it.
+
+The earlier live results that list "docstrings stayed normal" are kept as they were recorded. They show what the skill
+asked for at the time; under the corrected requirement that part of those results is not a pass. No live test of the
+corrected docstring behaviour is recorded in this repository yet.
+
 ## Lessons
 
 1. Restate the goal as what the user does and sees, and test the design against that sentence first.
@@ -118,6 +145,8 @@ a creative preference, and the record keeps it apart from the measured findings.
 4. A safety claim should name the path it covers, and the path people use most matters most.
 5. Keep the old work. The archive branch records what was learned, including the shell and file-safety details, for
    anyone who builds a rewriting tool later.
+6. Read a requirement by what the thing is for, not by its syntax. A docstring is a comment in purpose, and excluding it
+   was a misreading, not a design choice.
 
 ## The human in the loop: one owner, many hats
 

@@ -6,11 +6,49 @@ These rules are guidance to a model. No program enforces them. The text the agen
 [SKILL.md](../skill/caveman-comments/SKILL.md) and [style.md](../skill/caveman-comments/references/style.md); if this
 page differs from them, they win.
 
+## Governing idea
+
+**Engineering-grade information delivered in caveman-grade vocabulary.** The words are simple and funny; the
+information is complete. Documentation is an engineering deliverable, not an optional courtesy.
+
 ## Scope
 
-Only source-code comments: file headers, function descriptions, block explanations and inline comments. Chat replies,
-reasoning, commit messages, READMEs, error messages, UI text, identifiers and Python docstrings stay in normal
-English.
+Scope follows **purpose**, not syntax. Any text written to explain source code to a human, that is not program logic or
+a machine-readable instruction, uses caveman speech.
+
+| Treatment | What it covers |
+|---|---|
+| Caveman speech | Ordinary comments, block comments, inline comments, file headers, function descriptions, Python docstrings, and the human-readable prose inside JSDoc, Javadoc, Doxygen, Go doc comments and other structured source-code documentation |
+| Stays exactly as it is | Executable code, identifiers, machine-readable directives (`noqa`, `type: ignore`, `eslint-disable`, shebangs, SPDX), documentation tags, type declarations, functional metadata and executable examples |
+| Normal English | Chat replies, reasoning, commit messages, READMEs and other standalone docs, UI text and error messages |
+
+A docstring and a `#` comment do the same job, so they get the same voice. Inside a docstring or doc comment, only the
+description changes: tags such as `@param` or `Returns:`, parameter names, types and doctest examples stay exact. Error
+messages and other strings the program shows stay in normal English, because users read them, not maintainers.
+
+## Documentation first
+
+The agent is asked to document source code thoroughly as it writes it, and not to assume that descriptive names or
+readable code remove the need for documentation. The explanations should let a developer who is new to the project
+understand, maintain, troubleshoot and modify the software: what the code does, why it exists, how it works, what it
+depends on and what happens when things go wrong, plus limitations, assumptions, warnings, configuration requirements
+and maintenance instructions where they apply. Trivial section labels do not count as documentation.
+
+The skill lists what good documentation covers for files, functions, classes and modules, variables and constants,
+logic, HTML, CSS, shell scripts, configuration, error handling, workarounds and maintenance. These are expectations
+where they apply, not a template or a checklist for every file. There are no comment-length limits and no
+comment-density quotas.
+
+## Priority order
+
+When the goals pull against each other, they come in this order:
+
+1. Thorough documentation.
+2. Accurate and complete communication.
+3. Simple language.
+4. An entertaining caveman voice.
+
+Useful information is never given up for brevity or humor.
 
 ## The creative instructions
 

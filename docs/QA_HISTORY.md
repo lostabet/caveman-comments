@@ -18,8 +18,9 @@ Commit ids can be checked with `git show ID` in a clone that has the history; th
 4. [Phase 4: paired QA of the rate limiter](#phase-4-paired-qa-of-the-rate-limiter)
 5. [Final live verification](#final-live-verification)
 6. [Phase 5 and the verbatim comparisons](#phase-5-two-separate-tests-generation-and-translation)
-7. [Who originated what, and who did what](#who-originated-what-and-who-did-what)
-8. [What this history does not show](#what-this-history-does-not-show)
+7. [Phase 9: the docstring exclusion was a requirements failure](#phase-9-the-docstring-exclusion-was-a-requirements-failure)
+8. [Who originated what, and who did what](#who-originated-what-and-who-did-what)
+9. [What this history does not show](#what-this-history-does-not-show)
 
 ## Phase 1: the v1 engine and the CI failures
 
@@ -634,6 +635,35 @@ addressed the reader, and chat, docstrings and error messages stayed normal. Wea
 is mild, one Go demo comment uses `box` where `buffer` was clear, the Go doc comments stayed in normal English so that
 file is mixed, and the Go code was never compiled. This is a record of what was produced, not creative approval.
 
+## Phase 9: the docstring exclusion was a requirements failure
+
+The live tests up to Phase 8 checked that docstrings stayed in normal English, and counted that as a pass: the first
+live test, the final live verification and the fresh sessions in Phase 8. The controlled translations in section C
+likewise left every docstring untouched by design. The tests were faithful to the skill text of the time, which listed "Python docstrings" among the things that
+stay in normal English (commit `0dc45d5`), and the unit tests for the website asserted the same list.
+
+**The exclusion itself was an AI requirements interpretation failure, not a newly requested feature.** The requirement
+was always caveman comments, meaning text that explains source code to a human. The AI systems read "comment" by syntax
+and left docstrings out, although a docstring does the same job. Nate identified that comments and docstrings are the
+same kind of thing and that documentation has to be classified by purpose rather than syntax; the AI systems did not
+find it, and the tests could not, because they checked the misread rule. This is the same failure as in the earlier
+phases: tests prove what they test, and a test written from a misread requirement passes the misreading.
+
+What changed:
+
+- Commit `2c1b99c` made the skill's scope purpose-based. Comments, Python docstrings and the prose of JSDoc, Javadoc,
+  Doxygen and Go doc comments use caveman speech. Documentation tags, type declarations, functional metadata,
+  executable examples, code, chat, UI text, error messages and standalone docs stay as they are. The skill also gained
+  the documentation-first standard ("Engineering-grade information delivered in caveman-grade vocabulary") and the
+  priority order.
+- The README, `LANGUAGE.md`, `SAFETY.md` and the website were aligned with that scope, and the website unit test that
+  required "Python docstrings" in the normal-English list now requires it in the caveman list instead.
+
+How to read the earlier results: where this page or [COMPATIBILITY.md](COMPATIBILITY.md) says docstrings stayed normal,
+that is an accurate record of what happened, and under the corrected requirement it is no longer a pass for that
+point. The Go doc comments that stayed in normal English in Phase 8 are, under the corrected scope, a scope miss rather
+than correct behaviour. No live test of the corrected docstring behaviour is recorded on this page yet.
+
 ## Who originated what, and who did what
 
 "The owner" on this page is Nate, who held all 28 roles listed in
@@ -652,8 +682,8 @@ the AI team collectively:
 | Designing the three practical acceptance tests based on software he has personally written and used | Not recorded on this page |
 | Identifying the inadequacy of naturally generated AI source-code documentation | Not recorded on this page |
 | Identifying the meaningless HTML section comments in the earlier acceptance test | Not recorded on this page |
-| Identifying the semantic equivalence of comments and docstrings | Not recorded on this page |
-| Establishing the need to classify documentation by purpose rather than syntax | Not recorded on this page |
+| Identifying the semantic equivalence of comments and docstrings | Phase 9 (the docstring exclusion reclassified as a requirements failure; no test result yet) |
+| Establishing the need to classify documentation by purpose rather than syntax | Phase 9 (purpose-based scope; no test result yet) |
 | Establishing the documentation-first product direction | Not recorded on this page |
 | Establishing the engineering documentation standard underpinning the revised skill | Not recorded on this page |
 

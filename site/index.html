@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>Caveman Comments: install once, get caveman code comments</title>
-<meta name="description" content="A small skill that asks your coding agent to write source-code comments in short, blunt caveman English. Chat, code and docs stay normal. Early alpha 0.1.0-alpha.1.">
+<meta name="description" content="A small skill that asks your coding agent to write thorough source-code comments and docstrings in short, blunt caveman English. Chat, code and standalone docs stay normal. Early alpha 0.1.0-alpha.1.">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -32,6 +32,7 @@
 <nav aria-label="On this page">
   <ul>
     <li><a href="#what">What it is</a></li>
+    <li><a href="#docs-first">Documentation first</a></li>
     <li><a href="#examples">Before and after</a></li>
     <li><a href="#install">Install</a></li>
     <li><a href="#scope">Scope</a></li>
@@ -54,14 +55,14 @@
       <p class="cave">Set up one time. Most bots then get asked in each new chat. <a href="#cursor">Cursor</a> and <a href="#generic">Ollama and such</a> need one more step from you.</p>
     </li>
     <li>
-      <h3>Just the comments</h3>
-      <p class="plain">Chat replies, code, docs and commit messages stay in normal English.</p>
-      <p class="cave">Just code notes talk funny. Bot talk, code and docs stay plain.</p>
+      <h3>Comments and docstrings</h3>
+      <p class="plain">Comments, docstrings and the prose of doc comments get the caveman voice. Chat replies, code, READMEs and commit messages stay in normal English.</p>
+      <p class="cave">Code notes and docstrings talk funny. Bot talk, code, read-me and commit notes stay plain.</p>
     </li>
     <li>
-      <h3>Funny, but true first</h3>
-      <p class="plain">The agent is told to keep names, numbers, conditions and reasons exact, and to use more words when the short form would lose something.</p>
-      <p class="cave">Bot is told: keep names, counts, “if” and “why” right. Short talk loses a fact? Use more words.</p>
+      <h3>Thorough, then true, then funny</h3>
+      <p class="plain">The agent is asked to document code thoroughly, to keep names, numbers, conditions and reasons exact, and to use more words when the short form would lose something.</p>
+      <p class="cave">Bot is told: tell all a new dev needs. Keep names, counts, “if” and “why” right. Short talk loses a fact? Use more words.</p>
     </li>
   </ul>
   <p class="plain">The voice is a made-up cartoon caveman. It is not an imitation of any real people or language.</p>
@@ -70,10 +71,27 @@
   <p class="cave">Ug is YOU, the one who reads the note. Ug is not the bot’s name. Ug is not the one who talks. “Ug run” is “You run”. “Ug check” is “You check”. “Ug no touch” is “Do not touch”.</p>
 </section>
 
+<section aria-labelledby="docs-first">
+  <h2 id="docs-first">Documentation first</h2>
+  <p class="motto"><strong>Engineering-grade information delivered in caveman-grade vocabulary.</strong></p>
+  <p class="plain">Documentation is an engineering deliverable, not an optional courtesy. The skill asks the agent to document source code thoroughly as it writes it: what the code does, why it exists, how it works, what it depends on, and what happens when things go wrong, with limitations, warnings and maintenance notes where they apply. Only the vocabulary is caveman.</p>
+  <p class="cave">Notes are part of the job, not a gift. Bot is asked to tell all as it writes code: what it does, why it is here, how it works, what it needs, and what breaks. Add the risks and how to fix things. Just the words are cave words. The facts stay whole.</p>
+  <p class="plain">When these goals pull against each other, they come in this order:</p>
+  <p class="cave">When two wants fight, this one wins first:</p>
+  <ol class="priority">
+    <li>Thorough documentation.</li>
+    <li>Accurate and complete communication.</li>
+    <li>Simple language.</li>
+    <li>Entertaining caveman personality.</li>
+  </ol>
+  <p class="plain">There are no comment-length limits and no comment-density quotas. Useful information is never given up for brevity or humor.</p>
+  <p class="cave">No cap on how long a note can be. Never drop a fact to be short or to be funny.</p>
+</section>
+
 <section aria-labelledby="examples">
   <h2 id="examples">Before and after</h2>
-  <p class="plain">These examples show the style the skill asks for. They were written by hand and are not recorded output from a model. Your agent’s words will differ.</p>
-  <p class="cave">A hand wrote these, not a bot. They show the style we ask for. Your bot will say it its own way.</p>
+  <p class="plain">These examples show the style the skill asks for. They were written by hand and are not recorded output from a model. Your agent’s words will differ. They are short to show the voice; on real code the skill asks for fuller documentation.</p>
+  <p class="cave">A hand wrote these, not a bot. They show the style we ask for. Your bot will say it its own way. These are short. On real code, bot is asked to tell more.</p>
 
   <h3>A file header in <code>Styles.html</code></h3>
   <figure class="example">
@@ -282,8 +300,8 @@ python3 install.py --agent generic</code></pre>
 
 <section aria-labelledby="scope">
   <h2 id="scope">Scope</h2>
-  <p class="plain">The skill draws a hard line around source-code comments. It is an instruction to a model, and nothing enforces it.</p>
-  <p class="cave">Cave talk stays in code notes. The bot is asked to hold that line. No one makes it.</p>
+  <p class="plain">Scope follows purpose, not syntax. Any text written to explain source code to a human, that is not program logic or a machine-readable instruction, gets the caveman voice. It is an instruction to a model, and nothing enforces it.</p>
+  <p class="cave">What a note is for picks the talk, not how it is typed. Text that tells a human about the code gets cave talk. The bot is asked to hold that line. No one makes it.</p>
 
   <div>
     <div class="card">
@@ -293,22 +311,24 @@ python3 install.py --agent generic</code></pre>
         <li>function descriptions</li>
         <li>block comments</li>
         <li>inline comments</li>
+        <li>Python docstrings</li>
+        <li>the prose in JSDoc, Javadoc, Doxygen and Go doc comments</li>
       </ul>
     </div>
     <div class="card">
       <h3>Stays normal English</h3>
       <ul class="normal-scope">
         <li>chat replies and reasoning</li>
-        <li>code and identifiers</li>
         <li>commit messages</li>
-        <li>READMEs</li>
+        <li>READMEs and other standalone docs</li>
         <li>error messages and UI text</li>
-        <li>Python docstrings</li>
       </ul>
     </div>
     <div class="card">
       <h3>Left exactly as it is</h3>
       <ul class="alone-scope">
+        <li>code and identifiers</li>
+        <li>documentation tags, type declarations, functional metadata and executable examples</li>
         <li>shebang and encoding lines</li>
         <li>license and SPDX headers</li>
         <li>tool directives such as <code>noqa</code>, <code>type: ignore</code> and <code>eslint-disable</code></li>
