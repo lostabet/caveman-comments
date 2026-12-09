@@ -26,9 +26,10 @@ class SkillTextCase(unittest.TestCase):
 
     def test_examples_and_leave_alone(self):
         text = read("SKILL.md")
-        for word in ("More fail, more wait", "skip lines that start with hash", "license and SPDX", "tool directives",
-                     "commented-out code", '`"enabled": false`'):
+        for word in ("license and SPDX", "tool directives", "commented-out code", '`"enabled": false`'):
             self.assertIn(word, text)
+        for gone in ("More fail, more wait", "skip lines that start with hash"):
+            self.assertNotIn(gone, text)
 
     def test_just_two_files_and_no_checker(self):
         found = sorted(os.path.relpath(os.path.join(f, n), SKILL).replace(os.sep, "/")
