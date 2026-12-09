@@ -56,6 +56,27 @@ from the output:
 Weak spots, kept on purpose: the first header line still reads `Sliding-window rate limiter.`, which is jargon in
 normal words, and `Safe for many threads.` drops the verb. One session is a spot check, not proof.
 
+## Live re-check after the preservation update
+
+2026-12-09, same host and model, after the skill text gained "Keep the whole message" (keep why-explanations,
+operational caveats and purpose). A clean project under the home folder, project-scope install, one headless session
+with the same flags as above. The prompt asked for a `SlidingWindowLimiter` with an injectable clock and a
+`rate_limited` decorator that keeps the signature for type checkers, with file, function, block and inline comments, and
+said not to run anything. It did not mention caveman speech.
+
+Result: comments in caveman speech; chat, docstrings, error messages and code in normal English. Lines from the output:
+
+```python
+# Note: default `sleep` is time.sleep. It use real time. Even if you give
+# own clock. So tests that block must pass fake `sleep` too, else test
+# wait for real.
+# Use ParamSpec `P` and TypeVar `R`. Keep signature. mypy and pyright still
+# need it to check args and return type of wrapped func.
+```
+
+The real-time caveat and the type-checker purpose both survived. Not checked line by line: all other comments in the file
+(about 40). One session is a spot check, not proof.
+
 ## Agents
 
 | Agent (`--agent`) | Installs skill | Turned on by |
