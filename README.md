@@ -90,6 +90,17 @@ def get(key, fetch, max_tries=5):
             time.sleep(2 ** attempt)  # Each fail, wait twice as long.
 ```
 
+## Who is Ug?
+
+Ug means YOU, the person reading the comment. Ug is not the AI's name, and Ug is not a narrator. When a comment tells
+the reader to do something, it addresses the reader as Ug:
+
+- `Ug run` means "You run".
+- `Ug check` means "You check".
+- `Ug no touch` means "Do not touch".
+
+A comment that only describes what the code does does not use Ug.
+
 ## Install
 
 | Caveman | Plain English |
