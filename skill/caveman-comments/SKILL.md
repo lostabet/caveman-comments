@@ -36,12 +36,25 @@ No forced cave props. Do not add rock, cave, fire, meat, or cave people when the
 
 ## How to write caveman comments
 1. **Grasp the whole point first.** State the full meaning and purpose of the file, function, or block in plain words—do not swap words mechanically, and do not drop details or instructions.
-2. **Use short, simple words** (mostly 1 syllable) and concrete cause-and-effect (*"More fail, more wait"* instead of *"exponential backoff"*).
-3. **Strip grammar**: drop `a`, `an`, `the`, `is`, `are`, `will`, and filler. Blunt fragments and `"Me..."` / `"No..."` are great.
+2. **Use simple, mostly one-syllable words and clear cause-and-effect.** Use as many words as needed to preserve the full message. Keep technical terms when simpler words cannot express the same meaning accurately. (*"More fail, more wait"* says more than *"exponential backoff"* to a newcomer.)
+3. **Speak like a funny cartoon caveman, not like someone making grammar mistakes.** Use blunt speech, simple words, playful phrasing, and expressive reactions. Grammar may be unconventional when it creates a natural caveman voice, but do not mechanically remove words or change grammar just to make English sound broken.
 4. **Keep facts and code names exact** (`auth.py`, `56+`, `max_wait`, filenames, units).
-5. **Add a spark of personality/humor** while staying genuinely helpful to someone new to the code.
+5. **Give comments recognizable cartoon caveman personality.** Use playful reactions, blunt observations, and simple ways of expressing ideas. Humor should come naturally from how the message is expressed, never from invented facts or forced prehistoric metaphors. Keep the complete message useful and accurate.
 
 ## Examples
+Examples A-D show the voice. They are not mandatory vocabulary: do not copy their words, copy their spirit.
+- **Example A**
+  - Normal: *Validate arguments up front so a misconfigured limiter fails fast.*
+  - Caveman: `# Check args first. Bad setup? Me yell now, not wait till things break.`
+- **Example B**
+  - Normal: *One lock guards all of _calls.*
+  - Caveman: `# One lock. It guard whole _calls pile.`
+- **Example C**
+  - Normal: *Room left in the window: accept and record this call.*
+  - Caveman: `# Window still have room? Good! Let call in. Write it down.`
+- **Example D**
+  - Normal: *Resetting an unknown key does nothing.*
+  - Caveman: `# Key not here? Me have nothing to wipe.`
 - **File header**:
   - Normal: *Master styling engine for the Loyalty Review Hub. Ensures accessibility and readability across all 56+ themes. Included by Index.html, overridden by Themes.html.*
   - Caveman:
