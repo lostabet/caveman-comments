@@ -34,6 +34,28 @@ large existing codebase. Three short sessions are not a guarantee that a model a
 To repeat it, use a project outside the temporary folder Claude Code uses for its own work: in our run, sessions
 started there loaded no instruction files at all.
 
+## Live re-check after the clarity update
+
+2026-12-08, same host and model, after the skill text gained the rule "simplify the language, do not change the message"
+and the ban on forced cave props. A clean project under the home folder, `python3 install.py install --agent claude
+--scope project --project DIR`, then one headless session (`claude -p PROMPT --setting-sources project,local
+--strict-mcp-config`). The prompt asked for a sliding-window rate limiter with `SlidingWindowLimiter`, a `rate_limited`
+decorator, and file, function, block and inline comments. It said "Use a monotonic clock." It did not mention caveman
+speech. Uninstall afterwards removed every installed file and left only the generated `rate_limiter.py`.
+
+Result: comments in caveman speech; chat, docstrings, error messages and code in normal English; `# type: ignore` left
+alone. No `rock`, `cave`, `fire` or `meat` appeared, and `thread`, `lock` and `clock` stayed as they are. Lines
+from the output:
+
+```python
+# Use clock that no go in reverse (time.monotonic). Wall clock can jump. That break count.
+# Check and take under lock. Sleep without lock so other threads not stuck.
+# Throw out call times too old to count. Caller must hold `_lock`.
+```
+
+Weak spots, kept on purpose: the first header line still reads `Sliding-window rate limiter.`, which is jargon in
+normal words, and `Safe for many threads.` drops the verb. One session is a spot check, not proof.
+
 ## Agents
 
 | Agent (`--agent`) | Installs skill | Turned on by |
