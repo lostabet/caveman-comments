@@ -15,7 +15,9 @@ LEAKS = {
 }
 ROLES = ("Founder", "Product Owner", "Project Lead", "Creative Director", "QA Lead", "Senior QA Analyst",
          "Requirements Engineer", "Release Manager", "Technical Editor", "Scope Control Manager", "AI Supervisor",
-         "Chief Common Sense Officer", "Department of Redundancy Prevention")
+         "Chief Common Sense Officer", "Department of Redundancy Prevention",
+         "AI Training and Development Manager", "CFO & Sole Financier", "Angel Investor",
+         "Legal Affairs Coordinator", "AI Systems Architect")
 
 
 def read(name):
@@ -69,6 +71,8 @@ class OwnerCase(unittest.TestCase):
         self.assertIn("44.2 million", text)
         self.assertIn("48.6 million", text)
         self.assertIn("reported by the owner", text)
+        self.assertEqual(len(ROLES), 18)
+        self.assertIn("Measured Antigravity transcript usage", text)
 
 
 if __name__ == "__main__":
