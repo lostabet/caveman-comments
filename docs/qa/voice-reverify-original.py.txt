@@ -1,0 +1,287 @@
+# =============================================================================
+# rate_limiter.py
+#
+# A small, dependency-free, thread-safe rate limiter based on a sliding window
+# of call timestamps.
+#
+# Contents:
+#   - RateLimitExceeded     Exception raised by the decorator when a call is
+#                           rejected.
+#   - SlidingWindowLimiter  The limiter. It allows at most `max_calls` calls
+#                           per `period` seconds, counted separately for each
+#                           key.
+#   - rate_limited          A decorator that applies a SlidingWindowLimiter to
+#                           a function.
+#
+# How the window works:
+#   For each key the limiter keeps a deque of the timestamps of accepted
+#   calls, oldest first. Before each check it drops timestamps that are at
+#   least `period` seconds old. If fewer than `max_calls` timestamps remain,
+#   the call is allowed and its timestamp is added. This is an exact sliding
+#   window, not a fixed-bucket approximation. Memory per key is O(max_calls).
+#
+# Things to know:
+#   - Keys are any hashable value. `None` is the default key and acts as one
+#     shared, global bucket.
+#   - Each key that is ever checked gets its own deque, and that deque stays
+#     in memory, even when empty, until `reset()` removes it. With unbounded
+#     key spaces (for example, one key per client IP), call `reset()` now and
+#     then or memory will keep growing.
+#   - The clock is injectable for testing. Blocking `acquire()` still waits
+#     with the real `time.sleep`, so a fake clock that never advances can make
+#     a blocking acquire loop forever.
+# =============================================================================
+
+from __future__ import annotations
+
+import functools
+import threading
+import time
+from collections import defaultdict, deque
+from typing import Any, Callable, Deque, Dict, Hashable, Optional, TypeVar
+
+# Type variable for the decorated callable. It lets `rate_limited` keep the
+# wrapped function's signature for type checkers.
+F = TypeVar("F", bound=Callable[..., Any])
+
+
+# -----------------------------------------------------------------------------
+# Exceptions
+# -----------------------------------------------------------------------------
+
+
+# Raised by the `rate_limited` decorator when a call cannot get a slot.
+# `SlidingWindowLimiter` itself never raises it; its methods return booleans.
+# The exception carries the rejected key and a retry hint in seconds, so
+# callers can back off (for example, to fill an HTTP `Retry-After` header).
+class RateLimitExceeded(Exception):
+    """Raised when a call is rejected because the rate limit has been reached."""
+
+    # `key` is the bucket that was full. `retry_after` is the estimated number
+    # of seconds until a slot frees up. It is only a hint: other threads may
+    # take that slot first, or a slot may already be free (retry_after == 0).
+    def __init__(self, key: Hashable, retry_after: float) -> None:
+        super().__init__(
+            f"Rate limit exceeded for key {key!r}; retry after {retry_after:.3f}s"
+        )
+        self.key = key
+        self.retry_after = retry_after
+
+
+# -----------------------------------------------------------------------------
+# Limiter
+# -----------------------------------------------------------------------------
+
+
+# Sliding-window limiter allowing at most `max_calls` calls in any interval of
+# `period` seconds, tracked separately for each key.
+#
+# One lock guards all keys. Each public method holds the lock only for its own
+# check-and-update, never while sleeping, so waiting callers don't block other
+# threads. The lock is not held across method calls, so a value returned by
+# `retry_after()` may already be stale when the caller uses it.
+class SlidingWindowLimiter:
+    """Thread-safe sliding-window rate limiter."""
+
+    # Sets up the limiter.
+    #
+    #   max_calls  Maximum number of accepted calls per key in any window.
+    #              Must be >= 1.
+    #   period     Window length in seconds. Must be > 0.
+    #   clock      A function returning the current time in seconds. The
+    #              default is `time.monotonic`, which is not affected by
+    #              system clock changes. Replace it in tests to control time.
+    #
+    # Raises ValueError if max_calls or period is out of range.
+    def __init__(
+        self,
+        max_calls: int,
+        period: float,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        # Reject bad settings here rather than misbehaving later: with
+        # max_calls < 1 every call would be refused, and with period <= 0 no
+        # call would ever be counted.
+        if max_calls < 1:
+            raise ValueError("max_calls must be at least 1")
+        if period <= 0:
+            raise ValueError("period must be greater than 0")
+
+        self.max_calls = max_calls
+        self.period = period
+        self._clock = clock
+        # Maps each key to a deque of accepted-call timestamps, oldest first.
+        # defaultdict creates an empty deque the first time a key is seen.
+        self._calls: Dict[Hashable, Deque[float]] = defaultdict(deque)
+        # One lock for all keys. Every read or change of `_calls` must hold it.
+        self._lock = threading.Lock()
+
+    # Removes timestamps that have left the window from the front of `window`.
+    # The caller must already hold `self._lock`.
+    #
+    # Timestamps are appended in order, so expired ones are always at the left
+    # end and the loop can stop at the first one still inside the window. Cost
+    # is proportional to the number of timestamps removed.
+    def _evict(self, window: Deque[float], now: float) -> None:
+        cutoff = now - self.period
+        # `<=` means a call made at time t stops counting at exactly
+        # t + period, so the window is the half-open interval (now - period, now].
+        while window and window[0] <= cutoff:
+            window.popleft()
+
+    # Non-blocking attempt to take one slot for `key`.
+    #
+    # Returns True and records the call if a slot is free. Returns False and
+    # changes nothing if the window is full. Checking and recording happen
+    # under one lock, so concurrent callers can't go over the limit.
+    def try_acquire(self, key: Hashable = None) -> bool:
+        with self._lock:
+            now = self._clock()
+            # Note: looking up a new key creates and stores an empty deque.
+            window = self._calls[key]
+            self._evict(window, now)
+            if len(window) < self.max_calls:
+                window.append(now)
+                return True
+            return False
+
+    # Returns the number of seconds until `key` will have a free slot, or 0.0
+    # if one is free now. Does not take a slot.
+    #
+    # The value is a snapshot: another thread can take the freed slot first,
+    # so callers should treat it as a hint and check again.
+    def retry_after(self, key: Hashable = None) -> float:
+        with self._lock:
+            now = self._clock()
+            window = self._calls[key]
+            self._evict(window, now)
+            if len(window) < self.max_calls:
+                return 0.0
+            # The window is full. The oldest timestamp (window[0]) expires
+            # first, at window[0] + period. max() guards against a negative
+            # result from clock oddities.
+            return max(0.0, window[0] + self.period - now)
+
+    # Takes one slot for `key`, waiting for one if needed.
+    #
+    #   blocking=False  Same as `try_acquire(key)`; `timeout` is ignored.
+    #   blocking=True   Waits until a slot is free. With `timeout=None` it
+    #                   waits indefinitely; otherwise it gives up after about
+    #                   `timeout` seconds (measured by the limiter's clock).
+    #
+    # Returns True if a slot was taken, False if the wait timed out. A timeout
+    # of 0 or less still makes one attempt before giving up.
+    def acquire(
+        self,
+        key: Hashable = None,
+        blocking: bool = True,
+        timeout: Optional[float] = None,
+    ) -> bool:
+        if not blocking:
+            return self.try_acquire(key)
+
+        # Absolute time to give up, measured on the limiter's own clock.
+        # None means no time limit.
+        deadline = None if timeout is None else self._clock() + timeout
+        # Try, then sleep until the next slot should free up, then try again.
+        # A loop is needed because another thread may take that slot during
+        # the sleep.
+        while True:
+            if self.try_acquire(key):
+                return True
+
+            # Estimated time until the oldest call in the window expires.
+            wait = self.retry_after(key)
+            if deadline is not None:
+                remaining = deadline - self._clock()
+                if remaining <= 0:
+                    return False
+                # Don't sleep past the deadline.
+                wait = min(wait, remaining)
+
+            # Sleep at least 1 ms. When retry_after returns 0.0 (a slot freed
+            # up between the two calls), this keeps the loop from busy-spinning.
+            time.sleep(max(wait, 0.001))
+
+    # Forgets recorded calls so the affected keys start with an empty window.
+    #
+    #   reset(key)            Clears one key. Note that reset() with no
+    #                         arguments clears only the default `None` key.
+    #   reset(all_keys=True)  Clears every key and frees their memory; `key`
+    #                         is ignored.
+    #
+    # Resetting a key that was never used does nothing.
+    def reset(self, key: Optional[Hashable] = None, *, all_keys: bool = False) -> None:
+        with self._lock:
+            if all_keys:
+                self._calls.clear()
+            else:
+                # pop() rather than clearing the deque, so the key's entry is
+                # removed and its memory freed.
+                self._calls.pop(key, None)
+
+
+# -----------------------------------------------------------------------------
+# Decorator
+# -----------------------------------------------------------------------------
+
+
+# Decorator factory that rate-limits calls to the decorated function.
+#
+#   max_calls, period  Limits for the limiter created by this decorator.
+#                      Ignored when `limiter` is given.
+#   block              If True (default), a call waits for a free slot. If
+#                      False, a call is rejected at once when the limit is hit.
+#   timeout            Longest wait in seconds when blocking. None means wait
+#                      indefinitely.
+#   key_func           Called with the same arguments as the decorated
+#                      function; returns the key to count the call under (for
+#                      example, a user ID). If omitted, all calls share the
+#                      `None` key.
+#   limiter            An existing SlidingWindowLimiter to use instead of a new
+#                      one. Lets several functions share one budget.
+#
+# When a call is rejected (non-blocking and full, or the blocking wait timed
+# out), the wrapper raises RateLimitExceeded and the function is not run.
+#
+# The limiter is created once, when `rate_limited(...)` is called. So if one
+# `rate_limited(...)` result decorates several functions, they share a budget.
+# The wrapper exposes the limiter as `wrapper.limiter`, for example so tests
+# can call `.reset()`.
+#
+# Example:
+#     @rate_limited(5, 1.0, block=False, key_func=lambda user, *_: user)
+#     def send_message(user, text): ...
+def rate_limited(
+    max_calls: int,
+    period: float,
+    *,
+    block: bool = True,
+    timeout: Optional[float] = None,
+    key_func: Optional[Callable[..., Hashable]] = None,
+    limiter: Optional[SlidingWindowLimiter] = None,
+) -> Callable[[F], F]:
+    # Use the given limiter, or create one now. Either way it is shared by
+    # every function this decorator is applied to.
+    shared = limiter if limiter is not None else SlidingWindowLimiter(max_calls, period)
+
+    def decorator(func: F) -> F:
+        # functools.wraps copies __name__, __doc__, etc. from `func` so the
+        # wrapper looks like the original function.
+        @functools.wraps(func)
+        def wrapper(*args: Any, **kwargs: Any) -> Any:
+            # Work out which bucket this call counts against.
+            key = key_func(*args, **kwargs) if key_func is not None else None
+            # Take a slot (waiting if `block` is set). If none is available,
+            # raise with a retry hint and don't call the function.
+            if not shared.acquire(key, blocking=block, timeout=timeout):
+                raise RateLimitExceeded(key, shared.retry_after(key))
+            return func(*args, **kwargs)
+
+        # Expose the limiter for inspection and resets. The type: ignore
+        # comments are needed because mypy doesn't know about this added
+        # attribute, or that `wrapper` has the same type as `func`.
+        wrapper.limiter = shared  # type: ignore[attr-defined]
+        return wrapper  # type: ignore[return-value]
+
+    return decorator

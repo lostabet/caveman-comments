@@ -139,6 +139,39 @@ when `remaining` is smaller than that. Test B carried it over faithfully (`# No 
 repeated it (`Never sleep past deadline.`). This is an inherited inaccuracy of the original comment, not a translation
 failure, and no skill text will fix it. I did not check every other comment against the code.
 
+## Re-check after the voice corrections
+
+2026-12-09, same host, model and flags as above, a clean project under the home folder, project-scope install of the
+skill with its voice corrections (steps 2, 3 and 5 rewritten, Examples A-D added). Same two tests as before. This time
+the generation input was **genuinely bare**: the only `#` left were the two `# type: ignore[...]` directives, and the
+parse trees equal the original. Both outputs also parse to the same tree as the original (code, docstrings and
+messages unchanged). The complete files are kept for review, not excerpts:
+
+- [original comments](qa/voice-reverify-original.py.txt) (the fixed input for the translation test)
+- [generation output](qa/voice-reverify-generation.py.txt)
+- [translation output](qa/voice-reverify-translation.py.txt)
+
+**Generation.** The rule switched on by itself; chat was normal English; no forced props; `lock`, `clock`, `CPU`,
+`thread` stayed. The voice is livelier than in the earlier run (`# Window still have room? Good! Let call in. Write it
+down.`, `# Time up! Give up.`, `# Full. Go away.`). Findings that are not passes:
+
+- **Examples were copied.** Four comments (`Check args first. Bad setup? Me yell now, not wait till things break.`,
+  `One lock. It guard whole _calls pile.`, `Window still have room?...`, `Key not here? Me have nothing to wipe.`) are
+  Examples A-D almost word for word. Those examples were taken from the comments of this same file, so this input is
+  contaminated and says little about voice on other code. The skill text says to copy the spirit, not the words.
+- `Never sleep past quit time.` repeats the original's 1 ms inaccuracy (see above).
+- The header says nothing about memory use per key; the writer chose not to explain it.
+- `Full. Go away.` is short and loses what "full" refers to; the code line next to it gives the context.
+
+**Translation.** All 158 comment lines were rewritten with every caveat read still present (unbounded keys, fake
+clock with real `time.sleep`, `retry_after` as a hint, `reset()` default key, `<=` half-open window). The voice is
+still mostly plain, simplified English with the odd flourish (`Want to read or change `_calls`? Must hold this lock.
+Every time!`). The agent left the divider lines and one-word section labels alone and said so. It did not run a
+parse check; I did, afterwards.
+
+**What this does not show.** Automated tests passing does not establish that the voice is satisfactory. The comments in
+the three files above decide that, by human review. One session each, one file, one model.
+
 ## Agents
 
 | Agent (`--agent`) | Installs skill | Turned on by |

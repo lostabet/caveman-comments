@@ -507,6 +507,17 @@ hold the original text of every one of the nine Phase 4 comments, nor the full s
 rewrites. Section C is the only place with all 15 originals, all 15 rewrites, the code behavior and an assessment of each.
 No missing comment has been reconstructed or invented here.
 
+## Phase 6: after the voice corrections
+
+The skill text gained a cartoon-voice instruction and Examples A-D. Both tests were repeated; the full output files are
+linked from [COMPATIBILITY.md](COMPATIBILITY.md). Two weaknesses are on record rather than hidden:
+
+- The generation output copied four of its comments from Examples A-D, which came from this same file. A livelier voice
+  in that run is partly the examples being echoed, not proof that the instruction works on new code.
+- The inherited 1 ms deadline claim was copied again by both runs.
+
+Whether the voice is good is for a person to judge from the full files, not from the passing tests.
+
 ## What this history does not show
 
 - No CI logs are stored. The Windows and macOS failures are inferred from the order and content of commits, not read
