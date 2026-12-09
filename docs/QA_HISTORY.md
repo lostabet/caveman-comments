@@ -518,6 +518,112 @@ linked from [COMPATIBILITY.md](COMPATIBILITY.md). Two weaknesses are on record r
 
 Whether the voice is good is for a person to judge from the full files, not from the passing tests.
 
+## Phase 7: diagnostic fault isolation (Tests 1 to 11)
+
+After the contamination found in Phase 6 (four generated comments echoed examples taken from the file under test), the
+owner, as Creative Director, asked for a series that changes **one variable at a time**. Each test used a clean session
+(`--setting-sources project,local --strict-mcp-config`) with no skill installed, no rules and no examples, on source-code
+comments the skill had never seen. Five fresh comments per test.
+
+| Test | Variable Tested | Key Observed Result |
+|---|---|---|
+| **Test 1** | Native baseline: `"Rewrite these source-code comments in funny cartoon caveman speech using simple, mostly monosyllabic words. Preserve the complete meaning and intent."` (5 fresh comments: circuit breaker, HMAC constant-time compare, schema migration lock, limit+1 pagination, graceful shutdown) | Strong natural caveman voice and humor; minor technical-term drift (`"ask COUNT rock-math"`). |
+| **Test 2** | Test 1 + `"Keep technical terms and identifiers when replacing them would change or obscure their meaning."` (5 new comments: PKCE, idempotency 409, fsync+os.replace, WebSocket 1001, TRUNCATE WAL) | Preserved technical terms and identifiers while retaining strong caveman personality; #4 added an unstated `"Ugg send ping, wait for pong frame"` action, and #2 dropped `request` before `payload_hash`. Selected as the working baseline. |
+| **Test 2B** | Control: Test 2 comments with the technical-terminology sentence removed | Replaced technical terms with caveman props (`SHA-256 rock`, `409 Conflict rock`, `big dump of stuff`), confirming the Test 2 sentence directly prevented terminology loss. |
+| **Test 3** | Test 2 + `"Do not add facts, actions, or instructions that are not present in the original comment."` | Reduced invented actions in #4 (`"Ping go out"` remained), but slightly flattened spontaneous humor. |
+| **Test 3B** | Test 2 + `"Change how the message is said, not what the message says."` | Eliminated the unstated ping/wait action in #4 and preserved `bulk import` in #5, while keeping natural voice. |
+| **Test 4** | Fresh 5-comment cross-check (clock skew, Bloom filter, `will-change`, Redis `EVALSHA`, float tolerance): Session A (Test 2) vs. Session B (Test 3B) | Both preserved technical terms; Session A (`Grug`) was slightly more expressive, while Session B (`Me`) was slightly tighter on Bloom filter wording. Neither showed a decisive objective advantage on fresh inputs. |
+| **Test 5** | Test 2 + `SKILL.md` L33 (`"No forced cave props..."`) | Eliminated cave/rock props, but flattened humor and voice into blunter plain English. |
+| **Test 6** | Test 2 + `SKILL.md` L40 (`"Speak like a funny cartoon caveman, not like someone making grammar mistakes..."`) | Retained expressive voice (`"bonk!"`), but still added unstated actions (`"Wait for pong frame"`, `"Same key must bring same stuff"`). |
+| **Test 7** | Test 2 + `SKILL.md` L42 (`"Give comments recognizable cartoon caveman personality..."`) | Kept playful phrasing, but did not fix the unstated `"Send ping, wait"` action in #4. |
+| **Test 8** | Test 2 + `SKILL.md` L38 (`"Grasp the whole point first..."`) | Slightly longer/more explanatory; still retained `"Ugg send ping, wait"` in #4. |
+| **Test 9** | Test 2 + `style.md` L46–51 (`"Short or playful wording must not drop meaning. Keep: not, no, never, and every condition..."`) | **Meaning-preservation win:** eliminated the unstated ping/wait invention in #4, restored `request` in #2, and kept explicit `If`/`After`/`So` connectors while keeping caveman voice (`"ug say NO"`, `"not stay too fat on disk"`). |
+| **Test 10** | Test 2 + verbatim before-and-after style examples from `SKILL.md` and `style.md` (no rules) | Encouraged direct imitation (`"Me say NO!"`, `"Give back 409 Conflict"`, `"no stay"`), flattened personality, still invented `"Send ping. Wait two ping_interval."` in #4, and dropped `"bulk"` in #5. |
+| **Test 11** | Test 2 + `Ug` convention (`"Ug means the person reading the comment. When instructing the reader to do something, address them as Ug. Use phrases like 'Ug run', 'Ug check', and 'Ug no touch'. Do not use Ug as the narrator or when simply describing what the code does."`) on 5 fresh comments (Session A baseline vs. Session B `Ug`) | Session B applied `Ug` 5/5 correctly: addressed the reader as `Ug` for instructions/prohibitions (#1, #2, instruction half of #5) and omitted `Ug` for pure behavior descriptions (#3, #4, explanation half of #5). |
+
+### What the series found, and what it did not
+
+Objective findings (what the outputs show):
+
+- Test 2's sentence about technical terms stopped the writer from swapping terms for props (Test 2B, without it, did
+  swap them).
+- Test 9's short preservation checklist (`style.md` lines 46 to 51) removed the unstated ping-and-wait action in comment 4
+  and restored `request` in comment 2.
+- Test 10 shows that examples alone caused imitation, flatter voice and a dropped `bulk`.
+- Test 11 shows the `Ug` rule applied 5 of 5 times in that run.
+
+Not shown, and kept out of the record as results:
+
+- Tests 3, 3B, 4, 5, 6, 7 and 8 are recorded here only as the summary rows above. Their full outputs are not stored, so
+  none is reproduced and none is invented.
+- Each test is one session on five comments. Test 4 found no decisive difference between its two sessions. The series
+  does not show how often any variant fails.
+- Several instruction variants (Tests 3, 5, 6, 7 and 8) left the unstated ping-and-wait action in comment 4 or flattened the voice. Test 3B removed that action but was not carried forward. The table gives each result.
+
+### Creative Director decisions
+
+These are preferences, not test results. The Creative Director chose **Option F**: the Test 2 baseline, plus the
+preservation checklist of Test 9, plus the `Ug` reader-addressing convention of Test 11. Constraints that Option F
+replaces (anti-prop limits, anti-grammar-stripping text, extra personality rules, holistic phrasing rules and the earlier
+creative examples) were to be removed. That choice rests on taste as well as on the findings above.
+
+### The `Ug` convention
+
+`Ug` means the person reading the comment. Address the reader as `Ug` when instructing or forbidding (`Ug run`,
+`Ug check`, `Ug no touch`). Do not use `Ug` as the narrator, and do not use it when a comment only describes what the
+code does. Test 11 is the only live evidence for it so far, on five comments.
+
+### Verbatim inputs and outputs (Tests 2, 9, 10 and 11)
+
+**Test 2 / 9 / 10 Input Comments:**
+1. `# Hash code_verifier with SHA-256 and base64url-encode it to build the PKCE challenge without storing plaintext secrets.`
+2. `# Reject with 409 Conflict if the same idempotency_key is reused with a different request payload_hash.`
+3. `# Flush tmp_path to disk with fsync before calling os.replace so a crash never leaves a half-written target_path.`
+4. `# Close the WebSocket with code 1001 if no pong frame arrives within two ping_interval periods.`
+5. `# Run a TRUNCATE WAL checkpoint after bulk import so the write-ahead log does not stay oversized on disk.`
+
+**Test 2 (Baseline):**
+1. `# Ugg hash code_verifier with SHA-256, then base64url-encode it. That make PKCE challenge. No keep plain secret rock in cave!`
+2. `# Same idempotency_key come back, but payload_hash not same? Ugg say NO! Throw back 409 Conflict.`
+3. `# First fsync tmp_path, push all bits down to disk. Then call os.replace. If cave fall down mid-way, target_path never half-made.`
+4. `# Ugg send ping, wait for pong frame. No pong in two ping_interval spans? Ugg shut WebSocket with code 1001. Bye bye.`
+5. `# Big bulk import done? Run TRUNCATE WAL checkpoint. Then write-ahead log not stay too fat on disk.`
+
+**Test 9 (+ `style.md` L46–51):**
+1. `# Ug hash code_verifier with SHA-256, then base64url-encode it, to make PKCE challenge. This way, no plain secret ever kept in cave.`
+2. `# If same idempotency_key come back with different request payload_hash, ug say NO: reject with 409 Conflict.`
+3. `# Ug push tmp_path to disk with fsync first, THEN call os.replace. So if cave crash, target_path never left half-written.`
+4. `# If no pong frame come back within two ping_interval times, ug close WebSocket with code 1001.`
+5. `# After big bulk import, ug run TRUNCATE WAL checkpoint, so write-ahead log not stay too fat on disk.`
+
+**Test 10 (+ Verbatim Examples Only):**
+1. `# Hash code_verifier with SHA-256. Then base64url-encode it. That make PKCE challenge. No keep plaintext secret lying in cave.`
+2. `# Same idempotency_key come back but payload_hash not same? Me say NO! Give back 409 Conflict.`
+3. `# fsync tmp_path to disk first. Then call os.replace. So if crash come, target_path never stay half-written.`
+4. `# Send ping. Wait two ping_interval. No pong frame come back? Close WebSocket with code 1001.`
+5. `# Big import done? Run TRUNCATE WAL checkpoint. Then write-ahead log no stay too fat on disk.`
+
+**Test 11 Input Comments (Mixed Instructions, Prohibitions, Behavior Descriptions):**
+1. `# Run database migrations with --lock-timeout=5s before deploying the new worker image.`
+2. `# Never log raw authorization headers or bearer tokens in exception handlers.`
+3. `# Exponential jitter spreads retry spikes across clients when the upstream cache restarts.`
+4. `# The background sweeper evicts expired session keys every 60 seconds in batches of 500.`
+5. `# Keep max_inflight below 128 because each pending request holds a 4 MB decode buffer in RAM.`
+
+**Test 11A (Baseline):**
+1. `# Ugh! Run database migrations with --lock-timeout=5s first. Then ship new worker image. Not other way. Order big deal!`
+2. `# NO put raw authorization header or bearer token in log when exception handler catch bad thing. Never! Bad man steal token, steal cave!`
+3. `# When upstream cache wake up from big sleep, all clients try again same time. Exponential jitter spread retry spikes out, so not all rocks hit cave at once.`
+4. `# Background sweeper walk cave every 60 seconds. Throw out expired session keys, 500 at time.`
+5. `# Keep max_inflight less than 128! Each pending request hold 4 MB decode buffer in RAM. Too many, RAM cave fill up. Bad.`
+
+**Test 11B (+ `Ug` Convention):**
+1. `# Ug run database migrations with --lock-timeout=5s first. Then Ug ship new worker image. No ship before!`
+2. `# Ug never put raw authorization headers or bearer tokens in log when exception go boom. Ug no leak secret rock!`
+3. `# When upstream cache wake up again, exponential jitter spread retry rush across clients. No all clients smash at once.`
+4. `# Background sweeper wake up every 60 seconds. It throw out dead session keys, 500 at a time.`
+5. `# Ug keep max_inflight below 128! Each pending request hold 4 MB decode buffer in RAM. Too many request, cave run out of RAM.`
+
 ## What this history does not show
 
 - No CI logs are stored. The Windows and macOS failures are inferred from the order and content of commits, not read

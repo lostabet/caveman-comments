@@ -102,6 +102,14 @@ This was a trade, not a free win. The current release has:
 - no tool to convert existing comments and restore them later;
 - one short live test, with Claude Code at project scope, for `0.1.0-alpha.1` (see [compatibility](docs/COMPATIBILITY.md)).
 
+## The diagnostic series and the `Ug` convention
+
+After the voice corrections, the Creative Director asked for eleven single-variable tests rather than more rewrites of
+the skill text. The series is recorded in [docs/QA_HISTORY.md](docs/QA_HISTORY.md) (Phase 7). It showed that a short
+preservation checklist kept meaning better than extra voice rules or examples, and that a `Ug` reader-addressing rule was
+applied correctly in its one test. The Creative Director then chose Option F (baseline, checklist and `Ug`). That choice is
+a creative preference, and the record keeps it apart from the measured findings.
+
 ## Lessons
 
 1. Restate the goal as what the user does and sees, and test the design against that sentence first.
