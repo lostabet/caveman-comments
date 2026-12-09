@@ -111,8 +111,48 @@ This was a trade, not a free win. The current release has:
 5. Keep the old work. The archive branch records what was learned, including the shell and file-safety details, for
    anyone who builds a rewriting tool later.
 
+## The human in the loop: one owner, many hats
+
+This project was built by an AI coding agent working for one human owner. Over the course of development the owner picked
+up the following titles. None was assigned; each appeared the first time its absence cost something.
+
+| Role | Why it became necessary |
+|---|---|
+| Founder | Someone had to say what the thing was for: install once, code normally, get caveman comments. |
+| Product Owner | Version 1 answered a different question from the goal, so someone had to keep asking which one was being answered. |
+| Project Lead | The work came in rounds, and each round needed a decision on what came next. |
+| Creative Director | A syllable count can be passed by a comment that is not funny. Only a person can tell. |
+| QA Lead | A green test run on Linux said nothing about Windows, and tests that check wording say nothing about meaning. |
+| Senior QA Analyst | The first live test looked like a pass. Reading the output line by line showed comments that had lost their instructions. |
+| Requirements Engineer | "Caveman" turned out to mean simple words with the same message, not fewer words and not more rocks. |
+| Release Manager | A target of `0.1.0-alpha.1` had to mean only what had been tested. |
+| Technical Editor | Documents drifted into claiming more than the tests showed, or kept old tool talk. |
+| Scope Control Manager | The engine had grown to thousands of lines, and the fix for a misunderstanding kept being more engine. |
+| AI Supervisor | The agent reported its own work as done, and sometimes it was not. |
+| Chief Common Sense Officer | Asking "would a maintainer know what to do from this comment?" caught what no checker did. |
+| Department of Redundancy Prevention | The same thing was being written in several places, and the same question being asked again. |
+
+What the roles caught, taken from this repository:
+
+- **AI mistakes:** a comment that said `Clock that no go in reverse.` where the original said to *use* the clock; added
+  rocks, fire and meat where `cache` or `lock` was clearer.
+- **Premature quality assessments:** a Windows fix whose title claimed success and was followed by two more fixes, one of
+  them a skipped test; a first live test recorded as passing before anyone had compared the comments with the originals.
+- **Scope creep:** a rewriting engine with many modes, hooks and a bundled dictionary, for a goal a two-file skill
+  meets.
+- **Misunderstandings:** a style turned into a specification (see above).
+
+The details, with the actual prompts, code and comments, are in [docs/QA_HISTORY.md](docs/QA_HISTORY.md).
+
+On cost: the owner reported the token consumption of the session as 44.2 million at one point and 48.6 million three
+turns later, a rise of about 4.4 million in three turns. These figures were reported by the owner; this repository does not record how they were measured, and the page does not claim they are exact.
+
+The titles are a joke. The corrections are not: each one is a commit, a test or a changed sentence that can be found in
+the history.
+
 ## Further reading
 
+- The QA and testing history: [docs/QA_HISTORY.md](docs/QA_HISTORY.md)
 - The current design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - Records of the change: [skill](changes/skill-minimal.md), [installer](changes/installer-simple.md),
   [documents](changes/docs-alpha.md)
