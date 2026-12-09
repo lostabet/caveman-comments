@@ -1,0 +1,1 @@
+Write semver.py: a Python module that parses semantic version strings (including pre-release and build metadata), compares two versions by the SemVer 2.0.0 precedence rules, and has a function that picks the highest version from a list. Raise a ValueError with a clear message for strings that are not valid versions.

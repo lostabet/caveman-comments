@@ -1,0 +1,34 @@
+I wrote `rotate_backups.sh`, but I haven't run it. Every attempt to make it executable, check its syntax or run a test was blocked waiting for permission, so treat it as untested for now.
+
+**Usage:** `rotate_backups.sh [-n N] SOURCE_DIR BACKUP_DIR` (N defaults to 7 and must be at least 1; `-h` shows help).
+
+**Archive names:** `backup_<name>-<hash>_<YYYYMMDDTHHMMSSZ>.tar.gz`
+- `<name>` is the source folder's name, with any unusual characters replaced by `_`.
+- `<hash>` is the first 8 characters of a sha256 of the source's real path. Two different sources with the same folder name (say `/a/www` and `/b/www`) can share a backup directory without one deleting the other's archives.
+- The timestamp is in UTC, so sorting by name is the same as sorting by age.
+
+**Refusing when the backup directory is inside the source:**
+- It compares real paths with symlinks resolved, so tricks like `src/../src/x` or a symlink pointing into the source are caught.
+- It checks once before creating the backup directory, so nothing gets created inside the source, and again after creating it in case a symlink changed in between.
+- A neighbouring folder with a similar name, like `/data/src2` next to `/data/src`, isn't treated as inside it. A source of `/` is always refused.
+
+**Never deleting files that aren't its own archives:**
+- A file is only deleted if it's a regular file (not a symlink or directory) whose name has the exact prefix and hash for this source, a timestamp in exactly the expected format, and ends in `.tar.gz`. Anything else in the backup directory is left alone.
+- Old archives are only removed after the new one is complete and in its final place. If `tar` fails, nothing is deleted.
+- The archive is first written to a hidden temp file that can't be mistaken for a real archive. It's then moved into place with `mv -n`, so a second run in the same second fails instead of overwriting.
+
+**Things to know:**
+- Any non-zero exit from `tar` counts as a failure, including GNU tar's exit 1 ("file changed as we read it"). In that case the partial archive is thrown away and nothing is rotated.
+- The inside-the-source check works on paths, so bind mounts can get past it.
+- There's no locking, so don't run two copies against the same backup directory at once.
+- It needs GNU coreutils (`realpath -m`, `sha256sum`, `mv -n`).
+- The comments in the script follow your project's caveman-comments rule; error messages and help text are in normal English.
+
+**To check it yourself:**
+```bash
+chmod +x rotate_backups.sh && bash -n rotate_backups.sh
+mkdir -p /tmp/t/src && echo hi > /tmp/t/src/f
+./rotate_backups.sh -n 3 /tmp/t/src /tmp/t/bk     # should create an archive
+./rotate_backups.sh /tmp/t/src /tmp/t/src/bk      # should refuse, exit 2
+```
+To test rotation, put a few fake older archives with the matching name pattern plus some unrelated files in the backup directory. If you allow the commands, I can run a fuller test: decoy files, symlinks, the same-second collision, and the inside-the-source edge cases.

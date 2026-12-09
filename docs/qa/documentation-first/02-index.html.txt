@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<!--
+  Countdown timer page. This file hold only the bones (structure).
+  - style.css make it look good and fit small phone screen.
+  - app.js make it tick: read inputs, run clock, flip buttons, change tab title.
+  No library. No build step. Ug just open this file in browser, it work.
+  app.js find things by id, so Ug no rename any id here without fix app.js too.
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <!-- This line tell phone: use real screen width, no zoom out like big desktop page. Without it, phone show tiny page. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Start title. app.js swap it for time left (like "04:59 · Countdown") while clock go. -->
+  <title>Countdown Timer</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- One card in middle of screen. It hold everything. -->
+  <main class="card">
+    <h1>Countdown</h1>
+
+    <!--
+      Big time show. app.js write "MM:SS" in here every tick.
+      role="timer" and aria-live="off" tell screen reader: this is clock, but no shout every second (too noisy).
+    -->
+    <div id="display" class="display" role="timer" aria-live="off">00:00</div>
+
+    <!--
+      Input form. Ug type minutes and seconds here.
+      It is real <form>, so press Enter on phone keyboard also start clock (app.js catch "submit").
+      app.js lock these inputs while clock run or pause, so number no change under feet.
+    -->
+    <form id="timer-form" class="inputs" novalidate>
+      <label class="field">
+        <span>Minutes</span>
+        <!-- inputmode="numeric" make phone show number pad, not full letter keyboard. -->
+        <input id="minutes" type="number" inputmode="numeric" min="0" max="999" step="1" value="5">
+      </label>
+      <span class="colon" aria-hidden="true">:</span>
+      <label class="field">
+        <span>Seconds</span>
+        <input id="seconds" type="number" inputmode="numeric" min="0" max="59" step="1" value="0">
+      </label>
+    </form>
+
+    <!-- Bad input word go here (like zero time). aria-live="polite" make screen reader say it when it show. -->
+    <p id="message" class="message" aria-live="polite"></p>
+
+    <!--
+      Buttons. Start and Pause share one button: app.js change its words
+      ("Start" / "Pause" / "Resume") to match clock state.
+      Button type="submit" so it fire form submit; Reset is type="button" so it no submit.
+    -->
+    <div class="buttons">
+      <button id="start-pause" type="submit" form="timer-form" class="btn primary">Start</button>
+      <button id="reset" type="button" class="btn">Reset</button>
+    </div>
+  </main>
+
+  <!-- Script go last so all elements above exist when it run. "defer" also make sure of this. -->
+  <script src="app.js" defer></script>
+</body>
+</html>

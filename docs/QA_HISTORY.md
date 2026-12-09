@@ -701,6 +701,23 @@ The work itself was split four ways:
 A pass or fail recorded on this page as "the owner's reading" is Nate's acceptance decision. A verification by Gemini or
 a development test by Claude is evidence for that decision, not the decision itself.
 
+## Phase 9: fresh sessions after the documentation-first change
+
+The skill now asks for thorough documentation, scoped by purpose (docstrings and doc-comment prose get the voice; tags,
+types, metadata and error messages do not). Three fresh sessions wrote a shell script, a web page and a Python module
+from requests that never mentioned comments. Full outputs: `docs/qa/documentation-first/`; reading notes:
+[COMPATIBILITY.md](COMPATIBILITY.md). The skill switched on by itself, documentation was far more thorough, docstrings
+and JSDoc prose were in the voice, and error messages and chat stayed normal.
+
+Problems kept in the record:
+
+- `Ug` was misused in several places, standing for the end user of the page or script rather than the reader of the
+  comment. The convention was verified on only five comments (Test 11) and this run shows it does not always hold.
+- Prehistoric props (`rock`) returned in two headers.
+- Nothing here was executed beyond a doctest and syntax checks.
+
+This is a record of what was produced, not creative approval.
+
 ## What this history does not show
 
 - No CI logs are stored. The Windows and macOS failures are inferred from the order and content of commits, not read

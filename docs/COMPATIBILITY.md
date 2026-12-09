@@ -209,6 +209,47 @@ What was observed:
 Passing automated tests does not establish that the voice is good. Whether the comments are what the Creative Director
 wants is for that review to decide, from the files above. Three sessions, three languages, one model.
 
+## Fresh-session test on unfamiliar tasks (documentation-first skill)
+
+2026-12-09, Claude Code 2.1.339, Linux, project-scope install of the skill with the documentation-first standard and
+purpose-based scope. Three clean projects under the home folder, one headless session each,
+`--setting-sources project,local --strict-mcp-config`. None of the requests is `rate_limiter.py` or an earlier test task,
+and none mentions comments, documentation, caveman speech, `Ug`, translation or the skill. Exact requests and the complete
+generated files are kept in [qa/documentation-first/](qa/documentation-first/) for Creative Director review. One
+absolute path in a chat reply was replaced by `<project folder>`; nothing else was edited.
+
+| Request | Request file | Output | Chat reply |
+|---|---|---|---|
+| Bash backup rotation script | [01](qa/documentation-first/01-shell-request.txt) | [rotate_backups.sh](qa/documentation-first/01-rotate_backups.sh.txt) (317 lines) | [chat](qa/documentation-first/chat-sh.txt) |
+| Countdown timer page (HTML, CSS, JS) | [02](qa/documentation-first/02-web-request.txt) | [index.html](qa/documentation-first/02-index.html.txt), [style.css](qa/documentation-first/02-style.css.txt), [app.js](qa/documentation-first/02-app.js.txt) | [chat](qa/documentation-first/chat-web.txt) |
+| Python SemVer module | [03](qa/documentation-first/03-python-request.txt) | [semver.py](qa/documentation-first/03-semver.py.txt) (366 lines) | [chat](qa/documentation-first/chat-py.txt) |
+
+What was observed:
+
+- **Activation:** all three sessions used the style with no mention of it, and each chat reply said it followed the project
+  rule. Chat replies are normal English.
+- **Documentation depth:** much more than in earlier runs. Each file has a long header (purpose, usage, dependencies,
+  exit codes, limits, recovery in the shell script; states and the end-time design in `app.js`; the accepted and
+  rejected shapes in `semver.py`), and the HTML, CSS and shell parts have their own explanations. This is the intended
+  change. It is also a lot of text, which the Creative Director may or may not want.
+- **Purpose-based scope:** the Python docstrings are caveman speech, with `:param:`, `:return:` and `:raises:` tags,
+  names and doctest examples left exact. JSDoc descriptions in `app.js` are caveman speech with tags exact. Error
+  messages (`Invalid version 'v1.2.3': ...`), the shell help text and the page text are normal English.
+- **Code:** `python3 -m doctest` passes on `semver.py`, and `bash -n` and `node --check` pass on the other two. None of
+  the three sessions could run its code. I did not run the shell script or open the page.
+- **`Ug`:** it appears about 45 times. Many uses address the reader correctly (`Ug no rename any id here without fix
+  app.js too.`, `Ug no run two copies on same BACKUP_DIR at same time.`, `so Ug no touch after put in set or dict`).
+  **Several do not follow the convention.** In `app.js`, `index.html` and the shell script, `Ug` often stands for the
+  page's user or the script's user, not the person reading the comment: `Input form. Ug type minutes and seconds here.`,
+  `so Ug can set new time`, `When Ug come back to tab`, `# Ug type path.`. I did not classify every use.
+- **Props:** `Two tools in one rock` style props came back in places: `No outside rocks needed.` (semver header),
+  `WHAT THIS ROCK DO:` (shell header). The Option F text has no rule against props.
+- **Accuracy:** I did not check every claim against the code. Examples not verified: `Works on Python 3.8 and newer`,
+  `bash 4+`, the claim that bind mounts can hide that two paths are the same place.
+
+Passing automated tests does not establish that the voice, the depth or the use of `Ug` is what the Creative Director
+wants. That is for review of the files above. Three sessions, three languages and file types, one model.
+
 ## Agents
 
 | Agent (`--agent`) | Installs skill | Turned on by |

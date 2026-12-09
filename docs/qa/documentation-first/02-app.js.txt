@@ -1,0 +1,228 @@
+/*
+  Countdown timer brain. Loaded by index.html, use elements by id from there.
+  No library. Plain browser JavaScript.
+
+  How clock work (big idea):
+  - Clock no count by "subtract 1 each second". setInterval is lazy and late,
+    and browser slow it way down in hidden tab. Count by subtract would drift.
+  - Instead, on start, clock remember END TIME (Date.now() + time left).
+    Every tick, time left = end time - now. So even if tick come late, number still right.
+  - Tick run every 250ms (not 1000ms) so shown second flip near real edge, not up to 1s late.
+
+  States (stored in `state`):
+  - "idle":    clock no start yet, or just reset. Inputs open.
+  - "running": clock go down. Inputs locked.
+  - "paused":  clock stop, keep time left. Inputs locked. Start button say "Resume".
+  - "done":    hit zero. Inputs open again so Ug can set new time.
+
+  Tab title show time left while running/paused, so Ug see it from other tab.
+*/
+
+'use strict';
+
+// Grab page parts once. If index.html lose any of these ids, these be null and script break. Ug keep ids in sync.
+const display = document.getElementById('display');
+const form = document.getElementById('timer-form');
+const minutesInput = document.getElementById('minutes');
+const secondsInput = document.getElementById('seconds');
+const startPauseBtn = document.getElementById('start-pause');
+const resetBtn = document.getElementById('reset');
+const message = document.getElementById('message');
+
+/** Tab title when clock no run. Also tail end of title while running ("04:59 · Countdown"). */
+const BASE_TITLE = 'Countdown';
+
+/** How often tick run, in milliseconds. Smaller = number flip closer to true second, but more work. 250 is good middle. */
+const TICK_MS = 250;
+
+/** Biggest minutes allowed. Match max="999" on minutes input in index.html. */
+const MAX_MINUTES = 999;
+
+let state = 'idle';     // one of: "idle", "running", "paused", "done"
+let endTime = 0;        // Date.now() millisecond when clock hit zero. Only mean something while "running".
+let remainingMs = 0;    // time left in milliseconds. Fresh while paused; while running, tick refresh it.
+let intervalId = null;  // id from setInterval, so stop() can kill tick. null mean no tick running.
+
+/**
+ * Turn milliseconds into "MM:SS" words.
+ * Round UP to whole second (Math.ceil), so 4.2s left show "00:05", and show "00:00" only when truly zero.
+ * This feel right for countdown: clock no say zero while time still left.
+ * Minutes can go past 59 (like "120:00"); no hours part, on purpose, to keep simple.
+ * @param {number} ms - Time in milliseconds. Below zero treated as zero.
+ * @returns {string} Time like "05:00".
+ */
+function formatTime(ms) {
+  const totalSeconds = Math.max(0, Math.ceil(ms / 1000));
+  const m = Math.floor(totalSeconds / 60);
+  const s = totalSeconds % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+/**
+ * Read minute and second boxes and check them.
+ * Empty box count as 0. Seconds must be 0–59, minutes 0–MAX_MINUTES, both whole numbers, total more than 0.
+ * No side effect: this only read, no change page.
+ * @returns {{ms: number} | {error: string}} Good time in milliseconds, or error words to show Ug.
+ */
+function readInputs() {
+  const rawM = minutesInput.value.trim();
+  const rawS = secondsInput.value.trim();
+  const m = rawM === '' ? 0 : Number(rawM);
+  const s = rawS === '' ? 0 : Number(rawS);
+
+  // Number() give NaN for junk; Number.isInteger catch NaN and also decimals like 1.5.
+  if (!Number.isInteger(m) || m < 0 || m > MAX_MINUTES) {
+    return { error: `Minutes must be a whole number from 0 to ${MAX_MINUTES}.` };
+  }
+  if (!Number.isInteger(s) || s < 0 || s > 59) {
+    return { error: 'Seconds must be a whole number from 0 to 59.' };
+  }
+  const ms = (m * 60 + s) * 1000;
+  if (ms === 0) {
+    return { error: 'Enter a time greater than zero.' };
+  }
+  return { ms };
+}
+
+/**
+ * Paint page to match `state` and `remainingMs`.
+ * Change: big clock words, clock color class, tab title, button words, input lock.
+ * Every state change and every tick call this, so page never out of sync with state.
+ */
+function render() {
+  const time = formatTime(remainingMs);
+  display.textContent = time;
+
+  // Only one state class on clock at a time. toggle(name, bool) add when true, take off when false.
+  display.classList.toggle('running', state === 'running');
+  display.classList.toggle('paused', state === 'paused');
+  display.classList.toggle('done', state === 'done');
+
+  // Tab title: show time when clock live, special words when done, plain name when idle.
+  if (state === 'running') {
+    document.title = `${time} · ${BASE_TITLE}`;
+  } else if (state === 'paused') {
+    document.title = `⏸ ${time} · ${BASE_TITLE}`;
+  } else if (state === 'done') {
+    document.title = `⏰ Time's up! · ${BASE_TITLE}`;
+  } else {
+    document.title = BASE_TITLE;
+  }
+
+  // One button do Start, Pause, and Resume. Words follow state.
+  startPauseBtn.textContent =
+    state === 'running' ? 'Pause' :
+    state === 'paused' ? 'Resume' :
+    'Start';
+
+  // Lock inputs while clock has time in hand (running or paused). Ug must Reset to change time.
+  const locked = state === 'running' || state === 'paused';
+  minutesInput.disabled = locked;
+  secondsInput.disabled = locked;
+}
+
+/**
+ * One tick. Work out time left from end time and now, then paint.
+ * When time left hit zero (or less), stop clock and go "done".
+ * setInterval call this every TICK_MS while running.
+ */
+function tick() {
+  remainingMs = endTime - Date.now();
+  if (remainingMs <= 0) {
+    remainingMs = 0;
+    stopTicking();
+    state = 'done';
+  }
+  render();
+}
+
+/** Kill tick loop if one run. Safe to call when no loop run (do nothing then). */
+function stopTicking() {
+  if (intervalId !== null) {
+    clearInterval(intervalId);
+    intervalId = null;
+  }
+}
+
+/**
+ * Start clock fresh (from idle/done) or keep going (from paused).
+ * From idle/done: read inputs first. If inputs bad, show error and no start.
+ * From paused: no read inputs (they locked anyway), just use saved remainingMs.
+ * Side effect: set endTime, start tick loop, change state to "running".
+ */
+function start() {
+  if (state === 'idle' || state === 'done') {
+    const result = readInputs();
+    if ('error' in result) {
+      message.textContent = result.error;
+      return;
+    }
+    remainingMs = result.ms;
+  }
+  message.textContent = '';
+  endTime = Date.now() + remainingMs;
+  state = 'running';
+  stopTicking(); // safety: never let two tick loops run at once
+  intervalId = setInterval(tick, TICK_MS);
+  render();
+}
+
+/**
+ * Freeze clock. Save exact time left so resume pick up same spot.
+ * Only work when running; other states do nothing.
+ */
+function pause() {
+  if (state !== 'running') return;
+  remainingMs = Math.max(0, endTime - Date.now());
+  stopTicking();
+  state = 'paused';
+  render();
+}
+
+/**
+ * Stop clock and go back to idle. Clock show what inputs say now (if inputs good),
+ * so Ug see full start time again. If inputs bad, show 00:00. Error words get wiped.
+ */
+function reset() {
+  stopTicking();
+  state = 'idle';
+  const result = readInputs();
+  remainingMs = 'ms' in result ? result.ms : 0;
+  message.textContent = '';
+  render();
+}
+
+// Start/Pause button is submit button of form, and Enter key in input also submit form.
+// So one "submit" listener handle both. preventDefault stop browser from reload page (normal form behavior).
+form.addEventListener('submit', (event) => {
+  event.preventDefault();
+  if (state === 'running') {
+    pause();
+  } else {
+    start();
+  }
+});
+
+resetBtn.addEventListener('click', reset);
+
+// While idle or done, big clock follow what Ug type, so Ug see time before press Start.
+// While running or paused, inputs locked, so this no fire then.
+function previewInputs() {
+  if (state !== 'idle' && state !== 'done') return;
+  const result = readInputs();
+  state = 'idle';           // typing after "done" mean Ug set new time; drop the red done look
+  remainingMs = 'ms' in result ? result.ms : 0;
+  message.textContent = ''; // clear old error while Ug fix input; real check happen again on Start
+  render();
+}
+minutesInput.addEventListener('input', previewInputs);
+secondsInput.addEventListener('input', previewInputs);
+
+// Hidden tab may skip ticks for long time. When Ug come back to tab, tick right away so number correct at once,
+// no wait for next interval.
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && state === 'running') tick();
+});
+
+// First paint: show input start value (5:00 by default) on big clock.
+reset();

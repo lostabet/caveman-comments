@@ -1,0 +1,317 @@
+#!/usr/bin/env bash
+#
+# rotate_backups.sh - make one tar.gz of source dir, then throw out old ones.
+#
+# WHAT THIS ROCK DO:
+#   1. Pack whole SOURCE_DIR into one new file in BACKUP_DIR, name have UTC
+#      time stamp in it.
+#   2. Look in BACKUP_DIR for old packs that THIS script make for THIS same
+#      source. Keep newest N packs. Smash the rest.
+#
+# USAGE:
+#   rotate_backups.sh [-n N] SOURCE_DIR BACKUP_DIR
+#   rotate_backups.sh -h
+#
+#   -n N   How many packs to keep, count include the new one. N must be whole
+#          number 1 or more. No -n mean N = 7.
+#   -h     Show help, then leave happy (exit 0).
+#
+# NEED THESE TOOLS (GNU style):
+#   bash 4+, tar with gzip (-z), realpath with -m and -e, sha256sum, date, mv
+#   with -n, mkdir, mktemp, rm. Normal Linux box have all. macOS/BSD stock
+#   tools maybe no have `realpath -m`; Ug install GNU coreutils there.
+#
+# PACK NAME LOOK LIKE:
+#   backup_<name>-<hash>_<YYYYMMDDTHHMMSSZ>.tar.gz
+#   <name>  = last part of source path, odd chars turned into "_".
+#   <hash>  = first 8 hex of sha256 of full real source path. This make two
+#             different sources with same last name (like /a/www and /b/www)
+#             get different packs, so one run no eat other source's packs.
+#   stamp   = UTC time, so clock change for summer time no mess up order.
+#             Stamp sort same as time sort, so plain name sort = age sort.
+#
+# SAFETY RULES (big important, Ug no break these):
+#   * Script say NO and quit if BACKUP_DIR is SOURCE_DIR or live anywhere
+#     inside it. Else pack would try to swallow itself and every new pack
+#     hold all old packs. Check use real paths with symlinks followed, and
+#     check again after BACKUP_DIR made, in case symlink trick.
+#   * Script only ever delete files that match own exact name shape for
+#     this source: right prefix, right hash, stamp of exact right shape,
+#     ".tar.gz" end, plain regular file, not symlink. Any other file in
+#     BACKUP_DIR - other stuff, other sources' packs, dirs, links - never
+#     touched.
+#   * Old packs only deleted AFTER new pack fully made and in place. If tar
+#     fail, nothing old get deleted.
+#   * New pack never write over file that already there (mv -n). If two runs
+#     happen in same second, second run fail instead of clobber.
+#
+# EXIT CODES:
+#   0  All good: pack made, old ones trimmed.
+#   1  Runtime fail: tar break, mv collide, can't make dir, delete fail.
+#   2  Bad use: wrong args, bad N, source not dir, backup inside source.
+#
+# LIMITS (Ug know before trust):
+#   * Inside-check work on paths. Bind mounts or hard-linked dirs can hide
+#     that two paths are same place; check no can see that.
+#   * Any tar nonzero exit (even GNU tar exit 1 "file changed as we read
+#     it") count as fail. Half-good pack get thrown out, no rotation. This
+#     on purpose: better no new pack than quiet broken one.
+#   * If source move to new path, hash change, so old packs under old path
+#     no longer count for rotation. They stay. Ug clean those by hand.
+#   * No locking. Ug no run two copies on same BACKUP_DIR at same time.
+#
+# RECOVERY:
+#   Restore pack: tar -xzf backup_<...>.tar.gz -C /some/place
+#   Pack hold one top folder named same as source folder.
+#   If run die mid-tar, file ".rotate_backups.tmp.XXXXXX" may stay in
+#   BACKUP_DIR (only if script killed hard, like kill -9). Ug safe to delete it.
+
+set -euo pipefail
+
+# Plain C locale so sort and char classes act same on every box. Name sort
+# must match time sort; fancy locales can sort odd.
+export LC_ALL=C
+
+# Script name for messages. Only for show, no logic use it.
+readonly PROG=${0##*/}
+
+# How many packs keep when no -n given. 7 = one week if run once a day.
+readonly DEFAULT_KEEP=7
+
+# Fixed front part of every pack name. Part of "is this my file?" check.
+# Ug change this and old packs no longer match, so they never get rotated.
+readonly ARCHIVE_PREFIX="backup_"
+
+# Fixed tail part of every pack name.
+readonly ARCHIVE_SUFFIX=".tar.gz"
+
+# Shape the stamp part must have to count as ours: 8 digits date, "T",
+# 6 digits time, "Z" for UTC. Must match date format used in main below.
+readonly STAMP_REGEX='^[0-9]{8}T[0-9]{6}Z$'
+
+# Path of temp pack while tar still work. Empty mean no temp file live.
+# Global so cleanup trap can find it.
+TMP_ARCHIVE=""
+
+# usage - print help text to stdout.
+# No args. No side effect except print. Always return 0.
+usage() {
+    cat <<EOF
+Usage: $PROG [-n N] SOURCE_DIR BACKUP_DIR
+
+Create a timestamped tar.gz of SOURCE_DIR in BACKUP_DIR, then delete the
+oldest archives this script created for SOURCE_DIR so only the newest N remain.
+
+Options:
+  -n N   Number of archives to keep, including the new one (default: $DEFAULT_KEEP, minimum: 1)
+  -h     Show this help and exit
+
+BACKUP_DIR must not be SOURCE_DIR or inside it. Only files matching this
+script's own archive naming pattern for SOURCE_DIR are ever deleted.
+EOF
+}
+
+# die - print error to stderr and quit whole script.
+# $1 = exit code to use. Rest = message words (normal English).
+# Side effect: exit. EXIT trap still run, so temp file get cleaned.
+die() {
+    local code=$1
+    shift
+    printf '%s: error: %s\n' "$PROG" "$*" >&2
+    exit "$code"
+}
+
+# cleanup - EXIT trap. If temp pack still live (tar fail, mv fail, or
+# script killed by signal bash can catch), remove it.
+# Only remove TMP_ARCHIVE, which this run made with mktemp. Never touch
+# other file. Not fire on kill -9; see RECOVERY note at top.
+cleanup() {
+    if [[ -n $TMP_ARCHIVE && -e $TMP_ARCHIVE ]]; then
+        rm -f -- "$TMP_ARCHIVE"
+    fi
+}
+trap cleanup EXIT
+
+# Make INT/TERM go through normal exit path so EXIT trap run and clean
+# temp file. 130/143 = usual shell codes for those signals.
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+# is_inside CHILD PARENT - say if CHILD path is PARENT or deeper in PARENT.
+# Both args must be absolute, clean real paths (from realpath), no ending
+# slash except root "/".
+# Return 0 = yes inside (or same). Return 1 = no.
+# Why add "/" before compare: so /data/src2 no count as inside /data/src.
+is_inside() {
+    local child=$1 parent=$2
+    # Root hold everything. Every path inside "/".
+    [[ $parent == / ]] && return 0
+    [[ $child == "$parent" || $child == "$parent"/* ]]
+}
+
+main() {
+    local keep=$DEFAULT_KEEP
+    local opt
+
+    # Read flags. Leading ":" mean getopts let us print own error words.
+    while getopts ':n:h' opt; do
+        case $opt in
+            n) keep=$OPTARG ;;
+            h) usage; exit 0 ;;
+            :) die 2 "option -$OPTARG requires an argument" ;;
+            \?) die 2 "unknown option -$OPTARG (see -h)" ;;
+        esac
+    done
+    shift $((OPTIND - 1))
+
+    [[ $# -eq 2 ]] || { usage >&2; die 2 "expected SOURCE_DIR and BACKUP_DIR"; }
+
+    # N must be plain digits, no sign, no space. Then must be 1 or more.
+    # N=0 not allowed: that would delete pack just made, which is silly.
+    # Leading zeros cut with 10# so "08" no read as bad octal.
+    [[ $keep =~ ^[0-9]+$ ]] || die 2 "-n must be a positive integer, got '$keep'"
+    keep=$((10#$keep))
+    (( keep >= 1 )) || die 2 "-n must be at least 1"
+
+    local src_arg=$1 dst_arg=$2
+
+    # --- Check source -----------------------------------------------------
+    # Source must already be real dir we can read and walk into.
+    [[ -d $src_arg ]] || die 2 "source '$src_arg' is not a directory"
+    [[ -r $src_arg && -x $src_arg ]] || die 2 "source '$src_arg' is not readable"
+
+    # Real path: absolute, all symlinks followed, no "..". Used for inside
+    # check AND for hash, so same dir always give same hash no matter how
+    # Ug type path.
+    local src
+    src=$(realpath -e -- "$src_arg") || die 2 "cannot resolve source '$src_arg'"
+
+    # --- Inside check, round 1 (before make anything) ----------------------
+    # BACKUP_DIR may not exist yet. realpath -m resolve the parts that exist
+    # (symlinks too) and just clean up the rest. Check now so script no
+    # create dir inside source before it say no.
+    local dst
+    dst=$(realpath -m -- "$dst_arg") || die 2 "cannot resolve backup dir '$dst_arg'"
+    if is_inside "$dst" "$src"; then
+        die 2 "backup dir '$dst' is inside source dir '$src'; refusing to run"
+    fi
+
+    # --- Make backup dir if missing ---------------------------------------
+    if [[ ! -d $dst_arg ]]; then
+        # If name exist but not dir (plain file, broken link), stop. No
+        # mkdir over it.
+        [[ ! -e $dst_arg && ! -L $dst_arg ]] || die 2 "backup path '$dst_arg' exists and is not a directory"
+        mkdir -p -- "$dst_arg" || die 1 "cannot create backup dir '$dst_arg'"
+    fi
+
+    # --- Inside check, round 2 (after dir surely exist) -------------------
+    # Now resolve for real with -e. Catch case where some path part was
+    # symlink made or changed between round 1 and now. Use this real path
+    # for all later work so later steps no follow surprise links.
+    dst=$(realpath -e -- "$dst_arg") || die 1 "cannot resolve backup dir '$dst_arg'"
+    if is_inside "$dst" "$src"; then
+        die 2 "backup dir '$dst' is inside source dir '$src'; refusing to run"
+    fi
+    [[ -w $dst && -x $dst ]] || die 2 "backup dir '$dst' is not writable"
+
+    # --- Build name parts ---------------------------------------------------
+    # Last part of source path. Root "/" never get here: everything inside
+    # "/" so inside check already said no.
+    local src_parent src_base
+    src_parent=$(dirname -- "$src")
+    src_base=$(basename -- "$src")
+
+    # Safe name: swap every char not letter/digit/dot/dash/underscore for
+    # "_". Keep file name easy for shell and no slash or glob chars.
+    local safe_name=${src_base//[^A-Za-z0-9._-]/_}
+
+    # Short hash of full real source path. 8 hex = 32 bits, plenty to tell
+    # apart the few sources one backup dir hold. Only used to tell which
+    # packs belong to which source, not for security.
+    local src_hash
+    src_hash=$(printf '%s' "$src" | sha256sum | cut -c1-8)
+
+    # Every pack for this source start with this exact string.
+    local name_prefix="${ARCHIVE_PREFIX}${safe_name}-${src_hash}_"
+
+    # UTC stamp. Format MUST match STAMP_REGEX above or new pack would not
+    # count as ours and never get rotated.
+    local stamp
+    stamp=$(date -u +%Y%m%dT%H%M%SZ)
+    local final="$dst/${name_prefix}${stamp}${ARCHIVE_SUFFIX}"
+
+    # --- Make the pack ------------------------------------------------------
+    # Write to temp file in same dir first. Temp name start with dot and
+    # no match pack shape, so rotation never see half-done pack as real
+    # one. Same dir mean final mv is quick rename, not copy.
+    TMP_ARCHIVE=$(mktemp -- "$dst/.rotate_backups.tmp.XXXXXX") \
+        || die 1 "cannot create temp file in '$dst'"
+
+    # -C parent + base name: pack hold one top folder "src_base/...", not
+    # full absolute path. Restore go wherever Ug want.
+    # Any nonzero tar exit = fail. See LIMITS note at top for why.
+    if ! tar -czf "$TMP_ARCHIVE" -C "$src_parent" -- "$src_base"; then
+        die 1 "tar failed; no archive created and nothing deleted"
+    fi
+
+    # Move temp to final name, but -n mean never overwrite. If file with
+    # same name already there (two runs same second), mv do nothing and
+    # temp file still exist - so check temp still there to spot it.
+    mv -n -- "$TMP_ARCHIVE" "$final" || die 1 "cannot move archive into place"
+    if [[ -e $TMP_ARCHIVE ]]; then
+        die 1 "archive '$final' already exists; not overwriting (ran twice in one second?)"
+    fi
+    TMP_ARCHIVE=""   # Temp now is final pack. Trap must NOT delete it.
+    printf 'Created %s\n' "$final"
+
+    # --- Find own packs -----------------------------------------------------
+    # nullglob: if glob match nothing, get empty list, not literal "*" text.
+    # Glob only rough first filter. Each hit then pass strict checks:
+    #   - plain regular file, not symlink (no follow link to delete far file)
+    #   - middle part exactly stamp shape
+    # name_prefix only has safe chars [A-Za-z0-9._-], so no glob trick in it.
+    shopt -s nullglob
+    local -a ours=()
+    local path name middle
+    for path in "$dst/$name_prefix"*"$ARCHIVE_SUFFIX"; do
+        [[ -f $path && ! -L $path ]] || continue
+        name=${path##*/}
+        middle=${name#"$name_prefix"}
+        middle=${middle%"$ARCHIVE_SUFFIX"}
+        [[ $middle =~ $STAMP_REGEX ]] || continue
+        ours+=("$path")
+    done
+    shopt -u nullglob
+
+    # Glob give sorted list in C locale, and stamp make name sort = age
+    # sort, oldest first. Still sort here by hand so order no depend on
+    # glob detail. Names have no newline (safe chars only), so line sort ok.
+    local -a sorted=()
+    if (( ${#ours[@]} > 0 )); then
+        mapfile -t sorted < <(printf '%s\n' "${ours[@]}" | sort)
+    fi
+
+    # --- Rotate -------------------------------------------------------------
+    # Keep last `keep` items (newest). Delete everything before them.
+    # New pack is newest, so it always kept since keep >= 1.
+    local total=${#sorted[@]}
+    local excess=$(( total - keep ))
+    local i failed=0
+    if (( excess > 0 )); then
+        for (( i = 0; i < excess; i++ )); do
+            # Delete fail (perms etc.) no stop loop; try rest, then exit 1
+            # at end so Ug know something left behind.
+            if rm -f -- "${sorted[i]}"; then
+                printf 'Deleted %s\n' "${sorted[i]}"
+            else
+                printf '%s: warning: could not delete %s\n' "$PROG" "${sorted[i]}" >&2
+                failed=1
+            fi
+        done
+    fi
+
+    printf 'Kept %d of %d archive(s) for %s\n' "$(( total < keep ? total : keep ))" "$total" "$src"
+    (( failed == 0 )) || die 1 "some old archives could not be deleted"
+}
+
+main "$@"

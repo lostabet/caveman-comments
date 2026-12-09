@@ -1,0 +1,202 @@
+/*
+  Look for countdown page (index.html).
+  Plan: phone first. Base rules fit small screen (about 320px wide and up).
+  Card grow to max 420px on big screen, then stop and sit in middle.
+  Colors live in custom properties on :root, so Ug change theme in one place.
+  Dark mode come for free from prefers-color-scheme block at bottom.
+  Classes used by app.js: "running", "paused", "done" on .display. Ug no rename them without fix app.js.
+*/
+
+:root {
+  --bg: #f3f4f6;          /* page back color */
+  --card: #ffffff;        /* card back color */
+  --text: #111827;        /* main word color */
+  --muted: #6b7280;       /* soft word color for labels */
+  --accent: #2563eb;      /* main button and running clock color */
+  --accent-text: #ffffff; /* word color on top of accent */
+  --border: #d1d5db;      /* thin lines around inputs and buttons */
+  --warn: #b45309;        /* paused clock color */
+  --done: #dc2626;        /* time-up clock color and error words */
+}
+
+/* border-box: width include padding and border. Make sizing math simple, no surprise overflow on phone. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/*
+  Body is flex box that center card both ways.
+  min-height use 100dvh (dynamic viewport height) so phone address bar no push card off screen.
+  First line 100vh is fallback for old browser that no know dvh; new browser take second line.
+*/
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+/* Card: full width on phone, but no wider than 420px on big screen. */
+.card {
+  width: 100%;
+  max-width: 420px;
+  background: var(--card);
+  border-radius: 16px;
+  padding: 24px 20px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  text-align: center;
+}
+
+h1 {
+  margin: 0 0 8px;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/*
+  Big clock numbers.
+  clamp() make size grow with screen width (18vw) but never smaller than 3rem or bigger than 5rem.
+  tabular-nums make every digit same width, so numbers no wiggle left-right each tick.
+*/
+.display {
+  font-size: clamp(3rem, 18vw, 5rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  margin: 8px 0 20px;
+  transition: color 0.2s;
+}
+
+/* Clock color tell state. app.js put one of these classes on .display. */
+.display.running { color: var(--accent); }
+.display.paused  { color: var(--warn); }
+.display.done    { color: var(--done); animation: blink 1s steps(2, start) 3; }
+
+/* Time-up blink: three blinks, then stop. steps() make hard on/off, no fade. */
+@keyframes blink {
+  to { visibility: hidden; }
+}
+
+/* Input row: minutes box, colon, seconds box, all in one line. */
+.inputs {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 8px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+/*
+  Number inputs.
+  font-size 1.25rem (20px) is on purpose: iPhone Safari zoom whole page when input text under 16px.
+  Ug no shrink below 16px or phone zoom again.
+*/
+.field input {
+  width: 6rem;
+  padding: 10px;
+  font-size: 1.25rem;
+  text-align: center;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.field input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Locked inputs (clock run or pause) look faded so Ug know no can type. */
+.field input:disabled {
+  opacity: 0.5;
+}
+
+.colon {
+  font-size: 1.5rem;
+  font-weight: 700;
+  padding-bottom: 10px; /* push colon down to line up with input boxes, not labels */
+}
+
+/* Error words. min-height hold space even when empty, so buttons no jump when message show. */
+.message {
+  min-height: 1.25em;
+  margin: 12px 0;
+  font-size: 0.9rem;
+  color: var(--done);
+}
+
+/* Two buttons side by side, each take half width. */
+.buttons {
+  display: flex;
+  gap: 12px;
+}
+
+/*
+  Buttons are big: min-height 48px is good finger size on touch screen.
+  flex: 1 make both buttons same width.
+*/
+.btn {
+  flex: 1;
+  min-height: 48px;
+  font-size: 1.05rem;
+  font-weight: 600;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  cursor: pointer;
+  touch-action: manipulation; /* stop double-tap zoom delay on phone, so tap feel quick */
+}
+
+.btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Very narrow phone (under 360px): squeeze inputs and padding so row no overflow. */
+@media (max-width: 359px) {
+  .card { padding: 20px 14px; }
+  .field input { width: 4.75rem; }
+}
+
+/* Dark mode. Only swap color values; all layout rules above stay same. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #3b82f6;
+    --border: #334155;
+    --warn: #f59e0b;
+    --done: #f87171;
+  }
+}

@@ -1,0 +1,1 @@
+Make a small web page, as one index.html with a separate style.css and app.js, with a countdown timer: the user enters minutes and seconds, can start, pause and reset, the page title shows the remaining time, and the layout works on a phone screen. No libraries.

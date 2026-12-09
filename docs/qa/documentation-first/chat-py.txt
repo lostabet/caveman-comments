@@ -1,0 +1,23 @@
+I've written `semver.py`, but I haven't run it yet: the test command needed your approval and didn't go through.
+
+**What it provides:**
+- **`parse(text)`** (also `Version.parse`) turns a string into a `Version` with `major`, `minor`, `patch`, `prerelease` and `build`. It follows SemVer 2.0.0 strictly. It rejects a leading `v`, spaces, leading zeros in the core numbers or numeric pre-release identifiers, empty identifiers, disallowed characters, non-ASCII digits, and anything that isn't exactly three core numbers.
+- **Error messages** say which part failed and why, e.g. `Invalid version 'v1.2.3': expected MAJOR.MINOR.PATCH with exactly three dot-separated numbers, got 'v1.2.3' (a leading 'v' is not allowed)`. Passing something that isn't a string raises `TypeError` instead.
+- **`compare(a, b)`** returns -1, 0 or 1 using the spec's precedence rules. Numbers compare by value. Numeric pre-release identifiers sort below text ones. A version without a pre-release ranks higher than the same version with one. Build metadata is ignored. It accepts strings or `Version` objects.
+- **`max_version(iterable)`** returns the winning item exactly as you passed it in, so the build metadata is kept. If several tie, the first one wins. An empty input raises `ValueError`, and one invalid string anywhere in the list makes the whole call fail rather than being skipped.
+- **`Version` objects** support `<`, `==` and so on, plus hashing and `str()`. Because `==` follows precedence, `1.0.0+a == 1.0.0+b` is `True`. To check for an exact string match, compare `str(v)` instead.
+
+The comments and docstrings are in caveman style, as your project's rule requires.
+
+**To check it:** this command runs the spec's ordering example plus a set of valid and invalid strings:
+```bash
+python3 -c "
+from semver import *
+o=['1.0.0-alpha','1.0.0-alpha.1','1.0.0-alpha.beta','1.0.0-beta','1.0.0-beta.2','1.0.0-beta.11','1.0.0-rc.1','1.0.0','2.0.0']
+assert all(compare(a,b)==-1 for a,b in zip(o,o[1:])); assert max_version(o)=='2.0.0'
+for b in ['1.2','v1.2.3','01.2.3','1.2.3-01','1.2.3-a..b','1.2.3+']:
+    try: parse(b); print('ACCEPTED',b)
+    except ValueError as e: print(e)
+"
+```
+If you approve it, I'll run it.

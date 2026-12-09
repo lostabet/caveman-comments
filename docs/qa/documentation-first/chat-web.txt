@@ -1,0 +1,12 @@
+I've made the countdown timer as three files in `<project folder>`: `index.html`, `style.css` and `app.js`, with no libraries. I haven't opened it in a browser, and the syntax check with `node --check` didn't run because it needed approval, so none of it is tested yet. To try it, open `index.html` directly; no server is needed.
+
+**How it works:**
+- **Input:** there are boxes for minutes (0–999) and seconds (0–59). The big clock shows what you type before you start. Pressing Enter also starts the timer, which is handy on a phone keyboard.
+- **Start / Pause / Resume:** one button does all three, and its label changes to match. The time boxes are locked while the timer is running or paused, so the time can't change mid-countdown.
+- **Reset:** stops the timer and goes back to the time in the boxes.
+- **Wrong input:** a zero time, decimals or out-of-range numbers show a short error message, and the timer won't start.
+- **Page title:** shows `04:59 · Countdown` while running, `⏸ 04:59 · Countdown` while paused, and `⏰ Time's up! · Countdown` at zero. At zero the clock also turns red and blinks three times.
+- **Accuracy:** the timer works out the time left from a saved end time instead of counting down one second at a time. That keeps it from drifting, and it stays correct when you switch to another tab and come back.
+- **Phone layout:** the card fills a narrow screen and stops at 420px wide on larger ones. The buttons are big enough to tap easily, the clock text scales with the screen width, and the input text is large enough that iPhone Safari won't zoom in when you tap a box. It also switches to a dark theme if your device uses dark mode.
+
+As your project rule requires, the code comments are written in the caveman style. All text shown on the page is in normal English.

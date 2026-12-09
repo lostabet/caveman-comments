@@ -1,0 +1,366 @@
+"""Semantic Versioning 2.0.0 parse, compare, and pick-biggest tools.
+
+This file know how to read version strings that follow SemVer 2.0.0
+(https://semver.org/spec/v2.0.0.html), how to say which of two versions is
+bigger, and how to grab the biggest version from a pile of them.
+
+No outside rocks needed. Only Python standard library (``re`` and
+``functools``). Works on Python 3.8 and newer.
+
+Shape of a version string, in order, left to right::
+
+    MAJOR.MINOR.PATCH[-PRERELEASE][+BUILD]
+
+* ``MAJOR``, ``MINOR``, ``PATCH``: plain number, only ASCII digits ``0-9``.
+  No leading zero allowed (``01`` bad, ``0`` good, ``10`` good).
+* ``PRERELEASE`` (after first ``-``): one or more dot-split identifiers. Each
+  identifier use only ``[0-9A-Za-z-]``, must not be empty, and if it is all
+  digits it must not have leading zero.
+* ``BUILD`` (after first ``+``): one or more dot-split identifiers. Same
+  letters allowed, must not be empty, but leading zero IS fine here.
+
+Things this file say no to (raise ``ValueError``): leading ``v`` like
+``v1.2.3``, spaces anywhere, missing parts like ``1.2``, extra parts like
+``1.2.3.4``, empty identifiers like ``1.2.3-alpha..1``, and non-ASCII digits.
+
+Public things Ug use:
+
+* ``Version``: one parsed version. Ug can compare with ``<``, ``==``, etc.
+* ``parse(text)``: turn string into ``Version``.
+* ``compare(a, b)``: give ``-1``, ``0``, or ``1``.
+* ``max_version(versions)``: pick biggest from iterable.
+
+Example::
+
+    >>> compare("1.0.0-alpha", "1.0.0")
+    -1
+    >>> max_version(["1.2.3", "1.10.0", "1.10.0-rc.1"])
+    '1.10.0'
+"""
+
+from __future__ import annotations
+
+import re
+from functools import total_ordering
+from typing import Iterable, Tuple, TypeVar, Union
+
+__all__ = ["Version", "parse", "compare", "max_version"]
+
+
+# Number part rule: just "0", or a digit 1-9 then more digits. This say no to
+# leading zero. Class is "[0-9]" and not "\d" on purpose, because "\d" in
+# Python also match fancy Unicode digits like Arabic-Indic numbers, and SemVer
+# only allow plain ASCII digits.
+_NUMERIC_RE = re.compile(r"0|[1-9][0-9]*")
+
+# Identifier letters rule for pre-release and build bits: ASCII letters,
+# ASCII digits, and hyphen. Must be one or more letters long (no empty).
+_IDENT_RE = re.compile(r"[0-9A-Za-z-]+")
+
+# Digits-only check. Used to spot pre-release identifiers that are numbers,
+# because numbers get leading-zero rule and compare by number value.
+_DIGITS_RE = re.compile(r"[0-9]+")
+
+
+def _check_numeric(part: str, name: str, text: str) -> int:
+    """Check one core number part (MAJOR, MINOR, or PATCH) and turn it to int.
+
+    :param part: the raw string bit, like ``"12"``.
+    :param name: human name of the bit (``"major"``, ``"minor"``, ``"patch"``),
+        only used to make error message clear.
+    :param text: whole original version string, only used in error message.
+    :return: the number as ``int``. No upper limit; Python int grow as big as
+        needed.
+    :raises ValueError: if bit empty, have non-digit, or have leading zero.
+    """
+    if part == "":
+        raise ValueError(f"Invalid version {text!r}: {name} version is empty")
+    if not _DIGITS_RE.fullmatch(part):
+        raise ValueError(
+            f"Invalid version {text!r}: {name} version {part!r} must contain only digits"
+        )
+    if not _NUMERIC_RE.fullmatch(part):
+        raise ValueError(
+            f"Invalid version {text!r}: {name} version {part!r} must not have leading zeros"
+        )
+    return int(part)
+
+
+def _check_identifiers(section: str, kind: str, text: str, *, numeric_rule: bool) -> Tuple[str, ...]:
+    """Split pre-release or build section on dots and check each identifier.
+
+    :param section: raw section text with no leading ``-`` or ``+``, like
+        ``"alpha.1"``.
+    :param kind: ``"pre-release"`` or ``"build metadata"``, only for error text.
+    :param text: whole original version string, only for error text.
+    :param numeric_rule: when ``True``, all-digit identifiers must not have
+        leading zero. SemVer want this for pre-release, NOT for build. Ug no
+        turn this on for build, or good strings like ``1.0.0+001`` get rejected.
+    :return: tuple of identifier strings, kept exactly as written so ``str()``
+        give back same text.
+    :raises ValueError: if section empty, any identifier empty, any identifier
+        have bad letter, or (with ``numeric_rule``) a number identifier have
+        leading zero.
+    """
+    if section == "":
+        raise ValueError(f"Invalid version {text!r}: {kind} is empty")
+    identifiers = section.split(".")
+    for ident in identifiers:
+        if ident == "":
+            raise ValueError(
+                f"Invalid version {text!r}: {kind} {section!r} contains an empty identifier"
+            )
+        if not _IDENT_RE.fullmatch(ident):
+            raise ValueError(
+                f"Invalid version {text!r}: {kind} identifier {ident!r} may only contain "
+                f"ASCII letters, digits, and hyphens"
+            )
+        if numeric_rule and _DIGITS_RE.fullmatch(ident) and not _NUMERIC_RE.fullmatch(ident):
+            raise ValueError(
+                f"Invalid version {text!r}: numeric {kind} identifier {ident!r} "
+                f"must not have leading zeros"
+            )
+    return tuple(identifiers)
+
+
+@total_ordering
+class Version:
+    """One parsed SemVer 2.0.0 version.
+
+    Ug normally make this with ``parse()`` or ``Version.parse()``, not by hand.
+    Calling the constructor direct do NOT check anything, so Ug pass only good
+    values there.
+
+    Fields (all read-only by habit; class no stop Ug from changing them, but
+    changing them break hash, so Ug no touch after put in set or dict):
+
+    * ``major``, ``minor``, ``patch``: ``int``, zero or more.
+    * ``prerelease``: tuple of ``str`` identifiers, empty tuple if no
+      pre-release.
+    * ``build``: tuple of ``str`` identifiers, empty tuple if no build
+      metadata.
+
+    Compare and equal rules follow SemVer precedence. Big thing to know: build
+    metadata NOT count for precedence. So ``Version.parse("1.0.0+a") ==
+    Version.parse("1.0.0+b")`` is ``True``, and both have same hash. This keep
+    ``==``, ``<``, and ``hash`` all agree with each other. If Ug need exact
+    string match including build, Ug compare ``str(v)`` instead.
+    """
+
+    __slots__ = ("major", "minor", "patch", "prerelease", "build")
+
+    def __init__(
+        self,
+        major: int,
+        minor: int,
+        patch: int,
+        prerelease: Tuple[str, ...] = (),
+        build: Tuple[str, ...] = (),
+    ) -> None:
+        """Store the five parts. No checking happen here (see class doc)."""
+        self.major = major
+        self.minor = minor
+        self.patch = patch
+        self.prerelease = tuple(prerelease)
+        self.build = tuple(build)
+
+    @classmethod
+    def parse(cls, text: str) -> "Version":
+        """Read a SemVer string and make a ``Version``.
+
+        How it work, step by step:
+
+        1. Cut off build at FIRST ``+``. Everything after is build metadata.
+           Build can not hold another ``+`` because ``+`` not allowed letter.
+        2. In what left, cut off pre-release at FIRST ``-``. Must be first,
+           because pre-release identifiers themselves can hold ``-`` (like
+           ``1.0.0-x-y-z``), but core numbers never can.
+        3. Split core on ``.``; must be exactly three bits.
+        4. Check every bit with helper checkers above.
+
+        :param text: the version string, like ``"1.4.0-beta.2+exp.sha.5114f85"``.
+        :return: new ``Version``.
+        :raises TypeError: if ``text`` not a ``str``.
+        :raises ValueError: if ``text`` not valid SemVer 2.0.0. Message say
+            which part is bad and why.
+        """
+        if not isinstance(text, str):
+            raise TypeError(f"Version must be a string, not {type(text).__name__}")
+        if text == "":
+            raise ValueError("Invalid version '': version string is empty")
+
+        # Step 1: build metadata after first "+".
+        rest, plus, build_text = text.partition("+")
+        build: Tuple[str, ...] = ()
+        if plus:
+            build = _check_identifiers(build_text, "build metadata", text, numeric_rule=False)
+
+        # Step 2: pre-release after first "-".
+        core, dash, pre_text = rest.partition("-")
+        prerelease: Tuple[str, ...] = ()
+        if dash:
+            prerelease = _check_identifiers(pre_text, "pre-release", text, numeric_rule=True)
+
+        # Step 3: core must be exactly MAJOR.MINOR.PATCH.
+        parts = core.split(".")
+        if len(parts) != 3:
+            hint = ""
+            if core[:1] in ("v", "V"):
+                # Common mistake: people write "v1.2.3". SemVer say "v" not part
+                # of version, so give extra tip in message.
+                hint = " (a leading 'v' is not allowed)"
+            raise ValueError(
+                f"Invalid version {text!r}: expected MAJOR.MINOR.PATCH with exactly "
+                f"three dot-separated numbers, got {core!r}{hint}"
+            )
+
+        # Step 4: each core number must be good.
+        major = _check_numeric(parts[0], "major", text)
+        minor = _check_numeric(parts[1], "minor", text)
+        patch = _check_numeric(parts[2], "patch", text)
+
+        return cls(major, minor, patch, prerelease, build)
+
+    def _precedence_key(self) -> tuple:
+        """Make a sort key that follow SemVer precedence rules (spec item 11).
+
+        Plain Python tuple compare on this key give right SemVer order. Key
+        shape is ``(major, minor, patch, pre_key)``:
+
+        * Core numbers compare as numbers first, in that order.
+        * No pre-release beat any pre-release, so no-pre-release get
+          ``(1,)`` and has-pre-release get ``(0, ...)``. Since ``1 > 0``,
+          ``1.0.0`` beat ``1.0.0-alpha``.
+        * Each pre-release identifier become a small tuple:
+
+          - number identifier -> ``(0, int_value, "")``, compare by number value
+            (so ``2 < 10``, not text order).
+          - text identifier -> ``(1, 0, text)``, compare by ASCII text order.
+
+          First slot ``0`` vs ``1`` make numbers always lower than text, as
+          spec want. Both shapes same length, so Python never try compare
+          ``int`` against ``str`` (that would crash).
+        * If one identifier list is the start of the other, shorter one lower.
+          Python tuple compare already do this for free.
+
+        Build metadata NOT in key on purpose; spec say build ignored for
+        precedence.
+        """
+        if not self.prerelease:
+            pre_key: tuple = (1,)
+        else:
+            pre_key = (0,) + tuple(
+                (0, int(ident), "") if ident.isdigit() and ident.isascii() else (1, 0, ident)
+                for ident in self.prerelease
+            )
+        return (self.major, self.minor, self.patch, pre_key)
+
+    def __eq__(self, other: object) -> bool:
+        """Equal if same precedence. Build metadata ignored (see class doc)."""
+        if not isinstance(other, Version):
+            return NotImplemented
+        return self._precedence_key() == other._precedence_key()
+
+    def __lt__(self, other: object) -> bool:
+        """Less than by SemVer precedence. ``total_ordering`` make the rest."""
+        if not isinstance(other, Version):
+            return NotImplemented
+        return self._precedence_key() < other._precedence_key()
+
+    def __hash__(self) -> int:
+        """Hash from precedence key, so things that are ``==`` hash same."""
+        return hash(self._precedence_key())
+
+    def __str__(self) -> str:
+        """Build normal SemVer string back, build metadata included.
+
+        Give back exact same text that went into ``parse``, because parse
+        rules reject every odd spelling (leading zeros, spaces, and so on).
+        """
+        text = f"{self.major}.{self.minor}.{self.patch}"
+        if self.prerelease:
+            text += "-" + ".".join(self.prerelease)
+        if self.build:
+            text += "+" + ".".join(self.build)
+        return text
+
+    def __repr__(self) -> str:
+        """Show as ``Version('1.2.3-rc.1')`` so Ug see it clear in debugger."""
+        return f"{type(self).__name__}({str(self)!r})"
+
+
+# Things Ug can hand to compare and max_version: raw string or ready Version.
+VersionLike = Union[str, Version]
+_T = TypeVar("_T", str, Version)
+
+
+def parse(text: str) -> Version:
+    """Read SemVer string and give ``Version``. Same as ``Version.parse``.
+
+    :param text: version string.
+    :return: parsed ``Version``.
+    :raises TypeError: if ``text`` not a ``str``.
+    :raises ValueError: if ``text`` not valid SemVer 2.0.0.
+    """
+    return Version.parse(text)
+
+
+def _coerce(value: VersionLike) -> Version:
+    """Turn string into ``Version``; pass ``Version`` through as-is.
+
+    :raises TypeError: if ``value`` neither ``str`` nor ``Version``.
+    :raises ValueError: if string not valid SemVer.
+    """
+    if isinstance(value, Version):
+        return value
+    return Version.parse(value)
+
+
+def compare(a: VersionLike, b: VersionLike) -> int:
+    """Compare two versions by SemVer 2.0.0 precedence.
+
+    Strings get parsed first, so bad string blow up here with ``ValueError``.
+    Build metadata ignored, so ``compare("1.0.0+x", "1.0.0+y")`` give ``0``.
+
+    :param a: first version, ``str`` or ``Version``.
+    :param b: second version, ``str`` or ``Version``.
+    :return: ``-1`` if ``a`` lower than ``b``, ``0`` if same precedence,
+        ``1`` if ``a`` higher than ``b``.
+    :raises TypeError: if either value neither ``str`` nor ``Version``.
+    :raises ValueError: if either string not valid SemVer.
+    """
+    va, vb = _coerce(a), _coerce(b)
+    if va < vb:
+        return -1
+    if vb < va:
+        return 1
+    return 0
+
+
+def max_version(versions: Iterable[_T]) -> _T:
+    """Pick highest version from a pile, by SemVer precedence.
+
+    Every item get checked, even ones after current best, so one bad string
+    anywhere in pile make whole call fail. This on purpose: quiet skipping bad
+    data hide bugs.
+
+    Tie rule: if many items share top precedence (for example only build
+    metadata differ, like ``1.0.0+a`` and ``1.0.0+b``), FIRST one in pile win.
+
+    :param versions: any iterable of ``str`` and/or ``Version``. Iterator only
+        walked once, so generators fine.
+    :return: the winning item exactly as Ug gave it (string stay string,
+        ``Version`` stay ``Version``), so no info like build metadata get lost.
+    :raises ValueError: if pile empty, or any string not valid SemVer.
+    :raises TypeError: if any item neither ``str`` nor ``Version``.
+    """
+    best_item = None
+    best_version = None
+    for item in versions:
+        candidate = _coerce(item)
+        # Strict ">" here, not ">=", so earlier item keep crown on tie.
+        if best_version is None or candidate > best_version:
+            best_item, best_version = item, candidate
+    if best_version is None:
+        raise ValueError("max_version() requires at least one version, got an empty iterable")
+    return best_item
