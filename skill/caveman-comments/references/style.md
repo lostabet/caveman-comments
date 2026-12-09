@@ -37,6 +37,21 @@ Dropping small words must not drop meaning. Keep:
 
 If the short form would lose something a maintainer needs, use more words. True beats funny.
 
+## Never omit for brevity
+Faithful preservation keeps three things, even when the comment gets longer:
+
+- **Why-explanations**: the reason behind the code.
+- **Operational caveats**: for example, `time.sleep` uses real time, even with a custom clock.
+- **Purpose**: for example, the signature stays so mypy still passes.
+
+| Original | Good | Bad |
+|---|---|---|
+| `# time.sleep uses real time, even with a custom clock.` | `# time.sleep use real time. Even if you give own clock.` | `# Sleep here.` |
+| `# Keep the signature so mypy still passes.` | `# Keep signature. mypy still need it.` | `# Keep signature.` |
+
+Familiar technical terms may stay (`mutex`, `async`, `mypy`) when replacing them would reduce clarity.
+More simple words are fine, and often needed, to keep the full message.
+
 ## Doc comments
 In doc comments such as JSDoc, tags, types, and parameter names stay exact. The description may be caveman,
 unless it is published as public API documentation. Docstrings and string literals stay normal.

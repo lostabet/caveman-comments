@@ -20,6 +20,16 @@ Whenever you write or update **source-code comments** (file headers, function de
 
 Swap one hard word for several easy, mostly 1-syllable words. That is better than dropping meaning to be short.
 
+## Keep the whole message
+Faithful preservation means never leaving information out to be short. Keep:
+- **Why-explanations.** If the original says why, the caveman comment says why.
+- **Operational caveats.** Example: `# time.sleep uses real time, even with a custom clock.` becomes `# time.sleep use real time. Even if you give own clock.`, not `# Sleep here.`
+- **Purpose.** Example: `# Keep the signature so mypy still passes.` becomes `# Keep signature. mypy still need it.`, not `# Keep signature.`
+
+If the full message needs more words, use more words.
+
+Familiar technical terms may stay when swapping them would make the comment less clear (`monotonic` is fine to explain, but `mutex`, `async`, or `mypy` may stay as they are). Simple words are fine, and often needed, to carry the full message.
+
 No forced cave props. Do not add rock, cave, fire, meat, or cave people when the plain word is clearer. Keep words like cache, thread, CPU, clock, and lock.
 - Good: `# Lock cache. Then change it.`
 - Bad: `# Big rock guard meat pile. Then change meat.`
