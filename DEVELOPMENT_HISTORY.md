@@ -121,8 +121,8 @@ a creative preference, and the record keeps it apart from the measured findings.
 
 ## The human in the loop: one owner, many hats
 
-This project was built by an AI coding agent working for one human owner. Over the course of development the owner picked
-up the following titles. None was assigned; each appeared the first time its absence cost something.
+This project was built by AI systems working for one human owner, Nate. Over the course of development he picked up the
+28 titles below. None was assigned; each appeared the first time its absence cost something.
 
 | Role | Why it became necessary |
 |---|---|
@@ -141,7 +141,7 @@ up the following titles. None was assigned; each appeared the first time its abs
 | Department of Redundancy Prevention | The same thing was being written in several places, and the same question being asked again. |
 | AI Training and Development Manager | The agent's first idea of a good comment was a short one. Someone had to steer the skill instructions and the QA criteria toward faithful preservation over superficial brevity. |
 
-Four more titles complete the list of eighteen. They concern money, law and structure more than the product itself:
+Four more titles concern money, law and structure more than the product itself:
 
 | Role | Why it became necessary |
 |---|---|
@@ -150,19 +150,87 @@ Four more titles complete the list of eighteen. They concern money, law and stru
 | Legal Affairs Coordinator | A project that bundles a dictionary, names other companies' products and sets a license needs someone to ask what is allowed. |
 | AI Systems Architect | Several AI systems with different strengths had to be given separate jobs, and kept apart where they could not be trusted to check each other. |
 
+Three more came from testing the product the way a user meets it:
+
+| Role | Why it became necessary |
+|---|---|
+| Director of User Acceptance Testing | Green tests were not acceptance. Someone had to decide whether the output was what a user would accept, and design tests that showed it. |
+| Subject Matter Expert | The tests and the fault isolation drew on knowledge the AI systems did not bring: how real software is written and used, and how hardware faults are traced. |
+| End-User Experience Director | "Install once and it works" had to be judged from the side of the person installing the skill and reading the comments. |
+
+The last seven came when the question moved from how comments sound to what they communicate and what they are for:
+
+| Role | Why it became necessary |
+|---|---|
+| Professor of English | A comment can be accurate and still say its message badly. Whether it communicates is a question of language, not of word length. |
+| Professor of Philosophy | Questions such as "is an accurate comment a correct one?" and "what is a comment for?" needed reasoning about meaning and purpose. |
+| Director of Semantic Analysis | Comments and docstrings turned out to say the same kind of thing in different syntax, so they had to be told apart by meaning, not by form. |
+| Chief Requirements Interpretation Officer | The AI systems kept reading the requirements in ways that were plausible and wrong, such as turning a style into a specification. Someone had to say what a requirement meant. |
+| Chief Translator | Turning plain English into caveman without losing meaning had to be judged by someone who read the original and the translation side by side. |
+| Director of Engineering Documentation | The documentation AI systems write in source code by default was not good enough, and documentation became the direction of the product. |
+| Technical Documentation Standards Officer | The revised skill needed an engineering documentation standard to stand on, one that sorts documentation by purpose rather than syntax. |
+
+That makes 28 roles in all, every one held by Nate.
+
+### What Nate contributed
+
+The following ideas and corrections came from Nate, not from the AI team. The AI systems carried several of them out, but
+none of them originated these:
+
+1. **Contaminated and repetitive acceptance testing.** He identified that acceptance tests were contaminated (generated
+   comments echoed examples from the file under test) and repetitive.
+2. **Component-by-component fault isolation.** He introduced testing one variable at a time, based on conventional PC
+   hardware troubleshooting, where one part is changed and checked before the next.
+3. **Accuracy is not communication.** He established that technical accuracy does not necessarily equal effective or
+   correct communication.
+4. **The missing Creative Director.** He identified that the Creative Director was absent from the evaluation of style,
+   which the AI systems had been judging for themselves.
+5. **Option F.** He set the preferred creative direction by selecting Option F.
+6. **The `Ug` reader convention.** He invented the convention of addressing the reader as `Ug`.
+7. **Prompted translation versus automatic behavior.** He corrected the distinction between translation that is
+   explicitly asked for in a prompt and the persistent, automatic behavior of an installed skill.
+8. **Three practical acceptance tests.** He designed the three practical acceptance tests, based on software he has
+   personally written and used.
+9. **AI source-code documentation falls short.** He identified that the documentation AI systems naturally generate in
+   source code is inadequate.
+10. **Meaningless HTML section comments.** He identified the meaningless HTML section comments in the earlier acceptance
+    test.
+11. **Comments and docstrings are the same kind of thing.** He identified the semantic equivalence of comments and
+    docstrings.
+12. **Purpose, not syntax.** He established the need to classify documentation by purpose rather than by syntax.
+13. **Documentation first.** He established the documentation-first product direction.
+14. **An engineering documentation standard.** He established the engineering documentation standard that underpins the
+    revised skill.
+
+Items 1, 2, 5, 6 and 7 can be followed in [docs/QA_HISTORY.md](docs/QA_HISTORY.md). Items 8 to 14 record who originated
+the ideas; this page does not claim results for work that is not recorded in this repository.
+
 ### Three AIs and one human
 
-Work was split between three AI systems and the human owner. The owner held all eighteen roles above and made every
-decision about direction, release and what counted as done.
+Work was split between three AI systems and the human owner. Nate held all 28 roles above and made every decision about
+direction, release and what counted as done. Antigravity is the agent through which Gemini did its work, so the
+Antigravity row and the Gemini row below describe the same party.
 
 | Who | Job |
 |---|---|
-| Claude | Implementation. It wrote the code, the skill text, the tests and the documents, in separate runs that each had a narrow task. |
-| Antigravity | Research, architecture, prototyping, the setup that ran Claude's runs, and independent QA. |
-| ChatGPT | Independent advisory review and verification of claims, apart from the other two. |
+| Claude | Implementation. Production code, the skill text, the tests and the documents, plus development testing and release steps once the owner authorized them, in separate runs that each had a narrow task. |
+| Antigravity | Research, architecture, prototyping, experimental testing, preparing the setup that ran Claude's runs, and independent QA and technical verification. |
+| ChatGPT | Independent advisory review and verification of claims, apart from the other two: consultation, critical analysis and help formulating requirements. |
 
-The reason for three is the one in the next section: a writer and its checker tend to agree. Giving review to a system that
-did not write the work was meant to break that habit. It helped, but it did not remove the need for the owner.
+### Separation of responsibilities
+
+| Party | Responsibilities |
+|---|---|
+| Nate | Ownership, creative direction, requirements, oversight, acceptance decisions and release authorization. |
+| Gemini | Research, experimental testing, test setup preparation and independent technical verification. |
+| Claude | Production implementation, development testing and authorized release execution. |
+| ChatGPT | Consultation, critical analysis and requirements formulation. |
+
+The lines matter. ChatGPT helped put requirements into words; Nate decided what the requirements were. Claude ran release
+steps; only Nate authorized a release. Gemini verified work independently; only Nate accepted it.
+
+The reason for three AI systems is the one in the next section: a writer and its checker tend to agree. Giving review to a
+system that did not write the work was meant to break that habit. It helped, but it did not remove the need for the owner.
 
 ### Rubber-stamping, probation and remedial QA training
 

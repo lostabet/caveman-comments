@@ -18,7 +18,8 @@ Commit ids can be checked with `git show ID` in a clone that has the history; th
 4. [Phase 4: paired QA of the rate limiter](#phase-4-paired-qa-of-the-rate-limiter)
 5. [Final live verification](#final-live-verification)
 6. [Phase 5 and the verbatim comparisons](#phase-5-two-separate-tests-generation-and-translation)
-7. [What this history does not show](#what-this-history-does-not-show)
+7. [Who originated what, and who did what](#who-originated-what-and-who-did-what)
+8. [What this history does not show](#what-this-history-does-not-show)
 
 ## Phase 1: the v1 engine and the CI failures
 
@@ -632,6 +633,43 @@ The exact requests and the complete outputs are in `docs/qa/unfamiliar/`, with t
 addressed the reader, and chat, docstrings and error messages stayed normal. Weak points kept in the record: the humour
 is mild, one Go demo comment uses `box` where `buffer` was clear, the Go doc comments stayed in normal English so that
 file is mixed, and the Go code was never compiled. This is a record of what was produced, not creative approval.
+
+## Who originated what, and who did what
+
+"The owner" on this page is Nate, who held all 28 roles listed in
+[DEVELOPMENT_HISTORY.md](../DEVELOPMENT_HISTORY.md#what-nate-contributed). The QA ideas below came from Nate, not from
+the AI team collectively:
+
+| Contribution by Nate | Where it shows on this page |
+|---|---|
+| Identifying contaminated and repetitive acceptance testing | Phase 6 (generated comments echoed examples from the file under test) |
+| Introducing component-by-component fault isolation, based on conventional PC hardware troubleshooting | Phase 7 (one variable at a time) |
+| Establishing that technical accuracy does not necessarily equal effective or correct communication | Phase 4 (technical accuracy versus faithful preservation) |
+| Identifying the absence of Creative Director involvement in stylistic evaluation | Phase 7 (Creative Director decisions) |
+| Establishing the preferred creative direction through his selection of Option F | Phase 7 (Creative Director decisions) |
+| Inventing the `Ug` reader convention | Phase 7 (Test 11 and the `Ug` convention) |
+| Correcting the distinction between explicitly prompted translation and persistent, automatic skill behavior | Phase 5 (generation and translation tested separately) |
+| Designing the three practical acceptance tests based on software he has personally written and used | Not recorded on this page |
+| Identifying the inadequacy of naturally generated AI source-code documentation | Not recorded on this page |
+| Identifying the meaningless HTML section comments in the earlier acceptance test | Not recorded on this page |
+| Identifying the semantic equivalence of comments and docstrings | Not recorded on this page |
+| Establishing the need to classify documentation by purpose rather than syntax | Not recorded on this page |
+| Establishing the documentation-first product direction | Not recorded on this page |
+| Establishing the engineering documentation standard underpinning the revised skill | Not recorded on this page |
+
+"Not recorded on this page" means the idea is credited to Nate, but no test result for it is stored here, so none is
+claimed.
+
+The work itself was split four ways:
+
+- **Nate:** ownership, creative direction, requirements, oversight, acceptance decisions and release authorization.
+- **Gemini** (working through Antigravity): research, experimental testing, test setup preparation and independent
+  technical verification.
+- **Claude:** production implementation, development testing and authorized release execution.
+- **ChatGPT:** consultation, critical analysis and requirements formulation.
+
+A pass or fail recorded on this page as "the owner's reading" is Nate's acceptance decision. A verification by Gemini or
+a development test by Claude is evidence for that decision, not the decision itself.
 
 ## What this history does not show
 
