@@ -26,7 +26,7 @@ class SkillTextCase(unittest.TestCase):
 
     def test_examples_and_leave_alone(self):
         text = read("SKILL.md")
-        for word in ("More fail, more wait", "No hash lines", "license and SPDX", "tool directives",
+        for word in ("More fail, more wait", "skip lines that start with hash", "license and SPDX", "tool directives",
                      "commented-out code", '`"enabled": false`'):
             self.assertIn(word, text)
 
