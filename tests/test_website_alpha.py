@@ -153,17 +153,22 @@ class FenceCase(unittest.TestCase):
     def test_lists_match_skill(self):
         skill = read("skill", "caveman-comments", "SKILL.md")
         for cls, names in (
-            ("caveman-scope", ("file headers", "function descriptions", "inline comments")),
+            ("caveman-scope", ("file headers", "function descriptions", "inline comments", "Python docstrings",
+                               "JSDoc", "Javadoc", "Doxygen", "Go doc comments")),
             ("normal-scope", ("chat replies", "reasoning", "commit messages", "READMEs", "error messages",
-                              "UI text", "identifiers", "Python docstrings")),
+                              "UI text")),
             ("alone-scope", ("shebang", "encoding", "SPDX", "noqa", "type: ignore", "eslint-disable",
-                             "TODO", "doc tags", "URLs", "commented-out code")),
+                             "TODO", "doc tags", "URLs", "commented-out code", "identifiers",
+                             "documentation tags", "type declarations", "functional metadata",
+                             "executable examples")),
         ):
             shown = self.items(cls).lower()
             for name in names:
                 with self.subTest(cls=cls, name=name):
                     self.assertIn(name.lower(), shown)
                     self.assertIn(name.lower(), skill.lower())
+        # Docstrings get cave talk now. They must not sit in the plain list.
+        self.assertNotIn("docstring", self.items("normal-scope").lower())
 
     def test_off_switch(self):
         self.assertEqual(code("config"), '{"enabled": false}')

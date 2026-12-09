@@ -11,7 +11,7 @@ check or undo those edits.
 So a model may:
 
 - write a comment that is wrong, or that loses a condition or limit when it is shortened;
-- ignore the style, or apply it where it was not wanted, such as in a docstring or a commit message;
+- ignore the style, or apply it where it was not wanted, such as in an error message or a commit message;
 - change code while it changes comments;
 - rewrite a comment that something else reads, such as a tool directive.
 
@@ -21,11 +21,14 @@ The skill asks the agent to avoid these. It cannot make sure of it. Review comme
 
 Shebang and encoding lines, license and SPDX headers, tool directives (`noqa`, `type: ignore`, `eslint-disable`),
 generated-file markers, `TODO` labels, doc tags, URLs and commented-out code. Comments that are already there stay,
-unless the agent changes the code they describe or you ask. Python docstrings and string literals stay in normal
+unless the agent changes the code they describe or you ask. In docstrings and doc comments, tags, types, parameter
+names, functional metadata and executable examples stay exact. Error messages and other string literals stay in normal
 English.
 
-Be careful with doc comments that are published as API documentation, and with directives from tools the list does
-not name.
+The prose of Python docstrings and doc comments (JSDoc, Javadoc, Doxygen, Go doc comments) is written in the caveman
+voice. If your project publishes that prose as API documentation, the published pages will be in caveman speech too;
+turn the skill off for that project if that is not what you want. Be careful also with directives from tools the list
+does not name.
 
 ## Turning it off
 

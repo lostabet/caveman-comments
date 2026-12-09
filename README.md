@@ -9,7 +9,8 @@ Version `0.1.0-alpha.1`, an early alpha.
 | Caveman | Plain English |
 |---|---|
 | Skill for code bots. Bot writes code notes like blunt cave man. | A skill that asks your coding agent to write source-code comments in short, blunt, funny caveman English. |
-| Just notes talk funny. Bot talk, code, docs stay plain. | Chat replies, code, identifiers, docstrings, commit messages, READMEs, error messages and UI text stay in normal English. |
+| Notes and docstrings talk funny. Bot talk, code, read-me stay plain. | Comments, docstrings and the prose of doc comments use the caveman voice. Chat replies, code, identifiers, doc tags, types, commit messages, READMEs, error messages and UI text stay in normal English. |
+| Tell all. Use small words. | The agent is asked to document code thoroughly, in simple words. Humor comes last. |
 | No app. No word cop. Bot does work. | Two text files and an installer. Nothing checks or rewrites what your agent writes. |
 
 "Code stays the same" is the aim: the skill is about how comments are worded, not what the code does. It is an
@@ -17,10 +18,41 @@ instruction to a model, and nothing enforces it, so read the diff.
 
 The voice is a made-up cartoon caveman. It is not an imitation of any real people or language.
 
+## Documentation first
+
+The governing idea: **Engineering-grade information delivered in caveman-grade vocabulary.**
+
+The skill treats documentation as an engineering deliverable, not an optional courtesy. It asks the agent to document
+source code thoroughly as it writes it: what the code does, why it exists, how it works, what it depends on, and what
+happens when things go wrong, with limitations, assumptions, warnings and maintenance notes where they apply. Only the
+vocabulary is caveman. The information is not cut down to fit the joke.
+
+When these goals pull against each other, the skill puts them in this order:
+
+1. Thorough documentation.
+2. Accurate and complete communication.
+3. Simple language.
+4. Entertaining caveman personality.
+
+There are no comment-length limits and no comment-density quotas.
+
+### What gets the caveman voice
+
+Scope follows **purpose**, not syntax. Text written to explain source code to a human gets the caveman voice, whatever
+comment syntax carries it.
+
+| Caveman speech | Stays exactly as it is | Normal English |
+|---|---|---|
+| Ordinary, block and inline comments; file headers; Python docstrings; the prose in JSDoc, Javadoc, Doxygen and Go doc comments | Code and identifiers, documentation tags, type declarations, functional metadata, executable examples, tool directives, shebangs and SPDX lines | Chat replies, reasoning, commit messages, READMEs and other standalone docs, UI text and error messages |
+
+So in a Python docstring the description is caveman speech, while `Args:` and `Returns:` labels, parameter names,
+types and doctest examples stay exact. An error message raised by the code stays in normal English, because the program
+shows it to users.
+
 ## What it looks like
 
 These examples show the style the skill asks for. They were written by hand and are not recorded output from a model.
-Your agent's words will differ.
+Your agent's words will differ. They are short to show the voice; on real code the skill asks for fuller documentation.
 
 A file header in `Styles.html`, before:
 
