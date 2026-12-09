@@ -17,7 +17,8 @@ Commit ids can be checked with `git show ID` in a clone that has the history; th
 3. [Phase 3: refinement and the clarity recalibration](#phase-3-refinement-and-the-clarity-recalibration)
 4. [Phase 4: paired QA of the rate limiter](#phase-4-paired-qa-of-the-rate-limiter)
 5. [Final live verification](#final-live-verification)
-6. [What this history does not show](#what-this-history-does-not-show)
+6. [Phase 5 and the verbatim comparisons](#phase-5-two-separate-tests-generation-and-translation)
+7. [What this history does not show](#what-this-history-does-not-show)
 
 ## Phase 1: the v1 engine and the CI failures
 
@@ -271,6 +272,127 @@ Two things in this record are not clean passes:
 
 The two sessions also said they could not run a check on the code because the command needed approval. The parse-tree
 comparison in the record was done afterwards, by me.
+
+### The four contradictions fixed in the skill text
+
+Commit `39c89d4` ("Fix lossy examples and step one wording in the skill text") fixed four places where `SKILL.md`
+taught the opposite of its own core rule, "keep the whole message". Old text on top, new text below, as in the commit:
+
+1. **Step one of "How to write".**
+
+   ```text
+   Old: 1. **Grasp the whole point first.** Summarize the purpose of the file, function, or block—do not swap words one by one.
+   New: 1. **Grasp the whole point first.** State the full meaning and purpose of the file, function, or block in plain words—do not swap words mechanically, and do not drop details or instructions.
+   ```
+
+   "Summarize" asked for the very loss that Phase 4 had found.
+
+2. **Function comment example (backoff).**
+
+   ```text
+   Normal: Calculates exponential backoff delay before retrying a failed request.
+   Old:    # Find sleep time before try again. More fail, more wait.
+   New:    # Find sleep time before try again. Wait grow by power each time request fail.
+   ```
+
+   The old line dropped that the wait grows by a power each time.
+
+3. **Block comment example (read-write lock).**
+
+   ```text
+   Normal: Acquire read-write lock so concurrent readers do not block each other while writers get exclusive access.
+   Old:    # Lock rules: readers not block readers. Writers get own time.
+   New:    # Grab read-write lock so many readers run at same time without block each other, while writers get own turn alone.
+   ```
+
+   The old line lost that the writer has exclusive access.
+
+4. **Inline comment example (skip lines).**
+
+   ```text
+   Normal: Skip empty lines and lines starting with a hash.
+   Old:    # No empty lines. No hash lines.
+   New:    # Skip empty lines. Also skip lines that start with hash.
+   ```
+
+   The old line lost the word "skip", so it no longer said what to do.
+
+The matching rows and step one in `docs/LANGUAGE.md` were changed the same way. The tests in
+`tests/test_skill_example_fixes.py` check that the new text is present and the old lines are gone. As in Phase 3, that
+checks the text, not how any model follows it. `references/style.md` was audited and needed no change.
+
+## Verbatim paired comparisons
+
+Every pair below is quoted from the records in this repository, unaltered. A pair is an original comment and a rewrite.
+Where a pair has a verdict, it is the owner's reading.
+
+### Phase 4 and Phase 2 pairs
+
+| Original | Rewrite | Reading |
+|---|---|---|
+| `# Use a monotonic clock.` | `# Clock that no go in reverse.` | Fail: the order to *use* it is gone. |
+| `# Use a monotonic clock.` | `# Use a clock that no go in reverse.` | Pass: same order, simple words. |
+| `Do not call this from a signal handler.` | `# Signal handler bad.` | Fail: the instruction is gone. || `Calculates exponential backoff delay before retrying a failed request.` | `# Find sleep time before try again. More fail, more wait.` | Lossy: dropped the power growth (fixed in `39c89d4`). |
+| `Acquire read-write lock so concurrent readers do not block each other while writers get exclusive access.` | `# Lock rules: readers not block readers. Writers get own time.` | Lossy: dropped exclusive writer access (fixed in `39c89d4`). |
+| `Skip empty lines and lines starting with a hash.` | `# No empty lines. No hash lines.` | Lossy: dropped "skip" (fixed in `39c89d4`). |
+| `# Lock cache. Then change it.` (the good form) | `# Big rock guard meat pile. Then change meat.` | Fail: forced props. |
+
+### Generation test against translation test, same file
+
+Test A (generation, bare code) and Test B (translation of fixed comments) used the same `rate_limiter.py`. These are the
+lines the records keep, in full:
+
+```text
+Test A, generated from bare code:
+# Window full. Slot open when oldest call fall out of window.
+# Sleep at least 1 ms so loop no spin hot and eat CPU.
+# time.sleep use real time. Even if you give own clock.
+
+Test B, translated from fixed originals:
+# `<=` mean call made at time t stop counting at exactly
+# t + period. So window is half-open interval (now - period, now].
+# Value is snapshot: other thread can grab freed slot first. So callers
+# should treat it as hint and check again.
+#   reset(key)            Clear one key. Careful: reset() with no
+#                         arguments clear only default `None` key.
+```
+
+Final checks after the preservation update, from the live re-checks:
+
+```text
+# Use clock that no go in reverse (time.monotonic). Wall clock can jump. That break count.
+# Check and take under lock. Sleep without lock so other threads not stuck.
+# Throw out call times too old to count. Caller must hold `_lock`.
+# Note: default `sleep` is time.sleep. It use real time. Even if you give
+# own clock. So tests that block must pass fake `sleep` too, else test
+# wait for real.
+# Use ParamSpec `P` and TypeVar `R`. Keep signature. mypy and pyright still
+# need it to check args and return type of wrapped func.
+```
+
+What is **not** here: the repository does not hold the original text of every one of the nine Phase 4 comments, nor the
+160 comment lines of Test B side by side with their rewrites. Only the pairs and lines above are stored, so only they
+are quoted. No pair is paraphrased to fill a gap. The Phase 4 findings table lists what each of the nine lost; it is a
+set of readings, not the comments themselves.
+
+### Generation testing and translation testing are different tests
+
+| | Automatic generation | Controlled translation |
+|---|---|---|
+| Input | Code with the comments removed | The same code with fixed, normal comments |
+| Prompt | Does not mention the style | Asks to rewrite every comment in the style |
+| Question | Does the rule turn on by itself? Does the voice read well? Is protected text left alone? | Does every message, why, caveat and instruction survive? |
+| Cannot show | That a message survived: the writer chose what to explain | Whether the rule turns on by itself |
+
+A pass in one is not a pass in the other.
+
+### Inherited-inaccuracy checks
+
+A rewrite can be faithful to an original that is itself wrong. So a second reading compares each original with the code,
+apart from comparing the rewrite with the original. The one case found: `# Don't sleep past the deadline.` is wrong by up
+to 1 ms, since `time.sleep(max(wait, 0.001))` sleeps at least 1 ms. Test B kept it (`# No sleep past deadline.`) and
+Test A repeated it (`Never sleep past deadline.`). That is an inherited inaccuracy and is not counted against the
+rewrite. The other originals were not all checked against the code, so absence of further findings is not a clean bill.
 
 ## What this history does not show
 

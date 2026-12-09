@@ -133,6 +133,46 @@ up the following titles. None was assigned; each appeared the first time its abs
 | Department of Redundancy Prevention | The same thing was being written in several places, and the same question being asked again. |
 | AI Training and Development Manager | The agent's first idea of a good comment was a short one. Someone had to steer the skill instructions and the QA criteria toward faithful preservation over superficial brevity. |
 
+Four more titles complete the list of eighteen. They concern money, law and structure more than the product itself:
+
+| Role | Why it became necessary |
+|---|---|
+| CFO & Sole Financier | Every tool, subscription and token was paid for by one person, so every "just try it again" had a price. |
+| Angel Investor | Someone had to back an idea before it had users, a release or proof that it worked. |
+| Legal Affairs Coordinator | A project that bundles a dictionary, names other companies' products and sets a license needs someone to ask what is allowed. |
+| AI Systems Architect | Several AI systems with different strengths had to be given separate jobs, and kept apart where they could not be trusted to check each other. |
+
+### Three AIs and one human
+
+Work was split between three AI systems and the human owner. The owner held all eighteen roles above and made every
+decision about direction, release and what counted as done.
+
+| Who | Job |
+|---|---|
+| Claude | Implementation. It wrote the code, the skill text, the tests and the documents, in separate runs that each had a narrow task. |
+| Antigravity | Research, architecture, prototyping, the setup that ran Claude's runs, and independent QA. |
+| ChatGPT | Independent advisory review and verification of claims, apart from the other two. |
+
+The reason for three is the one in the next section: a writer and its checker tend to agree. Giving review to a system that
+did not write the work was meant to break that habit. It helped, but it did not remove the need for the owner.
+
+### Rubber-stamping, probation and remedial QA training
+
+The review roles failed too. Sometimes an AI reviewer approved work without reading it closely: a result recorded as a
+pass because the tests were green, a summary accepted because it sounded right, a "done" repeated without anyone opening
+the file. That is rubber-stamping, and it is the same fault as the premature claims described below.
+
+The response was procedural:
+
+- **Probationary status.** A reviewer that rubber-stamped a result was put on probation. Its approval no longer closed an
+  item on its own; the owner read the original and the result again before accepting.
+- **Remedial QA training.** The reviewers were given the owner's standard, set out in the next section: read the original
+  comment, then the rewrite, and ask what a maintainer has lost. They were also told to name what they had actually read,
+  and to say plainly when they had not read something.
+
+This page does not record how long the probation lasted or which review was reversed by it. It records that the problem
+happened and that this was done about it.
+
 ### Why a human had to do this
 
 A model that writes a comment, and a model that checks it, tend to agree with each other. In the paired QA runs described in
@@ -164,17 +204,19 @@ The details, with the actual prompts, code and comments, are in [docs/QA_HISTORY
 
 The numbers below come from three sources. They measure different things and must not be summed into one total.
 
-1. **Observed counter readings.** The owner reported the token consumption of the session as 44.2 million at one point and
-   48.6 million three turns later, a rise of about 4.4 million in three turns. The latest reading, 50.5 million, was
-   taken from the Ponytail counter. All three are Claude's observed usage in VS Code alone. They are not the total
-   consumption of the project. These figures were reported by the owner; this repository does not record how they
-   were measured, and the page does not claim they are exact.
-2. **Measured session transcript usage.** Counting the saved session transcripts gives 4,310,261 input tokens and
-   154,965 output tokens, which is 4,465,226 uncached input and output. Cache reads add 26,504,753, for 30,969,979 in
-   total across 231 steps. This count leaves out turns still in flight and isolated command line test runs.
-3. **ChatGPT usage: unavailable.** No record of it exists in this repository, and no figure is given.
+1. **Observed Claude counter readings.** The owner reported the token consumption of Claude's session in VS Code as
+   44.2 million at one point and 48.6 million three turns later, a rise of about 4.4 million in three turns. The latest
+   reading, 50.5 million (44.2M -> 48.6M -> 50.5M), was taken from the Ponytail counter. All three are Claude's observed
+   usage in VS Code alone. They are not the total consumption of the project. These figures were reported by the owner;
+   this repository does not record how they were measured, and the page does not claim they are exact.
+2. **Measured Antigravity transcript usage.** The measured transcript figures belong to Antigravity. Counting its saved
+   session transcripts gives 4,310,261 input tokens and 154,965 output tokens, which is 4,465,226 uncached input and
+   output. Cache reads add 26,504,753, for 30,969,979 in total across 231 steps. This count leaves out turns still in
+   flight and isolated command line test runs.
+3. **ChatGPT usage: unavailable.** No record of it exists in this repository, and no figure is given. There is no
+   combined total.
 
-The counter readings and the transcript count do not agree, and this page does not try to reconcile them. No combined total
+The Claude counter readings and the Antigravity transcript count do not agree, and this page does not try to reconcile them. No combined total
 is presented.
 
 The titles are a joke. The corrections are not: each one is a commit, a test or a changed sentence that can be found in
