@@ -131,6 +131,22 @@ up the following titles. None was assigned; each appeared the first time its abs
 | AI Supervisor | The agent reported its own work as done, and sometimes it was not. |
 | Chief Common Sense Officer | Asking "would a maintainer know what to do from this comment?" caught what no checker did. |
 | Department of Redundancy Prevention | The same thing was being written in several places, and the same question being asked again. |
+| AI Training and Development Manager | The agent's first idea of a good comment was a short one. Someone had to steer the skill instructions and the QA criteria toward faithful preservation over superficial brevity. |
+
+### Why a human had to do this
+
+A model that writes a comment, and a model that checks it, tend to agree with each other. In the paired QA runs described in
+[docs/QA_HISTORY.md](docs/QA_HISTORY.md), agreement between two readings was never evidence that a comment was right. The
+owner, as AI Training and Development Manager, set the standard: read the original comment, then read the rewrite, and ask
+what a maintainer has lost. Two kinds of "correct" had to be told apart:
+
+- **Technical accuracy:** the comment matches the code. It says nothing false.
+- **Faithful preservation:** the comment keeps the whole message of the original: the full point, the *why*
+  explanations, the operational caveats and the imperatives.
+
+A comment can pass the first and fail the second. A summary of the original, or an omission called "optional", fails
+review even when every word left is true. Only a person who read both texts could keep that bar from sliding toward
+shorter and shorter comments. The skill instructions and the QA criteria were changed to match.
 
 What the roles caught, taken from this repository:
 
@@ -144,8 +160,22 @@ What the roles caught, taken from this repository:
 
 The details, with the actual prompts, code and comments, are in [docs/QA_HISTORY.md](docs/QA_HISTORY.md).
 
-On cost: the owner reported the token consumption of the session as 44.2 million at one point and 48.6 million three
-turns later, a rise of about 4.4 million in three turns. These figures were reported by the owner; this repository does not record how they were measured, and the page does not claim they are exact.
+### On cost: three different things, never added together
+
+The numbers below come from three sources. They measure different things and must not be summed into one total.
+
+1. **Observed counter readings.** The owner reported the token consumption of the session as 44.2 million at one point and
+   48.6 million three turns later, a rise of about 4.4 million in three turns. The latest reading, 50.5 million, was
+   taken from the Ponytail counter. All three are Claude's observed usage in VS Code alone. They are not the total
+   consumption of the project. These figures were reported by the owner; this repository does not record how they
+   were measured, and the page does not claim they are exact.
+2. **Measured session transcript usage.** Counting the saved session transcripts gives 4,310,261 input tokens and
+   154,965 output tokens, which is 4,465,226 uncached input and output. Cache reads add 26,504,753, for 30,969,979 in
+   total across 231 steps. This count leaves out turns still in flight and isolated command line test runs.
+3. **ChatGPT usage: unavailable.** No record of it exists in this repository, and no figure is given.
+
+The counter readings and the transcript count do not agree, and this page does not try to reconcile them. No combined total
+is presented.
 
 The titles are a joke. The corrections are not: each one is a commit, a test or a changed sentence that can be found in
 the history.

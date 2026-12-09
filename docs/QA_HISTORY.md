@@ -15,8 +15,9 @@ Commit ids can be checked with `git show ID` in a clone that has the history; th
 1. [Phase 1: the v1 engine and the CI failures](#phase-1-the-v1-engine-and-the-ci-failures)
 2. [Phase 2: the first live test of the minimal skill](#phase-2-the-first-live-test-of-the-minimal-skill)
 3. [Phase 3: refinement and the clarity recalibration](#phase-3-refinement-and-the-clarity-recalibration)
-4. [Final live verification](#final-live-verification)
-5. [What this history does not show](#what-this-history-does-not-show)
+4. [Phase 4: paired QA of the rate limiter](#phase-4-paired-qa-of-the-rate-limiter)
+5. [Final live verification](#final-live-verification)
+6. [What this history does not show](#what-this-history-does-not-show)
 
 ## Phase 1: the v1 engine and the CI failures
 
@@ -168,6 +169,42 @@ The tests for it, in `tests/test_skill_clarity_recalibration.py`, check that bot
 meaning-preservation requirement, the exact monotonic-clock contrast, the simple-words-over-brevity rule and the
 anti-prop rule. The change record's own limitation applies: **those tests check that the text is present, not how any
 model follows it.** They passed in the same run in which nothing had yet been observed live.
+
+## Phase 4: paired QA of the rate limiter
+
+Two runs produced comments for the same, identical `rate_limiter.py` code. The owner, acting as AI Training and
+Development Manager (see [DEVELOPMENT_HISTORY.md](../DEVELOPMENT_HISTORY.md)), compared each comment with its original,
+line by line. The QA standard here is **faithful preservation**, and it is stricter than **technical accuracy**:
+
+- **Technical accuracy:** the comment matches the code.
+- **Faithful preservation:** the comment keeps the full message of the original: the *why* explanations, the operational
+  caveats and the imperatives.
+
+A comment that is accurate but has lost part of the message does not pass. Findings, by comment:
+
+| Comment | Grade | What was lost |
+|---|---|---|
+| Module header | Fail | Omitted the `deque`, the burst behaviour, the O(max_calls) cost and the example. |
+| `TypeVar` | Partial | Omitted the *why*: it is there for type checkers. |
+| `RateLimitExceeded` | Partial | Omitted the difference between non-blocking and timeout, and that `None` means global. |
+| `SlidingWindowLimiter` | Partial | Omitted the note that reading a `defaultdict` allocates, so a read is not read-only. |
+| `acquire` | Fail | Omitted the caveat that it sleeps in real time with `time.sleep`, which does not follow a custom clock. |
+| `_evict` | Pass | |
+| `try_acquire` | Pass | |
+| `reset` | Pass | |
+| `rate_limited` | Mostly Pass | Kept the message, but one line reads awkwardly: `Slot no get`. |
+
+Two of nine comments failed outright, three were partial, and the rest passed in whole or in the main.
+
+### The lesson
+
+**Agreement is not evidence of correctness.** Two runs that gave the same kind of comment, or a checker and a writer that
+agreed, showed nothing about whether the message survived. A summary of the original fails review. So does calling an
+omission "optional": the *why*, the caveat and the imperative are the message, and cutting them is a loss, however true
+the remaining words are. This is why a person, and not a second model, had to make the call.
+
+This is a record of one pair of runs on one file. It does not show how often a model drops a caveat, and the skill still
+has no checker.
 
 ## Final live verification
 
