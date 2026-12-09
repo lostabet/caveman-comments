@@ -14,7 +14,7 @@ Implemented means merged with passing offline unit tests.
 | `skill-clarity-recalibration` | feature | implemented | Recalibrate SKILL.md and references/style.md: simplify language without changing the message | [change](../changes/skill-clarity-recalibration.md) |
 | `live-agent-recalibration-check` | test | implemented | Re-verify clean-env live-agent comments against the recalibrated clarity-first standard | [change](../changes/live-agent-recalibration-check.md) |
 | `qa-history` | docs | implemented | Publish public-safe QA and testing history in docs/QA_HISTORY.md | [change](../changes/qa-history.md) |
-| `token-history-update` | docs | planned | Update DEVELOPMENT_HISTORY.md and docs/QA_HISTORY.md with QA recalibration, 50.5M token clarification, and AI Training and Development Manager role |  |
+| `token-history-update` | docs | implemented | Update DEVELOPMENT_HISTORY.md and docs/QA_HISTORY.md with QA recalibration, 50.5M token clarification, and AI Training and Development Manager role | [change](../changes/token-history-update.md) |
 | `skill-preservation-polish` | feature | implemented | Strengthen SKILL.md and style.md so comments never drop why-explanations, caveats, or purpose for brevity | [change](../changes/skill-preservation-polish.md) |
 
-10 implemented, 1 planned.
+11 implemented, 0 planned.
