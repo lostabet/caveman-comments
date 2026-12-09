@@ -19,5 +19,8 @@ Implemented means merged with passing offline unit tests.
 | `skill-example-fixes` | feature | implemented | Fix contradictory instructions and examples in SKILL.md without adding extra rules | [change](../changes/skill-example-fixes.md) |
 | `qa-methodology-and-controlled-test` | test | implemented | Run and document both automatic generation and controlled translation QA tests | [change](../changes/qa-methodology-and-controlled-test.md) |
 | `docs-history-complete` | docs | implemented | Complete DEVELOPMENT_HISTORY.md (18 roles, 3-AI structure, Antigravity tokens) and full verbatim docs/QA_HISTORY.md | [change](../changes/docs-history-complete.md) |
+| `skill-voice-corrections` | feature | implemented | Replace SKILL.md instructions #2, #3, #5 and add Examples A-D; remove mechanical grammar stripping from style.md | [change](../changes/skill-voice-corrections.md) |
+| `qa-history-complete-table` | docs | planned | Repair malformed table in docs/QA_HISTORY.md and add complete a0b21c2 verbatim comparisons and lesson |  |
+| `voice-reverify-live` | test | planned | Repeat automatic-generation and controlled-translation tests after voice fixes and preserve complete outputs |  |
 
-14 implemented, 0 planned.
+15 implemented, 2 planned.
