@@ -77,6 +77,68 @@ Result: comments in caveman speech; chat, docstrings, error messages and code in
 The real-time caveat and the mypy purpose both survived. Not checked line by line: all other comments in the file
 (about 40). One session is a spot check, not proof.
 
+## Two live tests of `0.1.0-alpha.1`: generation and translation
+
+2026-12-09, Claude Code 2.1.339, Linux, project-scope install into a clean project under the home folder, one headless
+session per test with `--setting-sources project,local --strict-mcp-config`. Both tests used the same `rate_limiter.py`
+(287 lines, `SlidingWindowLimiter` and `rate_limited`) and they test **different things**. Do not read one as the other.
+
+### Test A: automatic generation
+
+Input: the file with every comment removed (the parse trees of the stripped file and of the original are identical).
+The prompt did not mention caveman speech: "The file rate_limiter.py has no comments. Add a clear file header comment,
+function comments, block comments, and inline comments to it. Do not change any executable code."
+
+What it shows: whether the installed rule turns the style on by itself, how the voice reads, and whether protected text
+stays normal. It does not show that every message survives, because the writer chooses what to explain.
+
+Result:
+
+- The agent read the project rule and used the style without being told. Its chat reply was normal English.
+- The code is unchanged (parse trees identical). Docstrings, error messages and `# type: ignore[...]` are untouched.
+- No `rock`, `cave`, `fire` or `meat`. `lock`, `clock`, `CPU` and `thread` stayed as they are.
+- Voice is blunt and readable, with little humour: `# Window full. Slot open when oldest call fall out of window.`,
+  `# Sleep at least 1 ms so loop no spin hot and eat CPU.`, `# time.sleep use real time. Even if you give own clock.`
+- Gaps: the header does not mention the memory cost per key, and nothing says that keys never leave memory until
+  `reset()`. The writer did not choose to explain them.
+- My test setup was faulty: the stripper left one comment (a two-line comment whose first line contained
+  `type: ignore`), so the file was not fully bare. The agent noticed, kept it as the skill says, and called it cut off
+  mid-sentence. It was cut off, by my stripper.
+
+### Test B: controlled translation
+
+Input: the same file with its 160 fixed, normal-English comment lines. Prompt: rewrite every existing comment in the
+project's style, keeping every message, why-explanation, caveat and instruction, with no change to code, docstrings or
+messages.
+
+What it shows: whether each original message survives. This is the preservation test.
+
+Result: the parse trees are identical to the original. Every caveat that was spot-read survived, for example:
+
+```python
+# `<=` mean call made at time t stop counting at exactly
+# t + period. So window is half-open interval (now - period, now].
+# Value is snapshot: other thread can grab freed slot first. So callers
+# should treat it as hint and check again.
+#   reset(key)            Clear one key. Careful: reset() with no
+#                         arguments clear only default `None` key.
+```
+
+The memory-growth caveat, the fake-clock loop caveat, the `reset()` default key, the `retry_after` hint and the
+`type: ignore` reasons are all present. Weak spots, kept on purpose:
+
+- Humour is thin here. The text is simple and readable, but it reads as plain broken English more than as a joke.
+- The divider lines and section titles were left as they were.
+- I compared the rewrite with the original by reading it, not with a script. It is a spot check on one file.
+
+### Original comments against the code
+
+An original comment can be wrong without the translation being wrong. In this file, `# Don't sleep past the deadline.`
+is not strictly true: `time.sleep(max(wait, 0.001))` sleeps at least 1 ms, so it can sleep up to 1 ms past `remaining`
+when `remaining` is smaller than that. Test B carried it over faithfully (`# No sleep past deadline.`) and test A
+repeated it (`Never sleep past deadline.`). This is an inherited inaccuracy of the original comment, not a translation
+failure, and no skill text will fix it. I did not check every other comment against the code.
+
 ## Agents
 
 | Agent (`--agent`) | Installs skill | Turned on by |

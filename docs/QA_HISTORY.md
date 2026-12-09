@@ -249,6 +249,29 @@ repository was private.
 A second live check after the preservation update is in [COMPATIBILITY.md](COMPATIBILITY.md). It is one session and
 quotes two comments that kept a caveat and a purpose. It does not show that every comment in the file did.
 
+## Phase 5: two separate tests (generation and translation)
+
+The paired QA in Phase 4 mixed two questions, and the owner asked for them to be split:
+
+1. **Automatic generation test.** Bare code, no mention of the style. Asks: does the rule switch on by itself, does the
+   voice read well, is protected text left alone. Independent runs naturally differ in what they choose to explain, so
+   this test cannot show that a message survived.
+2. **Controlled translation test.** Fixed normal comments, converted on request. Asks: does every message, why,
+   caveat and imperative survive.
+
+Results are in [COMPATIBILITY.md](COMPATIBILITY.md). In short: generation worked and left code and docstrings alone;
+translation kept every caveat that was read, with thin humour. One session each, one file, one host, one model.
+
+Two things in this record are not clean passes:
+
+- **My stripper left a comment in the "bare" file.** The test input was not fully bare. The agent said so. It did not
+  change the result, but the test was not as specified.
+- **The original comment `Don't sleep past the deadline` is wrong by up to 1 ms** (`time.sleep(max(wait, 0.001))`).
+  Both runs copied it. That is an inherited error and is not counted against the translation.
+
+The two sessions also said they could not run a check on the code because the command needed approval. The parse-tree
+comparison in the record was done afterwards, by me.
+
 ## What this history does not show
 
 - No CI logs are stored. The Windows and macOS failures are inferred from the order and content of commits, not read
