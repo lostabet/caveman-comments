@@ -16,5 +16,8 @@ Implemented means merged with passing offline unit tests.
 | `qa-history` | docs | implemented | Publish public-safe QA and testing history in docs/QA_HISTORY.md | [change](../changes/qa-history.md) |
 | `token-history-update` | docs | implemented | Update DEVELOPMENT_HISTORY.md and docs/QA_HISTORY.md with QA recalibration, 50.5M token clarification, and AI Training and Development Manager role | [change](../changes/token-history-update.md) |
 | `skill-preservation-polish` | feature | implemented | Strengthen SKILL.md and style.md so comments never drop why-explanations, caveats, or purpose for brevity | [change](../changes/skill-preservation-polish.md) |
+| `skill-example-fixes` | feature | implemented | Fix contradictory instructions and examples in SKILL.md without adding extra rules | [change](../changes/skill-example-fixes.md) |
+| `qa-methodology-and-controlled-test` | test | planned | Run and document both automatic generation and controlled translation QA tests |  |
+| `docs-history-complete` | docs | planned | Complete DEVELOPMENT_HISTORY.md (18 roles, 3-AI structure, Antigravity tokens) and full verbatim docs/QA_HISTORY.md |  |
 
-11 implemented, 0 planned.
+12 implemented, 2 planned.
