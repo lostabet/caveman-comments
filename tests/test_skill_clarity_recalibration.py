@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-# Skill must say: easy words, same message, no fake props.
+# Old clarity rules, tables, and prop rules are gone. Meaning rule stays in new words.
 import os
 import unittest
 
@@ -15,35 +15,30 @@ class ClarityCase(unittest.TestCase):
     def both(self):
         return {"SKILL.md": read("SKILL.md"), "style.md": read("references", "style.md")}
 
-    def test_core_rule(self):
+    def test_core_rule_gone(self):
         for name, text in self.both().items():
-            self.assertRegex(text, r"(?i)simplify the language", name)
-            self.assertRegex(text, r"(?i)message", name)
+            self.assertNotRegex(text, r"(?i)simplify the language", name)
+            self.assertNotIn("Core rule", text, name)
 
     def test_meaning_kept(self):
         for name, text in self.both().items():
-            for word in ("meaning", "intent", "imperative"):
-                self.assertIn(word, text, name)
+            self.assertIn("complete meaning and intent", text, name)
 
-    def test_monotonic_contrast(self):
+    def test_monotonic_contrast_gone(self):
         for name, text in self.both().items():
-            self.assertIn("`# Use a monotonic clock.`", text, name)
-            self.assertIn("`# Use a clock that no go in reverse.`", text, name)
-            self.assertIn("`# Clock that no go in reverse.`", text, name)
+            self.assertNotIn("monotonic clock", text, name)
+            self.assertNotIn("no go in reverse", text, name)
 
-    def test_simple_words_beat_brevity(self):
+    def test_old_brevity_wording_gone(self):
         for name, text in self.both().items():
-            self.assertRegex(text, r"(?i)(several|few) (easy|simple)", name)
-            self.assertRegex(text, r"(?i)dropping meaning", name)
+            self.assertNotRegex(text, r"(?i)dropping meaning", name)
+            self.assertNotRegex(text, r"(?i)(several|few) (easy|simple)", name)
 
-    def test_no_forced_props(self):
+    def test_prop_rules_gone(self):
         for name, text in self.both().items():
-            for word in ("rock", "cave", "fire", "meat", "cave people",
-                         "cache", "thread", "CPU", "clock", "lock"):
-                self.assertIn(word, text, name)
-            self.assertRegex(text, r"(?i)force", name)
-            self.assertIn("Good", text, name)
-            self.assertIn("Bad", text, name)
+            self.assertNotIn("No forced props", text, name)
+            self.assertNotIn("cave people", text, name)
+            self.assertNotIn("Big rock", text, name)
 
 
 if __name__ == "__main__":

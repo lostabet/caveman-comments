@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-# Skill examples must keep full meaning. No example may drop a detail.
+# Old examples and the old step list are gone. None may come back.
 import os
 import unittest
 
@@ -12,36 +12,31 @@ def read(*parts):
 
 
 class ExampleCase(unittest.TestCase):
-    def test_step_one_keeps_all_details(self):
+    def test_step_list_gone(self):
         text = read("SKILL.md")
-        self.assertIn("State the full meaning and purpose of the file, function, or block in plain words"
-                      "—do not swap words mechanically, and do not drop details or instructions.", text)
+        self.assertNotIn("State the full meaning and purpose of the file, function, or block in plain words", text)
+        self.assertNotIn("How to write caveman comments", text)
         self.assertNotIn("Summarize the purpose", text)
         self.assertNotIn("one by one", text)
 
-    def test_new_examples(self):
+    def test_old_examples_gone(self):
         text = read("SKILL.md")
         for line in (
             "`# Find sleep time before try again. Wait grow by power each time request fail.`",
             "`# Grab read-write lock so many readers run at same time without block each other, "
             "while writers get own turn alone.`",
             "`# Skip empty lines. Also skip lines that start with hash.`",
-        ):
-            self.assertIn(line, text)
-
-    def test_old_lossy_examples_gone(self):
-        text = read("SKILL.md")
-        for line in (
             "`# Find sleep time before try again. More fail, more wait.`",
             "`# Lock rules: readers not block readers. Writers get own time.`",
             "`# No empty lines. No hash lines.`",
         ):
             self.assertNotIn(line, text)
 
-    def test_style_has_no_lossy_example(self):
+    def test_style_has_no_old_example(self):
         text = read("references", "style.md")
         self.assertNotIn("No hash lines", text)
         self.assertNotIn("Writers get own time", text)
+        self.assertNotIn("## More examples", text)
 
 
 if __name__ == "__main__":

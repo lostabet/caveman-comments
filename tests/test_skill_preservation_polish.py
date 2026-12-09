@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-# Skill must say: keep why, caveats, purpose. Never cut for short.
+# Old preservation section is gone. Its examples must not return. Preservation lives in the creative set.
 import os
 import unittest
 
@@ -15,29 +15,27 @@ class PreserveCase(unittest.TestCase):
     def both(self):
         return {"SKILL.md": read("SKILL.md"), "style.md": read("references", "style.md")}
 
-    def test_three_kinds_kept(self):
+    def test_old_section_gone(self):
         for name, text in self.both().items():
-            self.assertRegex(text, r"(?i)why-explanations", name)
-            self.assertRegex(text, r"(?i)operational caveats", name)
-            self.assertRegex(text, r"(?i)\bpurpose\b", name)
+            self.assertNotIn("Never omit for brevity", text, name)
+            self.assertNotIn("Keep the whole message", text, name)
+            self.assertNotRegex(text, r"(?i)why-explanations", name)
+            self.assertNotRegex(text, r"(?i)operational caveats", name)
 
-    def test_examples_named(self):
+    def test_old_examples_gone(self):
         for name, text in self.both().items():
-            self.assertIn("time.sleep", text, name)
-            self.assertIn("custom clock", text, name)
-            self.assertIn("signature", text, name)
-            self.assertIn("mypy still passes", text, name)
+            self.assertNotIn("time.sleep", text, name)
+            self.assertNotIn("custom clock", text, name)
+            self.assertNotIn("mypy still passes", text, name)
 
-    def test_never_cut_for_brevity(self):
+    def test_old_term_wording_gone(self):
         for name, text in self.both().items():
-            self.assertRegex(text, r"(?i)brevity|to be short|for brevity", name)
+            self.assertNotRegex(text, r"(?i)familiar technical terms may stay", name)
 
-    def test_terms_may_stay_and_more_words_ok(self):
+    def test_reasons_and_meaning_still_kept(self):
         for name, text in self.both().items():
-            self.assertRegex(text, r"(?i)familiar technical terms may stay", name)
-            self.assertRegex(text, r"(?i)reduce[s]? clarity|less clear", name)
-            self.assertRegex(text, r"(?i)simple words", name)
-            self.assertRegex(text, r"(?i)full message", name)
+            self.assertIn("reasons", text, name)
+            self.assertIn("complete meaning and intent", text, name)
 
 
 if __name__ == "__main__":
