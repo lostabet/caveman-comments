@@ -61,7 +61,7 @@ normal words, and `Safe for many threads.` drops the verb. One session is a spot
 2026-12-09, same host and model, after the skill text gained "Keep the whole message" (keep why-explanations,
 operational caveats and purpose). A clean project under the home folder, project-scope install, one headless session
 with the same flags as above. The prompt asked for a `SlidingWindowLimiter` with an injectable clock and a
-`rate_limited` decorator that keeps the signature for type checkers, with file, function, block and inline comments, and
+`rate_limited` decorator that keeps the signature for type tools such as mypy, with file, function, block and inline comments, and
 said not to run anything. It did not mention caveman speech.
 
 Result: comments in caveman speech; chat, docstrings, error messages and code in normal English. Lines from the output:
@@ -74,7 +74,7 @@ Result: comments in caveman speech; chat, docstrings, error messages and code in
 # need it to check args and return type of wrapped func.
 ```
 
-The real-time caveat and the type-checker purpose both survived. Not checked line by line: all other comments in the file
+The real-time caveat and the mypy purpose both survived. Not checked line by line: all other comments in the file
 (about 40). One session is a spot check, not proof.
 
 ## Agents

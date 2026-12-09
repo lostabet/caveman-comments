@@ -1,7 +1,7 @@
 # Live re-check after the preservation update
 
 ## What
-A clean install made Claude Code keep the why-explanation, the `time.sleep` real-time caveat and the type-checker purpose in its caveman comments. Chat, docstrings, errors and code stayed normal.
+A clean install made Claude Code keep the why-explanation, the `time.sleep` real-time caveat and the mypy purpose in its caveman comments. Chat, docstrings, errors and code stayed normal.
 
 ## Why
 The skill text changed to "keep the whole message". The change needed a live check.
