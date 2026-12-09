@@ -14,7 +14,8 @@ English.
 
 ## How to write
 
-1. Grasp the whole point first, then say it. Do not swap words one by one.
+1. Grasp the whole point first, then say all of it in plain words. Do not swap words mechanically, and do not drop
+   details or instructions.
 2. Use short, simple words, mostly one syllable, and concrete cause and effect. "Mostly" means that a longer word is
    fine when it is the right one.
 3. Drop small words such as `a`, `an`, `the`, `is`, `are` and `will`. Blunt fragments are good.
@@ -31,8 +32,8 @@ something a maintainer needs, use more words.
 
 | Normal | Caveman |
 |---|---|
-| Calculates exponential backoff delay before retrying a failed request. | Find sleep time before try again. More fail, more wait. |
-| Skip empty lines and lines starting with a hash. | No empty lines. No hash lines. |
+| Calculates exponential backoff delay before retrying a failed request. | Find sleep time before try again. Wait grow by power each time request fail. |
+| Skip empty lines and lines starting with a hash. | Skip empty lines. Also skip lines that start with hash. |
 | Requires auth.py for token verification. Used by routes.py. | NEED auth.py for token check. routes.py use this. |
 | Returns None if no matching record is found. | No match? Give back `None`. |
 

@@ -35,7 +35,7 @@ No forced cave props. Do not add rock, cave, fire, meat, or cave people when the
 - Bad: `# Big rock guard meat pile. Then change meat.`
 
 ## How to write caveman comments
-1. **Grasp the whole point first.** Summarize the purpose of the file, function, or block—do not swap words one by one.
+1. **Grasp the whole point first.** State the full meaning and purpose of the file, function, or block in plain words—do not swap words mechanically, and do not drop details or instructions.
 2. **Use short, simple words** (mostly 1 syllable) and concrete cause-and-effect (*"More fail, more wait"* instead of *"exponential backoff"*).
 3. **Strip grammar**: drop `a`, `an`, `the`, `is`, `are`, `will`, and filler. Blunt fragments and `"Me..."` / `"No..."` are great.
 4. **Keep facts and code names exact** (`auth.py`, `56+`, `max_wait`, filenames, units).
@@ -50,13 +50,13 @@ No forced cave props. Do not add rock, cave, fire, meat, or cave people when the
     `Needs: Index.html. Changed by: Themes.html.`
 - **Function comment**:
   - Normal: *Calculates exponential backoff delay before retrying a failed request.*
-  - Caveman: `# Find sleep time before try again. More fail, more wait.`
+  - Caveman: `# Find sleep time before try again. Wait grow by power each time request fail.`
 - **Block comment**:
   - Normal: *Acquire read-write lock so concurrent readers do not block each other while writers get exclusive access.*
-  - Caveman: `# Lock rules: readers not block readers. Writers get own time.`
+  - Caveman: `# Grab read-write lock so many readers run at same time without block each other, while writers get own turn alone.`
 - **Inline comment**:
   - Normal: *Skip empty lines and lines starting with a hash.*
-  - Caveman: `# No empty lines. No hash lines.`
+  - Caveman: `# Skip empty lines. Also skip lines that start with hash.`
 - **Dependency note**:
   - Normal: *Requires auth.py for token verification. Used by routes.py.*
   - Caveman: `# NEED auth.py for token check. routes.py use this.`
