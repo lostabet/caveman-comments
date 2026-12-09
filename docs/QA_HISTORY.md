@@ -332,7 +332,8 @@ Where a pair has a verdict, it is the owner's reading.
 |---|---|---|
 | `# Use a monotonic clock.` | `# Clock that no go in reverse.` | Fail: the order to *use* it is gone. |
 | `# Use a monotonic clock.` | `# Use a clock that no go in reverse.` | Pass: same order, simple words. |
-| `Do not call this from a signal handler.` | `# Signal handler bad.` | Fail: the instruction is gone. || `Calculates exponential backoff delay before retrying a failed request.` | `# Find sleep time before try again. More fail, more wait.` | Lossy: dropped the power growth (fixed in `39c89d4`). |
+| `Do not call this from a signal handler.` | `# Signal handler bad.` | Fail: the instruction is gone. |
+| `Calculates exponential backoff delay before retrying a failed request.` | `# Find sleep time before try again. More fail, more wait.` | Lossy: dropped the power growth (fixed in `39c89d4`). |
 | `Acquire read-write lock so concurrent readers do not block each other while writers get exclusive access.` | `# Lock rules: readers not block readers. Writers get own time.` | Lossy: dropped exclusive writer access (fixed in `39c89d4`). |
 | `Skip empty lines and lines starting with a hash.` | `# No empty lines. No hash lines.` | Lossy: dropped "skip" (fixed in `39c89d4`). |
 | `# Lock cache. Then change it.` (the good form) | `# Big rock guard meat pile. Then change meat.` | Fail: forced props. |
@@ -393,6 +394,118 @@ apart from comparing the rewrite with the original. The one case found: `# Don't
 to 1 ms, since `time.sleep(max(wait, 0.001))` sleeps at least 1 ms. Test B kept it (`# No sleep past deadline.`) and
 Test A repeated it (`Never sleep past deadline.`). That is an inherited inaccuracy and is not counted against the
 rewrite. The other originals were not all checked against the code, so absence of further findings is not a clean bill.
+
+## Complete `a0b21c2` QA evidence
+
+This appendix records the generation and translation live tests on `rate_limiter.py` from commit `a0b21c2`. It adds to
+the sections above and changes none of them.
+
+### A. Automatic generation test on a genuinely bare file
+
+The input was `rate_limiter.py` with every comment removed. The prompt did not mention the style. Results:
+
+- The style turned on by itself (auto-activated).
+- Normal chat replies, docstrings, code and directives (`# type: ignore[...]`) were preserved.
+- The comments were clear and prop-free: no forced props or scenery.
+- The generated comments inherited `# No sleep past deadline.`, which is wrong by up to 1 ms (see the inherited-inaccuracy
+  checks above).
+- Humor was thin.
+
+### B. Lesson learned: broken grammar is not a voice
+
+Mechanically breaking grammar (dropping `-s`, dropping articles) is not the same as adopting a creative voice. Several
+translations below changed only a word or two and read as plain English. They pass on meaning, accuracy and simplicity,
+yet carry little voice. The skill should aim for short, true, one-syllable-leaning words that read as a voice, not for
+damaged English alone.
+
+### C. Complete 15 Controlled Translation Comparisons (`a0b21c2`, `Controlled AST identical (incl docstrings): True`)
+
+All 15 `#` comment blocks from the normal baseline were translated while keeping all docstrings (including
+`# At most 5 calls per second for each user_id.` inside `rate_limited`'s docstring) and `# type: ignore[...]`
+directives untouched.
+
+1. **Type variable (`F`)**
+   - *Code behavior*: Declares `F = TypeVar("F", bound=Callable[..., Any])` for typing `rate_limited`.
+   - *Original*: `Type variable for the decorated callable, so rate_limited preserves the original function's signature for type checkers.`
+   - *Caveman*: `Type var for wrapped func. So rate_limited keep wrapped func's signature. Type checkers need it.`
+   - *Assessment*: Meaning, accuracy and simplicity **Pass** (keeps signature retention and the *why* for type checkers). Voice and humor **Thin** (clipped English).
+2. **Argument validation (`__init__`)**
+   - *Code behavior*: Raises `ValueError` if `max_calls < 1` or `period <= 0`.
+   - *Original*: `Validate arguments up front so a misconfigured limiter fails fast.`
+   - *Caveman*: `Check args first. Bad limiter setup must fail fast, not later.`
+   - *Assessment*: Meaning, accuracy and simplicity **Pass**. Voice and humor **Weak** (reads as plain English).
+3. **Deque map (`self._calls`)**
+   - *Code behavior*: Initializes `defaultdict(deque)`.
+   - *Original*: `key -> timestamps of accepted calls, oldest first. defaultdict creates an empty deque the first time a key is looked up.`
+   - *Caveman*: `key -> time stamps of calls let in, old first. defaultdict make empty deque first time anyone look up key.`
+   - *Assessment*: Meaning, accuracy and simplicity **Pass**. Voice and humor **Thin**.
+4. **Lock (`self._lock`)**
+   - *Code behavior*: Initializes `threading.Lock()`.
+   - *Original*: `One lock guards all of _calls.`
+   - *Caveman*: `One lock guard all of _calls.`
+   - *Assessment*: Meaning and accuracy **Pass**. Voice and humor **Weak** (merely dropped `-s` on `guard`).
+5. **Eviction loop (`_evict`)**
+   - *Code behavior*: Pops from left while `window[0] <= now - self.period`.
+   - *Original*: `Timestamps are appended in order, so expired ones are always at the front. A call exactly period seconds old (== cutoff) counts as expired, so the window is the half-open interval (cutoff, now].`
+   - *Caveman*: `Time stamps go on end in order. So dead ones always sit at front. Call exactly period seconds old (== cutoff) count as dead. So window is half-open span (cutoff, now]: cutoff out, now in.`
+   - *Assessment*: Meaning, accuracy and simplicity **Pass** (`dead` adds light color without losing the `(cutoff, now]` precision).
+6. **Slot admission (`try_acquire`)**
+   - *Code behavior*: Appends `now` and returns `True` when `len(window) < self.max_calls`.
+   - *Original*: `Room left in the window: accept and record this call.`
+   - *Caveman*: `Window still have room: let call in and write it down.`
+   - *Assessment*: Meaning, accuracy and simplicity **Pass**. Voice and humor **Thin**.
+7. **Retry calculation (`retry_after`)**
+   - *Code behavior*: Returns `max(0.0, window[0] + self.period - now)` when full.
+   - *Original*: `The window is full. The next slot frees up when the oldest call leaves the window, i.e. period seconds after it was made.`
+   - *Caveman*: `Window full. Next slot free when oldest call leave window. That mean period seconds after oldest call made.`
+   - *Assessment*: Meaning, accuracy and simplicity **Pass**. Voice and humor **Thin**.
+8. **Deadline (`acquire`)**
+   - *Code behavior*: Sets `deadline = None if timeout is None else self._clock() + timeout`.
+   - *Original*: `Absolute time, on the limiter's clock, after which we give up.`
+   - *Caveman*: `Fixed time on limiter's own clock. After this, we give up.`
+   - *Assessment*: Meaning, accuracy and simplicity **Pass**. Voice and humor **Thin**.
+9. **Wait clamping (`acquire`)**
+   - *Code behavior*: Sets `wait = min(self.retry_after(key), remaining)`.
+   - *Original*: `Sleep until a slot is expected to free up, but no longer than the time left before the deadline.`
+   - *Caveman*: `Sleep till slot should free up. But no sleep past time left before deadline.`
+   - *Assessment*: Faithful preservation **Pass**, with an **inherited technical inaccuracy**: `time.sleep(max(wait, 0.001))` can sleep up to 1 ms past `remaining`. The flaw is in the original comment, not a translation failure. Voice and humor **Thin**.
+10. **Minimum sleep (`acquire`)**
+    - *Code behavior*: Calls `time.sleep(max(wait, 0.001))`.
+    - *Original*: `Sleep at least 1 ms so we never busy-loop when wait is 0 (e.g. another thread took the slot that just freed up).`
+    - *Caveman*: `Sleep at least 1 ms. So we never spin loop hot when wait is 0 (like when other thread grab slot that just got free).`
+    - *Assessment*: Meaning, accuracy and simplicity **Pass**. Voice and humor **Moderate** (`spin loop hot`, `grab`).
+11. **Key removal (`reset`)**
+    - *Code behavior*: Calls `self._calls.pop(key, None)`.
+    - *Original*: `pop() with a default so resetting an unknown key is a no-op.`
+    - *Caveman*: `pop() with default. So reset of unknown key do nothing.`
+    - *Assessment*: Meaning, accuracy and simplicity **Pass**. Voice and humor **Thin**.
+12. **Shared limiter (`rate_limited`)**
+    - *Code behavior*: Creates or reuses `SlidingWindowLimiter` once at factory call time.
+    - *Original*: `Create the limiter once, here, so every function decorated by this specific rate_limited(...) call shares the same limit.`
+    - *Caveman*: `Make limiter once, right here. So every func decorated by this one rate_limited(...) call share same limit.`
+    - *Assessment*: Meaning, accuracy and simplicity **Pass**. Voice and humor **Thin**.
+13. **Bucket key (`wrapper`)**
+    - *Code behavior*: Evaluates `key_func(*args, **kwargs)` or `None`.
+    - *Original*: `Work out which bucket this call counts against.`
+    - *Caveman*: `Figure out which bucket this call count against.`
+    - *Assessment*: Meaning, accuracy and simplicity **Pass**. Voice and humor **Weak**.
+14. **Rejection (`wrapper`)**
+    - *Code behavior*: Raises `RateLimitExceeded(key, shared.retry_after(key))`.
+    - *Original*: `Rejected (non-blocking, or timed out): tell the caller how long to wait before trying again.`
+    - *Caveman*: `Call turned away (no block, or time ran out): tell caller how long to wait before try again.`
+    - *Assessment*: Meaning, accuracy and simplicity **Pass**. Voice and humor **Thin**.
+15. **`.limiter` attribute (`wrapper`)**
+    - *Code behavior*: Sets `wrapper.limiter = shared`.
+    - *Original*: `Expose the limiter so callers can inspect or reset it, e.g. my_func.limiter.reset(all_keys=True).`
+    - *Caveman*: `Show limiter on wrapper so callers can look at it or reset it, like my_func.limiter.reset(all_keys=True).`
+    - *Assessment*: Meaning, accuracy and simplicity **Pass**. Voice and humor **Thin**.
+
+### D. What the older comparisons are missing
+
+The older comparisons above (Phase 4, Phase 2 and the Test A and Test B excerpts) are partial. The repository does not
+hold the original text of every one of the nine Phase 4 comments, nor the full set of Test B originals next to their
+rewrites. Section C is the only place with all 15 originals, all 15 rewrites, the code behavior and an assessment of each.
+No missing comment has been reconstructed or invented here.
 
 ## What this history does not show
 
