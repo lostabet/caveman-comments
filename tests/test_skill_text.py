@@ -20,8 +20,8 @@ class SkillTextCase(unittest.TestCase):
 
     def test_scope_fence(self):
         text = read("SKILL.md")
-        self.assertIn("**ONLY source-code comments** use caveman speech.", text)
-        for word in ("chat replies", "commit messages", "READMEs", "error messages", "identifiers", "docstrings"):
+        self.assertIn("Scope follows **purpose**, not syntax.", text)
+        for word in ("chat replies", "commit messages", "READMEs", "error messages", "identifiers", "Python docstrings"):
             self.assertIn(word, text)
 
     def test_examples_and_leave_alone(self):

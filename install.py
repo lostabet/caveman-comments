@@ -236,10 +236,11 @@ class Spot:
         where = self.rel(self.skill) if self.scope == "project" else self.skill.replace(os.sep, "/")
         return (
             "## Caveman Comments\n\n"
-            "Active rule: whenever you write or change source-code comments, read `{}/SKILL.md` and write\n"
-            "every source-code comment (file headers, function descriptions, block comments, inline comments) in\n"
-            "that caveman style. Keep your chat replies, reasoning, commit messages, READMEs, docstrings,\n"
-            "identifiers, code, and error messages in normal English. If the project root has `.caveman.json`\n"
+            "Active rule: whenever you write or change source-code comments and documentation, read `{}/SKILL.md` and write\n"
+            "every explanation of the code (file headers, function descriptions, block comments, inline comments,\n"
+            "docstrings, and the prose of doc comments) in that caveman style, and document the code thoroughly.\n"
+            "Keep your chat replies, reasoning, commit messages, READMEs, identifiers, code, doc tags and types,\n"
+            "and error messages in normal English. If the project root has `.caveman.json`\n"
             "with `\"enabled\": false`, write comments as you normally would.\n"
         ).format(where)
 

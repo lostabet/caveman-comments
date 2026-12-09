@@ -19,7 +19,7 @@ PARAGRAPHS = (
 REMOVED = (
     "More fail, more wait", "Core rule", "Keep the whole message", "Never omit for brevity",
     "How to write caveman comments", "Facts survive", "Simplify the language", "No forced props",
-    "Cartoon voice, not broken English", "Grasp the whole point", "personality", "expressive reactions",
+    "Cartoon voice, not broken English", "Grasp the whole point", "expressive reactions",
     "grammar mistakes", "Examples A-D", "Example A", "mandatory vocabulary", "## Examples",
     "## More examples", "| Good | Bad |", "| Original | Good | Bad |", "Big rock", "monotonic",
     "Find sleep time", "read-write lock", "Skip empty lines", "NEED auth.py", "Loyalty Review Hub",
@@ -63,13 +63,12 @@ class CreativeResetCase(unittest.TestCase):
 
     def test_kept_parts(self):
         skill = read("SKILL.md")
-        for part in ("name: caveman-comments", "## Scope (strict)", "**ONLY source-code comments**",
+        for part in ("name: caveman-comments", "## Scope (strict)", "Scope follows **purpose**",
                      "## Leave alone", "`.caveman.json`", "[style](references/style.md)"):
             self.assertIn(part, skill)
         style = read("references", "style.md")
-        self.assertIn("## Doc comments", style)
-        self.assertIn("tags, types, and parameter names stay exact", style)
-        self.assertIn("Docstrings and string literals stay normal", style)
+        self.assertIn("## Doc comments and docstrings", style)
+        self.assertIn("Tags, types, parameter names, functional metadata and executable examples stay exact", style)
 
 
 if __name__ == "__main__":

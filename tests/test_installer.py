@@ -118,7 +118,7 @@ class PlaceCase(Case):
         for name in ("generic", "ollama"):
             self.run_it("--agent", name)
             text = self.read(self.home, ".caveman-comments/SYSTEM.txt")
-            self.assertIn("ONLY source-code comments", text)
+            self.assertIn("Scope follows **purpose**", text)
             self.assertIn("# Caveman style", text)
             self.assertNotIn("name: caveman-comments", text)
             self.assertEqual(self.read(self.home, ".caveman-comments/Modelfile.system"),

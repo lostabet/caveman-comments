@@ -49,7 +49,7 @@ class VoiceCase(unittest.TestCase):
 
     def test_protected_rules_stay(self):
         text = read("SKILL.md") + read("references", "style.md")
-        for part in ("**ONLY source-code comments**", "Leave alone"):
+        for part in ("Scope follows **purpose**", "Leave alone"):
             self.assertIn(part, text)
         for gone in ("Never omit for brevity", "Facts survive"):
             self.assertNotIn(gone, text)
