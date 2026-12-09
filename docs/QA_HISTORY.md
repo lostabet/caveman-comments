@@ -624,6 +624,15 @@ code does. Test 11 is the only live evidence for it so far, on five comments.
 4. `# Background sweeper wake up every 60 seconds. It throw out dead session keys, 500 at a time.`
 5. `# Ug keep max_inflight below 128! Each pending request hold 4 MB decode buffer in RAM. Too many request, cave run out of RAM.`
 
+## Phase 8: fresh sessions on unfamiliar tasks
+
+After Option F, three fresh sessions wrote Python, JavaScript and Go code from requests that never mentioned comments.
+The exact requests and the complete outputs are in `docs/qa/unfamiliar/`, with the reading notes in
+[COMPATIBILITY.md](COMPATIBILITY.md). The skill switched on by itself each time, `Ug` was used twice and both times
+addressed the reader, and chat, docstrings and error messages stayed normal. Weak points kept in the record: the humour
+is mild, one Go demo comment uses `box` where `buffer` was clear, the Go doc comments stayed in normal English so that
+file is mixed, and the Go code was never compiled. This is a record of what was produced, not creative approval.
+
 ## What this history does not show
 
 - No CI logs are stored. The Windows and macOS failures are inferred from the order and content of commits, not read

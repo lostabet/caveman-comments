@@ -1,0 +1,87 @@
+// Package ringlog provides a fixed-size, concurrency-safe ring buffer of log
+// lines that retains only the most recent entries.
+package ringlog
+
+import (
+	"fmt"
+	"sync"
+)
+
+// Ring is a fixed-capacity buffer of log lines. When full, each new line
+// overwrites the oldest one. A Ring is safe for concurrent use by multiple
+// goroutines. Create one with New; the zero value is not usable.
+type Ring struct {
+	mu    sync.RWMutex
+	lines []string
+	next  int // slot where next line go
+	count int // how many slot hold real line, never more than len(lines)
+}
+
+// New returns a Ring that holds at most capacity lines.
+// It panics if capacity is less than 1.
+func New(capacity int) *Ring {
+	if capacity < 1 {
+		panic(fmt.Sprintf("ringlog: capacity must be at least 1, got %d", capacity))
+	}
+	return &Ring{lines: make([]string, capacity)}
+}
+
+// Add appends a line, evicting the oldest line if the Ring is full.
+func (r *Ring) Add(line string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	r.lines[r.next] = line
+	// next go round and round. when hit end, go back to slot 0
+	r.next = (r.next + 1) % len(r.lines)
+	if r.count < len(r.lines) {
+		r.count++
+	}
+}
+
+// Addf formats according to a format specifier and adds the result as a line.
+func (r *Ring) Addf(format string, args ...any) {
+	r.Add(fmt.Sprintf(format, args...))
+}
+
+// Last returns up to n of the most recent lines, ordered oldest first.
+// If n exceeds the number of stored lines, all stored lines are returned.
+// If n is less than 1, Last returns nil. The returned slice is a copy and
+// may be modified freely by the caller.
+func (r *Ring) Last(n int) []string {
+	if n < 1 {
+		return nil
+	}
+
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+
+	if n > r.count {
+		n = r.count
+	}
+	out := make([]string, n)
+	// oldest wanted line sit n slot behind next. add len first so no go negative
+	start := (r.next - n + len(r.lines)) % len(r.lines)
+	for i := 0; i < n; i++ {
+		out[i] = r.lines[(start+i)%len(r.lines)]
+	}
+	return out
+}
+
+// All returns every stored line, ordered oldest first.
+func (r *Ring) All() []string {
+	return r.Last(r.Cap())
+}
+
+// Len returns the number of lines currently stored.
+func (r *Ring) Len() int {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	return r.count
+}
+
+// Cap returns the maximum number of lines the Ring can hold.
+func (r *Ring) Cap() int {
+	// len(lines) never change after New, so no need lock
+	return len(r.lines)
+}

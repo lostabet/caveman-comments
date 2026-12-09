@@ -1,0 +1,184 @@
+'use strict';
+
+// Task queue. Run many job, but only N at once. Each job may get time limit
+// and may get stopped by AbortSignal. One job go boom, other job keep going.
+
+class TimeoutError extends Error {
+  constructor(ms) {
+    super(`Task timed out after ${ms} ms`);
+    this.name = 'TimeoutError';
+    this.timeout = ms;
+  }
+}
+
+// Give back why signal stop. If signal no have reason, make AbortError.
+function abortReason(signal) {
+  if (signal.reason !== undefined) return signal.reason;
+  const err = new Error('Task was aborted');
+  err.name = 'AbortError';
+  return err;
+}
+
+function checkTimeout(timeout) {
+  if (typeof timeout !== 'number' || !(timeout >= 0) || timeout === Infinity) {
+    throw new TypeError('timeout must be a finite number >= 0 (0 disables it)');
+  }
+}
+
+class TaskQueue {
+  #concurrency;
+  #timeout;
+  #queue = [];
+  #running = 0;
+  #idleWaiters = [];
+
+  /**
+   * Make new queue.
+   * @param {object} [options]
+   * @param {number} [options.concurrency=Infinity] Most job run at same time. Must be whole number >= 1, or Infinity.
+   * @param {number} [options.timeout=0] Default ms limit for each job. 0 mean no limit.
+   */
+  constructor({ concurrency = Infinity, timeout = 0 } = {}) {
+    if (!(concurrency === Infinity || (Number.isInteger(concurrency) && concurrency >= 1))) {
+      throw new TypeError('concurrency must be an integer >= 1 or Infinity');
+    }
+    checkTimeout(timeout);
+    this.#concurrency = concurrency;
+    this.#timeout = timeout;
+  }
+
+  /** How many job wait in line, not start yet. */
+  get size() {
+    return this.#queue.length;
+  }
+
+  /** How many job run right now. */
+  get pending() {
+    return this.#running;
+  }
+
+  /**
+   * Put job in line. Job get `{ signal }`; signal fire when time run out or
+   * caller abort. Ug make job listen to signal so job stop for real.
+   * @param {(ctx: { signal: AbortSignal }) => any} fn
+   * @param {object} [options]
+   * @param {AbortSignal} [options.signal] Stop job. If job still wait, job leave line. If job run, promise reject now.
+   * @param {number} [options.timeout] Ms limit for this job. Beat queue default. 0 mean no limit.
+   * @returns {Promise<any>} Promise with job result, or reject with job error, TimeoutError, or abort reason.
+   */
+  add(fn, { signal, timeout = this.#timeout } = {}) {
+    if (typeof fn !== 'function') throw new TypeError('fn must be a function');
+    checkTimeout(timeout);
+    if (signal?.aborted) return Promise.reject(abortReason(signal));
+
+    return new Promise((resolve, reject) => {
+      const entry = { fn, signal, timeout, resolve, reject, onQueuedAbort: null };
+      if (signal) {
+        // Stop while still in line: pull job out, never run it.
+        entry.onQueuedAbort = () => {
+          const i = this.#queue.indexOf(entry);
+          if (i === -1) return;
+          this.#queue.splice(i, 1);
+          reject(abortReason(signal));
+          this.#checkIdle();
+        };
+        signal.addEventListener('abort', entry.onQueuedAbort, { once: true });
+      }
+      this.#queue.push(entry);
+      this.#next();
+    });
+  }
+
+  /**
+   * Promise that resolve when line empty and no job run.
+   * @returns {Promise<void>}
+   */
+  onIdle() {
+    if (this.#queue.length === 0 && this.#running === 0) return Promise.resolve();
+    return new Promise((resolve) => this.#idleWaiters.push(resolve));
+  }
+
+  /**
+   * Throw out all job still in line. Each one reject with `reason`.
+   * Job already run no get touched.
+   * @param {any} [reason]
+   */
+  clear(reason) {
+    if (reason === undefined) {
+      reason = new Error('Task was cleared from the queue');
+      reason.name = 'AbortError';
+    }
+    const dropped = this.#queue.splice(0);
+    for (const entry of dropped) {
+      entry.signal?.removeEventListener('abort', entry.onQueuedAbort);
+      entry.reject(reason);
+    }
+    this.#checkIdle();
+  }
+
+  #next() {
+    while (this.#running < this.#concurrency && this.#queue.length > 0) {
+      this.#run(this.#queue.shift());
+    }
+  }
+
+  #run(entry) {
+    const { fn, signal, timeout, resolve, reject } = entry;
+    this.#running++;
+    // Job leave line now, so old line-abort hook no needed.
+    signal?.removeEventListener('abort', entry.onQueuedAbort);
+
+    const controller = new AbortController();
+    let settled = false;
+    let timer;
+
+    // Only first finish count. Later finish get ignored.
+    // Slot free right away, even on timeout or abort, so stuck job no block line forever.
+    // But that mean job that no listen to signal may keep run in background past limit.
+    const finish = (ok, value) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', onAbort);
+      if (ok) resolve(value);
+      else reject(value);
+      this.#running--;
+      this.#next();
+      this.#checkIdle();
+    };
+
+    // Tell job to stop, then reject with same reason.
+    const cancel = (reason) => {
+      if (settled) return;
+      controller.abort(reason);
+      finish(false, reason);
+    };
+
+    const onAbort = () => cancel(abortReason(signal));
+    signal?.addEventListener('abort', onAbort, { once: true });
+    if (timeout > 0) timer = setTimeout(() => cancel(new TimeoutError(timeout)), timeout);
+
+    // Job may throw right away (no promise). Catch that too, so queue keep going.
+    let result;
+    try {
+      result = fn({ signal: controller.signal });
+    } catch (err) {
+      finish(false, err);
+      return;
+    }
+    Promise.resolve(result).then(
+      (value) => finish(true, value),
+      (err) => finish(false, err),
+    );
+  }
+
+  #checkIdle() {
+    if (this.#queue.length !== 0 || this.#running !== 0) return;
+    const waiters = this.#idleWaiters.splice(0);
+    for (const wake of waiters) wake();
+  }
+}
+
+module.exports = TaskQueue;
+module.exports.TaskQueue = TaskQueue;
+module.exports.TimeoutError = TimeoutError;

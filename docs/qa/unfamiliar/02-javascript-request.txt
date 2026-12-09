@@ -1,0 +1,1 @@
+Write taskqueue.js for Node.js with no dependencies: a promise-based task queue with a concurrency limit, a per-task timeout, and cancellation through an AbortSignal. A failed task must not stop the queue. Export a class.

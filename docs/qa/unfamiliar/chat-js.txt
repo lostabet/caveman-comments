@@ -1,0 +1,30 @@
+I wrote `taskqueue.js`, but I haven't run it. I wrote a smoke test in `/tmp`, and you didn't approve writing that file, so nothing has executed yet.
+
+**How to use it:**
+```js
+const TaskQueue = require('./taskqueue');
+const q = new TaskQueue({ concurrency: 3, timeout: 5000 }); // timeout: 0 = no limit
+
+const ac = new AbortController();
+const result = await q.add(({ signal }) => fetch(url, { signal }), { signal: ac.signal, timeout: 1000 });
+```
+
+**How it behaves:**
+- **Concurrency:** at most `concurrency` tasks run at once. It must be a whole number of 1 or more, or `Infinity`. Tasks start in the order they were added.
+- **Timeout:** every task has a default limit, and you can set a different one per task. When time runs out, the task's `signal` is aborted and its promise is rejected with `TimeoutError`, which the module also exports.
+- **Cancelling:**
+  - If the signal aborts while the task is still waiting, the task is removed and never runs.
+  - If it aborts while the task is running, the promise is rejected straight away with the signal's reason.
+  - If the signal was already aborted when you add the task, `add()` returns a rejected promise.
+- **Failures:** if a task throws, rejects or times out, only that task's promise is rejected and the queue carries on. This includes tasks that throw synchronously.
+- **Extras:**
+  - `size`: how many tasks are waiting.
+  - `pending`: how many are running.
+  - `onIdle()`: resolves when nothing is waiting or running.
+  - `clear(reason)`: rejects every waiting task and leaves running ones alone.
+
+**Decision for you:** when a running task times out or is cancelled, its slot is freed immediately. That way a stuck task can't block the queue forever. The catch is that a task that ignores the `signal` it receives keeps running in the background, so more than `concurrency` tasks can briefly be active. The alternative is to keep the slot until the task actually finishes, which keeps the limit strict but lets a hung task block a slot. Tell me if you'd prefer that.
+
+**To test it:** the smoke test covers the concurrency cap, failures not stopping the queue, timeouts, cancelling a task while it waits, while it runs and before it's added, and `clear`/`onIdle`. If you approve it, I can write it to `/tmp/tq_test/` or another location you choose and run it.
+
+As the project's rule requires, the code comments are written in the caveman style. Error messages and names are in normal English.

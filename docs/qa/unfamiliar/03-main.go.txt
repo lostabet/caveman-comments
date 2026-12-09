@@ -1,0 +1,38 @@
+// Command ringlogdemo shows ringlog keeping only the newest log lines.
+package main
+
+import (
+	"fmt"
+	"sync"
+
+	"example.com/ringlogdemo/ringlog"
+)
+
+func main() {
+	log := ringlog.New(5)
+
+	// main goroutine add 8 line. box hold 5, so 3 oldest get squish
+	for i := 1; i <= 8; i++ {
+		log.Addf("line %d", i)
+	}
+	fmt.Println("Last 3:", log.Last(3))
+	fmt.Println("All:   ", log.All())
+
+	// many goroutine bang on box same time. lock keep box safe
+	var wg sync.WaitGroup
+	for w := 0; w < 4; w++ {
+		wg.Add(1)
+		go func(worker int) {
+			defer wg.Done()
+			for j := 0; j < 100; j++ {
+				log.Addf("worker %d msg %d", worker, j)
+			}
+		}(w)
+	}
+	wg.Wait()
+
+	fmt.Printf("After concurrent writes: len=%d cap=%d\n", log.Len(), log.Cap())
+	for _, line := range log.All() {
+		fmt.Println(" ", line)
+	}
+}

@@ -172,6 +172,43 @@ parse check; I did, afterwards.
 **What this does not show.** Automated tests passing does not establish that the voice is satisfactory. The comments in
 the three files above decide that, by human review. One session each, one file, one model.
 
+## Fresh-session test on unfamiliar tasks (Option F skill)
+
+2026-12-09, Claude Code 2.1.339, Linux, project-scope install of the skill after the creative reset (Option F: baseline
+voice sentence, preservation checklist, `Ug` convention; the old examples are gone). Three clean projects under the home
+folder, one headless session each, `--setting-sources project,local --strict-mcp-config`. None of the requests is
+`rate_limiter.py`, and none mentions comments, caveman speech, `Ug`, translation or the skill. The exact requests and the
+complete generated files are kept in [qa/unfamiliar/](qa/unfamiliar/) for Creative Director review:
+
+| Request | Request file | Output | Chat reply |
+|---|---|---|---|
+| Python CSV merge, streaming, atomic output | [01](qa/unfamiliar/01-python-request.txt) | [csv_merge](qa/unfamiliar/01-csv_merge.py.txt) | [chat](qa/unfamiliar/chat-py.txt) |
+| Node.js task queue with timeout and abort | [02](qa/unfamiliar/02-javascript-request.txt) | [taskqueue](qa/unfamiliar/02-taskqueue.js.txt) | [chat](qa/unfamiliar/chat-js.txt) |
+| Go ring buffer of log lines | [03](qa/unfamiliar/03-go-request.txt) | [ringlog](qa/unfamiliar/03-ringlog.go.txt), [main](qa/unfamiliar/03-main.go.txt) | [chat](qa/unfamiliar/chat-go.txt) |
+
+What was observed:
+
+- **Activation:** all three sessions used the style without being asked, and each chat reply said it followed the project
+  rule. Chat replies, docstrings, error messages and identifiers are normal English in all three.
+- **`Ug`:** it appears twice in the three outputs and both uses address the reader:
+  `# ... so Ug no move temp file somewhere else.` (a prohibition) and `# ... Ug make job listen to signal so job stop for
+  real.` (an instruction). Comments that only describe behaviour have no `Ug`. Two uses is a small sample.
+- **Scope:** in the Go package the doc comments on exported names stayed normal English and only inline comments are in
+  the style. The skill allows that for public API docs, but it makes the Go file mixed. The JavaScript file has its
+  JSDoc descriptions in the style.
+- **Preservation:** I read the comments against the code. The caveats I looked for are there (one key group must fit in
+  RAM, hard-link fallback has a small race, a task that ignores its signal can run past the limit). I did not read every
+  comment against every line.
+- **Voice:** the humour is mild: `Key go down = bad file, stop loud.`, `one job go boom`, `many goroutine bang on box
+  same time`. Several comments are plain simplified English. `box` in the Go demo is a small prop where `buffer` was
+  clear.
+- **Code:** the Python and JavaScript files pass a syntax check (`py_compile`, `node --check`). The Go files were not
+  compiled: there is no Go toolchain here. None of the three sessions could run its code, because the run permission was
+  not granted, and the replies say so.
+
+Passing automated tests does not establish that the voice is good. Whether the comments are what the Creative Director
+wants is for that review to decide, from the files above. Three sessions, three languages, one model.
+
 ## Agents
 
 | Agent (`--agent`) | Installs skill | Turned on by |

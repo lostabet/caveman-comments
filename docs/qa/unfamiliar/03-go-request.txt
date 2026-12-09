@@ -1,0 +1,1 @@
+Write a Go package ringlog in ringlog.go: a fixed-size ring buffer of log lines that is safe for concurrent use and returns the most recent N lines in order, oldest first. Add a small main.go that demos it.

@@ -1,0 +1,1 @@
+Write csv_merge.py: merge two CSV files on a key column. Both inputs are already sorted by that key, and they can be larger than RAM, so stream them. Give it a command-line interface with argparse. Write the output to a new file atomically, so a crash never leaves a half-written file. Exit with a clear error if the key column is missing from a header.

@@ -1,0 +1,327 @@
+#!/usr/bin/env python3
+"""Merge two CSV files on a key column using a streaming sort-merge join.
+
+Both inputs must already be sorted ascending by the key column. Rows are
+streamed, so the files may be larger than available memory; only the rows of
+the right-hand file that share the current key are held in memory at once.
+
+The output is written to a temporary file in the destination directory and
+moved into place only after it has been completely written and fsynced, so a
+crash never leaves a partially written output file behind.
+
+Example:
+    python csv_merge.py left.csv right.csv -k id -o merged.csv --how outer
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import os
+import sys
+import tempfile
+from typing import Callable, Iterator, TextIO
+
+KEY_TYPES: dict[str, Callable[[str], object]] = {
+    "str": str,
+    "int": int,
+    "float": float,
+}
+
+
+class MergeError(Exception):
+    """A user-facing error that aborts the merge."""
+
+
+class SortedCsvSide:
+    """Streams one sorted CSV input and exposes the current row and key."""
+
+    def __init__(
+        self,
+        f: TextIO,
+        name: str,
+        key: str,
+        key_type: Callable[[str], object],
+        delimiter: str,
+    ) -> None:
+        self.name = name
+        self._reader = csv.reader(f, delimiter=delimiter)
+        self._key_type = key_type
+        try:
+            self.header = next(self._reader)
+        except StopIteration:
+            raise MergeError(f"{name}: file is empty (no header row)") from None
+        if key not in self.header:
+            raise MergeError(
+                f"{name}: key column {key!r} not found in header; "
+                f"available columns: {', '.join(map(repr, self.header))}"
+            )
+        if self.header.count(key) > 1:
+            raise MergeError(f"{name}: key column {key!r} appears more than once in header")
+        self.key_index = self.header.index(key)
+        self.row: list[str] | None = None
+        self.key: object = None
+        self._prev_key: object = None
+        self.advance()
+
+    @property
+    def done(self) -> bool:
+        return self.row is None
+
+    def advance(self) -> None:
+        """Move to the next row, validating its shape and sort order."""
+        for row in self._reader:
+            # Blank line in CSV give empty list. Skip, no make fake row.
+            if not row:
+                continue
+            line = self._reader.line_num
+            if len(row) != len(self.header):
+                raise MergeError(
+                    f"{self.name}:{line}: expected {len(self.header)} fields, got {len(row)}"
+                )
+            raw = row[self.key_index]
+            try:
+                key = self._key_type(raw)
+            except ValueError:
+                raise MergeError(
+                    f"{self.name}:{line}: cannot parse key {raw!r} as the requested key type"
+                ) from None
+            # Merge only right if file sorted. Key go down = bad file, stop loud.
+            # Same key twice OK (dup keys allowed).
+            if self._prev_key is not None and key < self._prev_key:  # type: ignore[operator]
+                raise MergeError(
+                    f"{self.name}:{line}: input is not sorted by key "
+                    f"({raw!r} comes after {self._prev_key!r})"
+                )
+            self._prev_key = key
+            self.row, self.key = row, key
+            return
+        self.row, self.key = None, None
+
+    def others(self, row: list[str]) -> list[str]:
+        """Return the row's values for every column except the key."""
+        return [v for i, v in enumerate(row) if i != self.key_index]
+
+    def other_names(self) -> list[str]:
+        return self.others(self.header)
+
+
+def build_header(
+    key: str, left: SortedCsvSide, right: SortedCsvSide, lsuffix: str, rsuffix: str
+) -> list[str]:
+    """Build the output header, suffixing non-key column names found in both inputs."""
+    lnames, rnames = left.other_names(), right.other_names()
+    clash = set(lnames) & set(rnames)
+    if clash and lsuffix == rsuffix:
+        raise MergeError(
+            f"columns {sorted(clash)} exist in both inputs; "
+            "--left-suffix and --right-suffix must differ"
+        )
+    lnames = [n + lsuffix if n in clash else n for n in lnames]
+    rnames = [n + rsuffix if n in clash else n for n in rnames]
+    header = [key, *lnames, *rnames]
+    if len(set(header)) != len(header):
+        raise MergeError("output header would contain duplicate column names; adjust the suffixes")
+    return header
+
+
+def merge_rows(left: SortedCsvSide, right: SortedCsvSide, how: str) -> Iterator[list[str]]:
+    """Yield merged output rows using a sort-merge join."""
+    keep_left = how in ("left", "outer")
+    keep_right = how in ("right", "outer")
+    lblank = [""] * (len(left.header) - 1)
+    rblank = [""] * (len(right.header) - 1)
+
+    while not left.done and not right.done:
+        assert left.row is not None and right.row is not None
+        if left.key < right.key:  # type: ignore[operator]
+            if keep_left:
+                yield [left.row[left.key_index], *left.others(left.row), *rblank]
+            left.advance()
+        elif right.key < left.key:  # type: ignore[operator]
+            if keep_right:
+                yield [right.row[right.key_index], *lblank, *right.others(right.row)]
+            right.advance()
+        else:
+            # Key match. Grab all right rows with this key into small pile.
+            # Only this pile live in RAM, so one key group must fit in RAM.
+            # Left rows still stream one by one.
+            key = left.key
+            group: list[list[str]] = []
+            while not right.done and right.key == key:
+                assert right.row is not None
+                group.append(right.others(right.row))
+                right.advance()
+            while not left.done and left.key == key:
+                assert left.row is not None
+                lkey, lvals = left.row[left.key_index], left.others(left.row)
+                for rvals in group:
+                    yield [lkey, *lvals, *rvals]
+                left.advance()
+
+    # One side empty now. Leftover rows from other side have no match.
+    while keep_left and not left.done:
+        assert left.row is not None
+        yield [left.row[left.key_index], *left.others(left.row), *rblank]
+        left.advance()
+    while keep_right and not right.done:
+        assert right.row is not None
+        yield [right.row[right.key_index], *lblank, *right.others(right.row)]
+        right.advance()
+
+
+def _fsync_dir(path: str) -> None:
+    """Fsync a directory so a rename inside it is durable (best effort)."""
+    try:
+        fd = os.open(path, os.O_RDONLY)
+    except OSError:
+        return
+    try:
+        os.fsync(fd)
+    except OSError:
+        pass
+    finally:
+        os.close(fd)
+
+
+def _publish(tmp_path: str, out_path: str, overwrite: bool) -> None:
+    """Atomically move the finished temp file to out_path."""
+    if overwrite:
+        os.replace(tmp_path, out_path)
+        return
+    # No overwrite wanted. os.link fail with FileExistsError if out_path there,
+    # and check + make happen in one atomic step, so no race.
+    try:
+        os.link(tmp_path, out_path)
+    except FileExistsError:
+        raise MergeError(f"output file {out_path!r} already exists (use --force to overwrite)") from None
+    except OSError:
+        # Some filesystem no do hard links. Fall back: check, then rename.
+        # Small race window here, but rename still atomic.
+        if os.path.exists(out_path):
+            raise MergeError(
+                f"output file {out_path!r} already exists (use --force to overwrite)"
+            ) from None
+        os.replace(tmp_path, out_path)
+        return
+    os.unlink(tmp_path)
+
+
+def merge_files(
+    left_path: str,
+    right_path: str,
+    out_path: str,
+    key: str,
+    how: str = "inner",
+    key_type: str = "str",
+    delimiter: str = ",",
+    encoding: str = "utf-8",
+    left_suffix: str = "_left",
+    right_suffix: str = "_right",
+    overwrite: bool = False,
+) -> int:
+    """Merge two key-sorted CSV files into out_path atomically. Returns rows written."""
+    if not overwrite and os.path.exists(out_path):
+        raise MergeError(f"output file {out_path!r} already exists (use --force to overwrite)")
+
+    out_dir = os.path.dirname(os.path.abspath(out_path))
+    conv = KEY_TYPES[key_type]
+
+    with open(left_path, newline="", encoding=encoding) as lf, \
+         open(right_path, newline="", encoding=encoding) as rf:
+        left = SortedCsvSide(lf, left_path, key, conv, delimiter)
+        right = SortedCsvSide(rf, right_path, key, conv, delimiter)
+        header = build_header(key, left, right, left_suffix, right_suffix)
+
+        # Temp file must live in same dir as out_path. Rename across
+        # filesystems not atomic, so Ug no move temp file somewhere else.
+        fd, tmp_path = tempfile.mkstemp(
+            dir=out_dir, prefix=f".{os.path.basename(out_path)}.", suffix=".tmp"
+        )
+        try:
+            with os.fdopen(fd, "w", newline="", encoding=encoding) as out:
+                writer = csv.writer(out, delimiter=delimiter)
+                writer.writerow(header)
+                count = 0
+                for row in merge_rows(left, right, how):
+                    writer.writerow(row)
+                    count += 1
+                # Push bytes to disk before rename. Else crash after rename
+                # can leave empty or half file under real name.
+                out.flush()
+                os.fsync(out.fileno())
+            _publish(tmp_path, out_path, overwrite)
+        except BaseException:
+            # Something break (even Ctrl-C). Throw away temp file, keep old world clean.
+            try:
+                os.unlink(tmp_path)
+            except FileNotFoundError:
+                pass
+            raise
+    _fsync_dir(out_dir)
+    return count
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    p = argparse.ArgumentParser(
+        description=(
+            "Merge two CSV files on a key column. Both inputs must already be "
+            "sorted ascending by the key; files are streamed, not loaded into memory. "
+            "Output is written atomically."
+        ),
+    )
+    p.add_argument("left", help="left input CSV file (sorted by key)")
+    p.add_argument("right", help="right input CSV file (sorted by key)")
+    p.add_argument("-k", "--key", required=True, help="name of the key column (must exist in both headers)")
+    p.add_argument("-o", "--output", required=True, help="output CSV file to create")
+    p.add_argument(
+        "--how",
+        choices=("inner", "left", "right", "outer"),
+        default="inner",
+        help="join type (default: inner)",
+    )
+    p.add_argument(
+        "--key-type",
+        choices=sorted(KEY_TYPES),
+        default="str",
+        help="how keys are compared; must match how the inputs were sorted (default: str)",
+    )
+    p.add_argument("-d", "--delimiter", default=",", help="field delimiter (default: ',')")
+    p.add_argument("--encoding", default="utf-8", help="file encoding (default: utf-8)")
+    p.add_argument("--left-suffix", default="_left", help="suffix for clashing left column names")
+    p.add_argument("--right-suffix", default="_right", help="suffix for clashing right column names")
+    p.add_argument("-f", "--force", action="store_true", help="overwrite the output file if it exists")
+    args = p.parse_args(argv)
+    if len(args.delimiter) != 1:
+        p.error("--delimiter must be a single character")
+    return args
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv)
+    try:
+        count = merge_files(
+            args.left,
+            args.right,
+            args.output,
+            key=args.key,
+            how=args.how,
+            key_type=args.key_type,
+            delimiter=args.delimiter,
+            encoding=args.encoding,
+            left_suffix=args.left_suffix,
+            right_suffix=args.right_suffix,
+            overwrite=args.force,
+        )
+    except MergeError as e:
+        print(f"csv_merge: error: {e}", file=sys.stderr)
+        return 1
+    except (OSError, UnicodeDecodeError, csv.Error) as e:
+        print(f"csv_merge: error: {e}", file=sys.stderr)
+        return 1
+    print(f"csv_merge: wrote {count} rows to {args.output}", file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

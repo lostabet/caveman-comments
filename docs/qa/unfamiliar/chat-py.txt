@@ -1,0 +1,21 @@
+I've written `csv_merge.py`, but I haven't run it at all, not even a syntax check. Every attempt to execute anything (the smoke tests, a script to run them, `python3 -m py_compile`) needed permission that wasn't granted.
+
+**Usage**
+```
+python csv_merge.py left.csv right.csv -k id -o merged.csv [--how inner|left|right|outer] [--key-type str|int|float] [-f]
+```
+
+**How it works**
+- **Streaming:** it does a sort-merge join that reads each file one row at a time. The only thing held in memory is the group of right-file rows that share the current key. So the files can be bigger than RAM, but any single key's set of duplicate rows on the right side must fit in memory.
+- **Atomic output:** it writes to a temporary file in the same folder as the output, forces it to disk, then moves it into place in one step. If anything fails, including Ctrl-C, the temporary file is deleted. By default it won't overwrite an existing output file; `-f/--force` allows that.
+- **Missing key column:** it exits with code 1 and a message like `csv_merge: error: left.csv: key column 'id' not found in header; available columns: 'name', 'v'`. It does the same for empty files, a key column that appears twice, and rows with the wrong number of fields.
+- **Sort check:** if a key is smaller than the one before it, it stops with the file name and line number. Without this, an unsorted file would silently produce wrong results.
+- **Output columns:** the key comes first, then the left file's other columns, then the right file's. Column names that appear in both files get `_left` and `_right` added; you can change these with `--left-suffix` and `--right-suffix`.
+
+**Things to watch for**
+- `--key-type` must match how the files were sorted. The default, `str`, compares by character code, which is what `LC_ALL=C sort` produces. Files sorted numerically (2 before 10) need `--key-type int`.
+- If the filesystem doesn't support hard links, the no-overwrite check falls back to "check, then rename". That leaves a small window where another process could create the output file first. The rename itself is still atomic.
+
+Following the project's rule, the code comments are in caveman style; docstrings, help text and error messages are in normal English.
+
+To verify it, allow `python3` and run the join types, a missing key, an unsorted input and an existing output file. Or ask me to retry once that's allowed.

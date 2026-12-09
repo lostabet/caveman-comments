@@ -1,0 +1,22 @@
+I wrote the package and the demo, but they haven't been compiled or run. Your permission settings blocked `go run`, `go vet` and `gofmt`, so I couldn't check them.
+
+**Files**
+- `go.mod`: declares module `example.com/ringlogdemo`. There was no Go module in the directory yet.
+- `ringlog/ringlog.go`: the package. Go doesn't allow `package ringlog` and `package main` in the same directory, so `ringlog.go` lives in a `ringlog/` subfolder.
+- `main.go`: the demo.
+
+**How the ring buffer works** (`ringlog/ringlog.go`)
+- `New(capacity)` creates a buffer with a fixed number of slots. It panics if the capacity is less than 1.
+- `Add(line)` writes into the next slot and wraps around to the start, so once the buffer is full each new line overwrites the oldest one. `Addf` is the same with `fmt.Sprintf` formatting.
+- `Last(n)` returns the newest `n` lines, oldest first. If you ask for more lines than are stored, you get all of them. It returns a copy, so callers can change it safely.
+- `All()` returns every stored line, `Len()` how many are stored, and `Cap()` the maximum.
+- A read/write lock makes it safe to use from several goroutines at once: writes take the exclusive lock, and reads share it.
+
+**Demo** (`main.go`): it adds 8 lines to a 5-line buffer and prints `Last(3)` (lines 6–8) and `All()` (lines 4–8). Then 4 goroutines each write 100 lines at the same time, and it prints the length, capacity and the 5 lines that are left.
+
+**Comments:** following your project rule, the inline comments are in caveman style. The doc comments on exported names stay in plain English, because the style guide exempts published API docs.
+
+To check it yourself:
+```
+go vet ./... && go run -race .
+```
