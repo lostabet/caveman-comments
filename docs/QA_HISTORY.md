@@ -238,6 +238,17 @@ Weak spots kept in the record on purpose, because they are not passes:
 That was one session, one host, one model, project scope. It is a spot check and not proof that a model always follows
 the rule.
 
+## A failed run after the preservation update
+
+Commit `33e44ee` (run 48240890826) failed CI. The cause was mine: `verify.sh` had already printed `VERIFY FAILED`
+(`test_docs_alpha` rejects the word "checker" in `docs/COMPATIBILITY.md`, and my new live-check text said "type
+checkers"), and I pushed anyway because the commands ran in one chain that did not stop on the failure. Commit
+`5ff8073` reworded the text and CI passed (run 48240998452). Nothing was published from the failed commit; the
+repository was private.
+
+A second live check after the preservation update is in [COMPATIBILITY.md](COMPATIBILITY.md). It is one session and
+quotes two comments that kept a caveat and a purpose. It does not show that every comment in the file did.
+
 ## What this history does not show
 
 - No CI logs are stored. The Windows and macOS failures are inferred from the order and content of commits, not read
