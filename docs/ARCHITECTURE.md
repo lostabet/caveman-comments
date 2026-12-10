@@ -63,6 +63,9 @@ page's own style sheet and script (`script-src 'self'`, no inline script). The s
 stores nothing in the browser, and builds elements with `createElement` and `textContent` only. Animations stop
 when the visitor ticks "Pause motion" or the system asks for reduced motion.
 
+To look at the page before it is deployed, serve `site/` locally with Python's `http.server`; the command, the URL
+and a desktop and mobile checklist are in [PREVIEW.md](PREVIEW.md).
+
 Which hosts and operating systems are verified, expected, host-limited or untested: [COMPATIBILITY.md](COMPATIBILITY.md).
 
 ## How the skill gets used
