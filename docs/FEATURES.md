@@ -38,10 +38,10 @@ Implemented means merged with passing offline unit tests.
 | `skills-cli-live-acceptance` | test | alpha-waived | Test npx skills CLI (add/list/update/remove, project & user scope), native Claude plugin, and automatic activation on Claude, Codex, and Gemini where accessible | [change](../changes/skills-cli-live-acceptance.md) |
 | `alpha2-github-issues-milestone` | operational | planned | Create v0.1.0-alpha.2 milestone and actionable public GitHub issues with reproducible evidence for established defects and QA process correction |  |
 | `skill-alpha2-consistency-fix` | feature | implemented | Fix root causes of thin Codex docs, Ug end-user misuse, voice variance, and recurring props in SKILL.md and references/style.md | [change](../changes/skill-alpha2-consistency-fix.md) |
-| `distribution-public-and-plugin-fix` | feature | planned | Preserve working distribution paths, improve plugin packaging, and verify/document public no-credentials install and compatibility status |  |
+| `distribution-public-and-plugin-fix` | feature | implemented | Preserve working distribution paths, improve plugin packaging, and verify/document public no-credentials install and compatibility status | [change](../changes/distribution-public-and-plugin-fix.md) |
 | `website-alpha2-redesign` | feature | planned | Design and build an original, professionally crafted Caveman Comments website under site/ informed by ponytail.dev quality benchmark without copying its design |  |
 | `custom-domain-dns-gate` | operational | planned | Subject to owner authorization, configure Cloudflare DNS and GitHub Pages custom domain for https://caveman-comments.lostabet.dev |  |
 | `alpha2-live-acceptance` | test | unverified | Run fresh-session multi-agent acceptance verification for v0.1.0-alpha.2 on ordinary programming tasks and record per-requirement verdicts |  |
 | `alpha2-release-prep` | operational | planned | Finalize v0.1.0-alpha.2 docs, close resolved GitHub issues, verify green CI, and prepare prerelease subject to owner authorization |  |
 
-31 implemented, 7 planned.
+32 implemented, 6 planned.

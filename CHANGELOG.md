@@ -1,6 +1,7 @@
 # Changelog
 
 <!-- unreleased:start -->
+- **Public install status and plugin packaging** (`distribution-public-and-plugin-fix`): The install guide and compatibility page now label every install method and source as Verified, Failed, Expected or Untested, add a credential-free HTTPS form of the Claude Code plugin install, and state that the plugin cache holds the whole repository; the marketplace entry now carries the same homepage, repository and keywords as `plugin.json`.
 - **Skill consistency fixes for thin docs, Ug misuse, voice swings and props** (`skill-alpha2-consistency-fix`): `SKILL.md` now says how deep documentation must go (file headers, function and method docstrings, constants, error handling, non-obvious logic, inline comments), defines Ug as only the developer reading or maintaining the code and never the CLI or UI end user or narrator, asks for one steady voice per file, and tells the writer to avoid rock, cave, fire and meat props when plain technical words are clearer. `references/style.md` adds right-and-wrong Ug and prop samples and too-thin-versus-enough samples in Python, JavaScript, C and shell.
 <!-- unreleased:end -->
 
