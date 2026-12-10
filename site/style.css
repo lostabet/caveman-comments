@@ -293,6 +293,9 @@ pre code { font-size: 0.92rem; }
  * Motion off: animation is none, so the line just shows. It must never stay hid.
  */
 .hero-after code {
+  /* Block box, so clip-path covers both wrapped lines and the low part of `_` is not cut off. */
+  display: block;
+  padding-bottom: 0.2em;
   color: var(--glow);
   animation: chisel 2.2s steps(48, end) 0.5s both;
 }
