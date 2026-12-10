@@ -30,6 +30,28 @@ request. Press Ctrl+C in that terminal to stop the server.
 - **Not for production.** Python's `http.server` is a simple development server. The real site is served by GitHub
   Pages from `site/`, and `site/CNAME` (`caveman-comments.lostabet.dev`) must not change.
 
+## Review an updated site
+
+Use these steps when `site/` has changed, for example on a website pull request, and you want to see the new
+version before it is merged or deployed.
+
+1. **Check out the branch** that holds the change, in your local clone (for example `git fetch origin` and then
+   `git switch <branch>`, or `gh pr checkout <number>` with the GitHub CLI). The preview shows whatever `site/`
+   holds in the folder the server is started from, so the wrong branch or the wrong clone shows the wrong page.
+2. **Stop any preview server** still running from an earlier review: press Ctrl+C in its terminal. If an old server
+   still holds port 8000, the new one fails with `Address already in use`; if you started the new one on another
+   port instead, the old URL still shows the old files.
+3. From the repository root of that checkout, run the command under [Start the preview](#start-the-preview).
+4. Open <http://127.0.0.1:8000/> and force a full reload: Ctrl+Shift+R (Command+Shift+R on macOS), or open the URL
+   in a new private window. Python's server sends no caching rules, so a browser that saw the page before may reuse
+   its old copy of `style.css` or `app.js` and show a mix of old and new.
+5. Confirm you are looking at the new version: the **Version** line in the top band and the changed text should
+   match the branch. Then go through [What to check](#what-to-check).
+6. Press Ctrl+C in the terminal when you are done.
+
+Previewing does not merge the pull request, deploy to GitHub Pages, or change DNS. Merging and deploying are a
+separate decision for the repository owner, made after this review.
+
 ## What to check
 
 The automated test `tests/test_website_alpha2_preview.py` runs the exact command above (on a free port) and checks
