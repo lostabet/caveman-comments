@@ -30,5 +30,7 @@ Implemented means merged with passing offline unit tests.
 | `skill-documentation-first` | skill | implemented | Add documentation-first engineering standard, coverage expectations, priority order, and purpose-based scope (including docstrings and doc-comment prose) to skill and activation rule |  |
 | `docs-documentation-first` | docs | implemented | Align README.md, docs/LANGUAGE.md, site/index.html with documentation-first purpose-based scope and record prior docstring exclusion as an AI requirements interpretation failure | [change](../changes/docs-documentation-first.md) |
 | `docs-token-redaction` | docs | implemented | Redact numerical AI token consumption statistics from current documentation, change records, release materials, and tests | [change](../changes/docs-token-redaction.md) |
+| `community-feedback-setup` | repo | planned | Add native GitHub issue templates, config.yml links to Discussions and Security, and update CONTRIBUTING.md for alpha feedback |  |
+| `alpha-expectations-and-links` | docs | planned | Document early-alpha limitations (including creative variance and occasional incorrect Ug usage) and add feedback/security links to README.md and site/index.html |  |
 
-25 implemented, 0 planned.
+25 implemented, 2 planned.
