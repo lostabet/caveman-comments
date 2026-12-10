@@ -47,10 +47,12 @@ from tests.test_website import page, read  # noqa: E402
 # so the rest of the repo can not be fetched. Ug change this? Change docs/PREVIEW.md in the same commit.
 COMMAND = ["python3", "-m", "http.server", "8000", "--bind", "127.0.0.1", "--directory", "site"]
 URL = "http://127.0.0.1:8000/"
-# Seconds to wait for child server to print its first line, and for each fetch. Real start take well under
-# 1 s on a quiet box, but hosted macOS CI runner once stay silent past 10 s. 30 s leave room for slow,
-# busy test box without hanging the whole run forever.
-WAIT_S = 30
+# Seconds to wait for each fetch, and for child to stop. 10 s leave room for slow, busy test box.
+WAIT_S = 10
+# Seconds to wait for child server to print its first line. Quiet box start in well under 1 s. But
+# `http.server` call socket.getfqdn() (reverse DNS lookup) before it listen and print, and on hosted
+# macOS CI runner that lookup stay stuck past 30 s. 120 s cover that without hanging run forever.
+START_WAIT_S = 120
 # Content type each kind of file must come back with. Python 3.9 say `application/javascript` for .js and
 # newer Python say `text/javascript`; browsers take both, so only the word "javascript" is checked.
 TYPES = {".html": "text/html", ".css": "text/css", ".js": "javascript"}
@@ -125,7 +127,7 @@ class ServeCase(unittest.TestCase):
         "Serving HTTP on 127.0.0.1 port 54321 (http://127.0.0.1:54321/) ...". Port come from that line.
         Reading is done in a helper thread, because a plain readline() wait forever if child hang.
 
-        Raises AssertionError when child die or stay quiet for WAIT_S seconds; child get killed first.
+        Raises AssertionError when child die or stay quiet for START_WAIT_S seconds; child get killed first.
         '''
         argv = [sys.executable, "-I", "-u"] + COMMAND[1:]
         argv[argv.index("8000")] = "0"
@@ -137,18 +139,19 @@ class ServeCase(unittest.TestCase):
         lines = queue.Queue()
         threading.Thread(target=lambda: lines.put(cls.child.stdout.readline()), daemon=True).start()
         try:
-            first = lines.get(timeout=WAIT_S)
+            first = lines.get(timeout=START_WAIT_S)
         except queue.Empty:
             first = ""
         found = re.match(r"Serving HTTP on 127\.0\.0\.1 port (\d+) \(http://127\.0\.0\.1:\d+/\)", first)
         if not found:
-            # Empty `first` mean child either die (EOF) or stay quiet till WAIT_S. Exit code tell which:
+            # Empty `first` mean child either die (EOF) or stay quiet till START_WAIT_S. Exit code tell which:
             # None mean still alive, so slow start; number mean it die. Ug read stderr text for cause.
             code = cls.child.poll()
-            cls.stop()
             cls.errors.seek(0)
+            said = cls.errors.read()[-2000:]
+            cls.stop()
             raise AssertionError("preview server did not start: first line {!r}, exit code {!r}, stderr {!r}"
-                                 .format(first, code, cls.errors.read()[-2000:]))
+                                 .format(first, code, said))
         cls.base = "http://127.0.0.1:{}".format(found.group(1))
         # Empty ProxyHandler: skip any http_proxy env var, so fetch go straight to loopback, never out.
         cls.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
