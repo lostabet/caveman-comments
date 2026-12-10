@@ -10,7 +10,7 @@
   "plugins": [
     {
       "name": "caveman-comments",
-      "source": "./",
+      "source": "./skills/caveman-comments",
       "description": "Write source-code comments and docstrings in funny, blunt caveman speech and document code thoroughly, while chat, code and standalone docs stay in normal English.",
       "version": "0.1.0-alpha.1",
       "author": {
@@ -19,8 +19,17 @@
       "homepage": "https://github.com/lostabet/caveman-comments",
       "repository": "https://github.com/lostabet/caveman-comments",
       "license": "MIT",
-      "keywords": ["comments", "docstrings", "documentation", "caveman", "agent-skills"],
-      "skills": ["./skills/caveman-comments"]
+      "keywords": [
+        "comments",
+        "docstrings",
+        "documentation",
+        "caveman",
+        "agent-skills"
+      ],
+      "skills": [
+        "./"
+      ],
+      "strict": false
     }
   ]
 }

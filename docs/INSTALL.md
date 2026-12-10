@@ -57,11 +57,11 @@ credentials:
 The HTTPS form is expected to work, because Claude Code accepts a git URL as a marketplace source, but it has not yet
 been tried in a recorded test. See [Public install without credentials](#public-install-without-credentials).
 
-What gets copied: the marketplace entry uses `"source": "./"`, so Claude Code copies the whole repository (documents,
-tests and history files) into its plugin cache, although the plugin itself only uses
-`skills/caveman-comments/`. The source stays the repository root on purpose: pointing it at the skill folder would
-need a second plugin manifest inside `skills/caveman-comments/`, and that folder must stay a plain, host-neutral Agent
-Skills folder for `npx skills add`, `install.py` and manual installs. The cache can stay on disk after uninstall.
+What gets copied: the marketplace entry uses `"source": "./skills/caveman-comments"` with `"strict": false`, so Claude
+Code copies only `SKILL.md` and `references/style.md` into its plugin cache. `strict: false` lets the marketplace entry
+describe the plugin itself, so the skill folder needs no plugin manifest and stays a plain, host-neutral Agent Skills
+folder for `npx skills add`, `install.py` and manual installs. In `0.1.0-alpha.1` the source was the repository root,
+and the whole repository was copied. The cache can stay on disk after uninstall.
 
 ## Manual install
 
@@ -288,8 +288,8 @@ then run `npx skills add`:
 - `npx skills add` and the Claude Code plugin had live agent sessions only from a local clone. Installing, updating
   and removing from GitHub were tested without a session. Release downloads have not yet been tried. `skills update`
   does not update an install from a local path. The plugin marketplace was cloned over SSH in the test; the HTTPS
-  form for machines without SSH keys has not yet been tried. The plugin cache holds the whole repository, not just
-  the skill.
+  form for machines without SSH keys has not yet been tried.
+  Since `0.1.0-alpha.2` the plugin cache holds only the two skill files (checked with a local marketplace).
   `install.py` is covered by automated tests, and Claude Code with a project-scope `install.py` install has live
   results.
 - Gemini CLI asks you to allow a skill before it activates it, and its consumer service has ended.

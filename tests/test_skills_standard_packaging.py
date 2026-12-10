@@ -187,10 +187,11 @@ class PluginCase(unittest.TestCase):
         self.assertEqual(len(doc["plugins"]), 1)
         entry = doc["plugins"][0]
         self.assertEqual(entry["name"], plugin["name"])
-        self.assertEqual(entry["source"], "./")
+        # Entry ship only skill folder; its skill path count from that folder.
+        self.assertEqual(entry["source"], "./" + HOME)
+        self.assertEqual(entry["skills"], ["./"])
         self.assertEqual(entry["version"], plugin["version"])
         self.assertEqual(entry["license"], plugin["license"])
-        self.check_skills(entry["skills"])
 
     def test_no_private_data(self):
         for name in ("plugin.json", "marketplace.json"):

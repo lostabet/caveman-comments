@@ -41,7 +41,7 @@ LABELS = ("Verified", "Failed", "Expected", "Untested")
 # Host home vars that move where `install.py` write. Drop them so test use fake home only.
 MOVERS = ("CLAUDE_CONFIG_DIR", "CODEX_HOME", "COPILOT_HOME")
 # Fields plugin entry in marketplace must share with `plugin.json`. Two files, one truth.
-SHARED = ("name", "version", "description", "license", "author", "homepage", "repository", "keywords", "skills")
+SHARED = ("name", "version", "description", "license", "author", "homepage", "repository", "keywords")
 
 
 def read(name):
@@ -139,18 +139,22 @@ class ManifestCase(unittest.TestCase):
                 with self.subTest(key=key):
                     self.assertEqual(doc[key], HOME_URL)
 
-    def test_source_is_repo_root_with_plugin_file(self):
-        # Source `./` mean plugin root is repo top. Plugin file must sit there, where host look.
-        self.assertEqual(self.entry["source"], "./")
+    def test_source_is_skill_folder_only(self):
+        # Source point at skill folder, not repo top, so host copy only skill files into plugin cache.
+        # Folder hold no plugin file, so entry must say `strict: false` and name skill itself.
+        self.assertEqual(self.entry["source"], "./skills/caveman-comments")
+        self.assertIs(self.entry["strict"], False)
+        self.assertEqual(self.entry["skills"], ["./"])
         root = os.path.realpath(os.path.join(REPO, self.entry["source"]))
-        self.assertEqual(root, os.path.realpath(REPO))
-        self.assertTrue(os.path.isfile(os.path.join(root, ".claude-plugin", "plugin.json")))
+        self.assertEqual(root, os.path.realpath(SKILL))
+        self.assertTrue(os.path.isfile(os.path.join(REPO, ".claude-plugin", "plugin.json")))
 
     def test_skill_path_is_the_one_canonical_folder(self):
         # Plugin, `install.py` and `npx skills add` all read this one folder. No second copy.
-        for doc in (self.plugin, self.entry):
+        # Entry skill path count from its own source folder; plugin file path count from repo top.
+        for base, doc in ((REPO, self.plugin), (os.path.join(REPO, self.entry["source"]), self.entry)):
             self.assertEqual(len(doc["skills"]), 1)
-            full = os.path.realpath(os.path.join(REPO, doc["skills"][0]))
+            full = os.path.realpath(os.path.join(base, doc["skills"][0]))
             self.assertEqual(full, os.path.realpath(SKILL))
             self.assertEqual(full, os.path.realpath(install.SOURCE))
         self.assertEqual(sorted(files_in(SKILL)), ["SKILL.md", "references/style.md"])
