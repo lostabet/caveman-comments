@@ -3,47 +3,106 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<!-- load no thing from far off, and run no script -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+<!--
+  Home page for Caveman Comments. One page, three friends:
+  - style.css gives all the looks. Page must read fine with no sheet too.
+  - app.js adds tabs, copy knobs, the "you are here" mark in the side list, and slide-in for each part.
+    No script? Page still shows all words, all install lines, all samples. Script only adds; it never holds words back.
+  - CNAME tells the host what web name this page lives at.
+  Law below lets page load its own sheet and its own script, from this same site, and no thing else.
+  No far-off font, no far-off script, no inline script, no form. Ug no loosen this law to make a new thing work:
+  put the new thing in app.js or style.css instead.
+-->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
 <title>Caveman Comments: install once, get caveman code comments</title>
 <meta name="description" content="A small skill that asks your coding agent to write thorough source-code comments and docstrings in short, blunt caveman English. Chat, code and standalone docs stay normal. Install with npx skills add lostabet/caveman-comments. Early alpha 0.1.0-alpha.1.">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
+<!-- defer: script runs once the whole page is read, so all parts it looks for are there -->
+<script src="app.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
-<header>
-  <h1>Caveman Comments</h1>
-  <p class="tag">Big words bad. Short words good. Code stays the same.</p>
-  <p class="pitch">Install once. Code normally. Get caveman comments.</p>
-  <p class="version">Version <code>0.1.0-alpha.1</code>, an early alpha.</p>
+<!--
+  Top band. Name, motto, version, two jump links, and one real sample: same note in two voices.
+  The dark band and slow moving stripes come from style.css. Stripes stop when motion is off.
+-->
+<header class="masthead">
+  <div class="masthead-inner">
+    <div class="hero-text">
+      <p class="eyebrow"><span class="mark" aria-hidden="true">/*</span> An Agent Skill for code comments</p>
+      <h1>Caveman Comments</h1>
+      <p class="tag">Big words bad. Short words good. Code stays the same.</p>
+      <p class="pitch">Install once. Code normally. Get caveman comments.</p>
+      <p class="version">Version <code>0.1.0-alpha.1</code>, an early alpha.</p>
+      <p class="cta">
+        <a class="button" href="#install">Install</a>
+        <a class="button button-ghost" href="https://github.com/lostabet/caveman-comments">Source on GitHub</a>
+      </p>
+    </div>
+    <!-- one comment, two voices. Caveman line is copied word for word from references/style.md -->
+    <div class="hero-card">
+      <p class="hero-label">Plain English</p>
+      <pre class="hero-before" tabindex="0"><code>/* If you change RING_SIZE, keep it a power of two,
+   or the wrap-around math in ring_push() breaks. */</code></pre>
+      <p class="hero-label">Caveman</p>
+      <pre class="hero-after" tabindex="0"><code>/* Ug change RING_SIZE? Keep it power of two, or wrap math in ring_push() break. */</code><span class="caret" aria-hidden="true"></span></pre>
+      <p class="hero-note">The caveman line is a sample from the skill’s own style guide. The plain line was written by hand for comparison.</p>
+    </div>
+  </div>
 </header>
 
-<!-- pick one voice. the style sheet does the swap. old web views show both -->
-<fieldset class="switch">
-  <legend>Page voice</legend>
-  <label><input type="radio" name="voice" id="voice-plain" checked> Plain English</label>
-  <label><input type="radio" name="voice" id="voice-cave"> Caveman</label>
-</fieldset>
+<!--
+  Knob bar. Sticks to top of screen as page scrolls.
+  Voice knob: two radio buttons. style.css hides the voice not picked, with no script at all.
+  Motion knob: one check box. Checked means all moving bits stop. app.js also ticks it at load when the
+  computer asks for less motion, so the box always says true thing about what the page does.
+  Old browsers with no `:has` can not swap, so style.css hides both knobs there and shows both voices.
+-->
+<div class="controls">
+  <div class="controls-inner">
+    <fieldset class="switch">
+      <legend>Page voice</legend>
+      <label><input type="radio" name="voice" id="voice-plain" checked> Plain English</label>
+      <label><input type="radio" name="voice" id="voice-cave"> Caveman</label>
+    </fieldset>
+    <label class="motion"><input type="checkbox" id="motion-off"> Pause motion</label>
+  </div>
+</div>
 
-<nav aria-label="On this page">
-  <ul>
+<!-- two columns on wide screens: numbered side list, then the words. One column on small screens -->
+<div class="layout">
+
+<!--
+  Side list. Must stay the FIRST nav on the page: tests look there for the jump to each part.
+  style.css numbers each line 01, 02, 03 with a counter, same count as the parts in main.
+  Ug add a part to main? Add its line here too, in same order, or numbers stop matching.
+-->
+<nav class="rail" aria-label="On this page">
+  <p class="rail-head">On this page</p>
+  <ol>
     <li><a href="#what">What it is</a></li>
     <li><a href="#docs-first">Documentation first</a></li>
     <li><a href="#examples">Before and after</a></li>
-    <li><a href="#install">Install</a></li>
-    <li><a href="#updates">Updates and removal</a></li>
-    <li><a href="#compat">Compatibility</a></li>
     <li><a href="#scope">Scope</a></li>
-    <li><a href="#safety">Safety and privacy</a></li>
+    <li><a href="#install">Install</a></li>
+    <li><a href="#compat">Compatibility</a></li>
+    <li><a href="#releases">Releases</a></li>
     <li><a href="#alpha">Early alpha</a></li>
     <li><a href="#feedback">Feedback and security</a></li>
-  </ul>
+    <li><a href="#safety">Safety and privacy</a></li>
+  </ol>
 </nav>
 
+<!--
+  The words. Each part is one section, named by its h2.
+  Each paragraph with class "plain" has a twin with class "cave" right after it. The voice knob shows one.
+  Tests fail if a plain one has no cave twin next to it.
+-->
 <main id="main" tabindex="-1">
 
 <section aria-labelledby="what">
@@ -71,8 +130,11 @@
   </ul>
   <p class="plain">The voice is a made-up cartoon caveman. It is not an imitation of any real people or language.</p>
   <p class="cave">This cave man is made up, like in a strip. He does not ape how real folk talk.</p>
-  <p class="plain">Ug means YOU, the person reading the comment. Ug is not the AI’s name and not a narrator. “Ug run” means “You run”, “Ug check” means “You check”, and “Ug no touch” means “Do not touch”.</p>
-  <p class="cave">Ug is YOU, the one who reads the note. Ug is not the bot’s name. Ug is not the one who talks. “Ug run” is “You run”. “Ug check” is “You check”. “Ug no touch” is “Do not touch”.</p>
+  <div class="ug-box">
+    <h3 id="who-is-ug">Who is Ug?</h3>
+    <p class="plain">Ug means YOU, the person reading the comment. Ug is not the AI’s name and not a narrator. “Ug run” means “You run”, “Ug check” means “You check”, and “Ug no touch” means “Do not touch”.</p>
+    <p class="cave">Ug is YOU, the one who reads the note. Ug is not the bot’s name. Ug is not the one who talks. “Ug run” is “You run”. “Ug check” is “You check”. “Ug no touch” is “Do not touch”.</p>
+  </div>
 </section>
 
 <section aria-labelledby="docs-first">
@@ -98,29 +160,32 @@
   <p class="cave">A hand wrote these, not a bot. They show the style we ask for. Your bot will say it its own way. These are short. On real code, bot is asked to tell more.</p>
 
   <h3>A file header in <code>Styles.html</code></h3>
-  <figure class="example">
-    <figcaption>Before</figcaption>
-    <pre tabindex="0"><code class="styles-before">&lt;!--
+  <div class="compare">
+    <figure class="example">
+      <figcaption>Before</figcaption>
+      <pre tabindex="0"><code class="styles-before">&lt;!--
   Master styling engine for the Loyalty Review Hub.
   Ensures accessibility and readability across all 56+ themes.
   Included by Index.html, overridden by Themes.html.
 --&gt;</code></pre>
-  </figure>
-  <figure class="example">
-    <figcaption>After</figcaption>
-    <pre tabindex="0"><code class="styles-after">&lt;!--
+    </figure>
+    <figure class="example">
+      <figcaption>After</figcaption>
+      <pre tabindex="0"><code class="styles-after">&lt;!--
   Big words for boss:
   Makes all looks good on Loyalty Review Hub. Has sizes, moves, and style plan so all 56+ themes easy read.
   Needs: Index.html. Changed by: Themes.html.
 --&gt;</code></pre>
-  </figure>
+    </figure>
+  </div>
 
   <h3>Comments in <code>retry_cache.py</code></h3>
   <p class="plain">The code is the same in both. Only the comments differ.</p>
   <p class="cave">Same code both times. Just the notes change.</p>
-  <figure class="example">
-    <figcaption>Before</figcaption>
-    <pre tabindex="0"><code class="retry-before"># Retrieves values through a cache, retrying failed requests with exponential backoff.
+  <div class="compare">
+    <figure class="example">
+      <figcaption>Before</figcaption>
+      <pre tabindex="0"><code class="retry-before"># Retrieves values through a cache, retrying failed requests with exponential backoff.
 import time
 
 _cache = {}
@@ -139,10 +204,10 @@ def get(key, fetch, max_tries=5):
             if attempt == max_tries - 1:
                 raise
             time.sleep(2 ** attempt)  # Double the delay after every failure.</code></pre>
-  </figure>
-  <figure class="example">
-    <figcaption>After</figcaption>
-    <pre tabindex="0"><code class="retry-after"># Get thing, keep thing. Ask fail? Wait, ask again. More fail, more wait.
+    </figure>
+    <figure class="example">
+      <figcaption>After</figcaption>
+      <pre tabindex="0"><code class="retry-after"># Get thing, keep thing. Ask fail? Wait, ask again. More fail, more wait.
 import time
 
 _cache = {}
@@ -161,7 +226,235 @@ def get(key, fetch, max_tries=5):
             if attempt == max_tries - 1:
                 raise
             time.sleep(2 ** attempt)  # Each fail, wait twice as long.</code></pre>
-  </figure>
+    </figure>
+  </div>
+</section>
+
+<section aria-labelledby="scope">
+  <h2 id="scope">Scope</h2>
+  <p class="plain">Scope follows purpose, not syntax. Any text written to explain source code to a human, that is not program logic or a machine-readable instruction, gets the caveman voice. It is an instruction to a model, and nothing enforces it.</p>
+  <p class="cave">What a note is for picks the talk, not how it is typed. Text that tells a human about the code gets cave talk. The bot is asked to hold that line. No one makes it.</p>
+
+  <div class="scope-grid">
+    <div class="card" data-verdict="cave">
+      <h3>Caveman voice</h3>
+      <ul class="caveman-scope">
+        <li>file headers</li>
+        <li>function descriptions</li>
+        <li>block comments</li>
+        <li>inline comments</li>
+        <li>Python docstrings</li>
+        <li>the prose in JSDoc, Javadoc, Doxygen and Go doc comments</li>
+      </ul>
+    </div>
+    <div class="card" data-verdict="normal">
+      <h3>Stays normal English</h3>
+      <ul class="normal-scope">
+        <li>chat replies and reasoning</li>
+        <li>commit messages</li>
+        <li>READMEs and other standalone docs</li>
+        <li>error messages and UI text</li>
+      </ul>
+    </div>
+    <div class="card" data-verdict="exact">
+      <h3>Left exactly as it is</h3>
+      <ul class="alone-scope">
+        <li>code and identifiers</li>
+        <li>documentation tags, type declarations, functional metadata and executable examples</li>
+        <li>shebang and encoding lines</li>
+        <li>license and SPDX headers</li>
+        <li>tool directives such as <code>noqa</code>, <code>type: ignore</code> and <code>eslint-disable</code></li>
+        <li>generated-file markers</li>
+        <li><code>TODO</code> labels and doc tags</li>
+        <li>URLs and commented-out code</li>
+      </ul>
+    </div>
+  </div>
+  <p class="plain">Comments that are already in your code are left alone, unless the agent changes the code they describe or you ask.</p>
+  <p class="cave">Old notes stay, if bot does not change the code they tell of, and you do not ask.</p>
+
+  <!--
+    Scope explorer. Each sample is one article with class "specimen": a name, a verdict, and the same text in two voices.
+    No script: all eight samples show, one after the other, both voices side by side.
+    With script: app.js fills the empty tab list, shows one sample at a time, and wakes the "Show" knob, which sets
+    data-mode on the explorer box. style.css reads data-mode to hide one voice.
+    Caveman side of each sample with data-source="style" is copied word for word from references/style.md.
+    A test checks that. Ug change one of those lines? Change it in style.md first, or test fails.
+  -->
+  <div class="explorer" id="explorer">
+    <h3 id="explorer-head">Scope explorer</h3>
+    <p class="plain">Pick a kind of text to compare a Plain English version with what the skill asks for. The caveman lines in the first five samples are copied from the skill’s own <a href="https://github.com/lostabet/caveman-comments/blob/main/skills/caveman-comments/references/style.md">style guide</a>. The Plain English lines, and the last three samples, were written by hand for comparison.</p>
+    <p class="cave">Pick a kind of text. See it in plain talk, then the way the skill asks. Cave lines in the first five come straight from the skill’s own <a href="https://github.com/lostabet/caveman-comments/blob/main/skills/caveman-comments/references/style.md">style guide</a>. A hand wrote the plain lines, and the last three.</p>
+    <div class="explorer-bar">
+      <div class="explorer-tabs" role="tablist" aria-labelledby="explorer-head" hidden></div>
+      <div class="explorer-mode" role="group" aria-label="Show" hidden>
+        <button type="button" data-mode-pick="both" aria-pressed="true">Both</button>
+        <button type="button" data-mode-pick="plain" aria-pressed="false">Plain English</button>
+        <button type="button" data-mode-pick="cave" aria-pressed="false">Caveman</button>
+      </div>
+    </div>
+
+    <article class="specimen" id="spec-inline" data-verdict="cave" aria-labelledby="spec-inline-head">
+      <h4 id="spec-inline-head">Inline comment</h4>
+      <p class="verdict">Caveman voice · Python</p>
+      <div class="pair">
+        <figure class="side" data-side="plain">
+          <figcaption>Plain English</figcaption>
+          <pre tabindex="0"><code># When the cache is full, evict the least recently used entry (LRU) first, so recent results stay.</code></pre>
+        </figure>
+        <figure class="side" data-side="cave">
+          <figcaption>Caveman</figcaption>
+          <pre tabindex="0"><code data-source="style"># Cache full? Drop oldest entry first (LRU), so fresh answers stay.</code></pre>
+        </figure>
+      </div>
+      <p class="why">Plain technical words stay: cache, entry, LRU. The voice comes from short words and blunt sentence shape.</p>
+    </article>
+
+    <article class="specimen" id="spec-ug" data-verdict="cave" aria-labelledby="spec-ug-head">
+      <h4 id="spec-ug-head">Instruction to the reader</h4>
+      <p class="verdict">Caveman voice · C</p>
+      <div class="pair">
+        <figure class="side" data-side="plain">
+          <figcaption>Plain English</figcaption>
+          <pre tabindex="0"><code>/* If you change RING_SIZE, keep it a power of two, or the wrap-around math in ring_push() breaks. */</code></pre>
+        </figure>
+        <figure class="side" data-side="cave">
+          <figcaption>Caveman</figcaption>
+          <pre tabindex="0"><code data-source="style">/* Ug change RING_SIZE? Keep it power of two, or wrap math in ring_push() break. */</code></pre>
+        </figure>
+      </div>
+      <p class="why">Ug appears only because this sentence tells the developer reading the code what to do. The names <code>RING_SIZE</code> and <code>ring_push()</code> stay exact.</p>
+    </article>
+
+    <article class="specimen" id="spec-docstring" data-verdict="cave" aria-labelledby="spec-docstring-head">
+      <h4 id="spec-docstring-head">Docstring</h4>
+      <p class="verdict">Caveman voice · Python</p>
+      <div class="pair">
+        <figure class="side" data-side="plain">
+          <figcaption>Plain English</figcaption>
+          <pre tabindex="0"><code>def load_settings(path):
+    '''Read the settings file at `path` and return a dict with every key set.
+
+    Keys missing from the file take their values from `DEFAULTS`. The file is
+    only read, never written.
+    '''</code></pre>
+        </figure>
+        <figure class="side" data-side="cave">
+          <figcaption>Caveman</figcaption>
+          <pre tabindex="0"><code data-source="style">def load_settings(path):
+    '''Read settings file at `path` and give back dict with every key set.
+
+    Keys the file skips get their value from `DEFAULTS`. File is only read,
+    never written.
+    '''</code></pre>
+        </figure>
+      </div>
+      <p class="why">The code line is unchanged. The sample in the style guide goes on to document arguments, return value and errors; it is cut short here.</p>
+    </article>
+
+    <article class="specimen" id="spec-jsdoc" data-verdict="cave" aria-labelledby="spec-jsdoc-head">
+      <h4 id="spec-jsdoc-head">JSDoc block</h4>
+      <p class="verdict">Caveman voice · JavaScript</p>
+      <div class="pair">
+        <figure class="side" data-side="plain">
+          <figcaption>Plain English</figcaption>
+          <pre tabindex="0"><code>/**
+ * Convert the raw argv array into the options object for `runSync()`.
+ *
+ * @param {string[]} argv - Words after the command name, as from `process.argv.slice(3)`.
+ */</code></pre>
+        </figure>
+        <figure class="side" data-side="cave">
+          <figcaption>Caveman</figcaption>
+          <pre tabindex="0"><code data-source="style">/**
+ * Turn raw argv into options object for `runSync()`.
+ *
+ * @param {string[]} argv - Words after the command name, as from `process.argv.slice(3)`.
+ */</code></pre>
+        </figure>
+      </div>
+      <p class="why">Only the description changes voice. The <code>@param</code> tag, the type and the parameter name stay exact.</p>
+    </article>
+
+    <article class="specimen" id="spec-shell" data-verdict="cave" aria-labelledby="spec-shell-head">
+      <h4 id="spec-shell-head">Exit codes in a script header</h4>
+      <p class="verdict">Caveman voice · Shell</p>
+      <div class="pair">
+        <figure class="side" data-side="plain">
+          <figcaption>Plain English</figcaption>
+          <pre tabindex="0"><code># Exit status 0: the backup succeeded. 1: the argument is missing or invalid.
+# 2: pg_dump failed; old backups are not deleted, so the last good copy is kept.</code></pre>
+        </figure>
+        <figure class="side" data-side="cave">
+          <figcaption>Caveman</figcaption>
+          <pre tabindex="0"><code data-source="style"># Exit 0: backup done. Exit 1: bad or missing arg. Exit 2: pg_dump fail, and then
+# old backups are NOT deleted, so last good copy stays.</code></pre>
+        </figure>
+      </div>
+      <p class="why">Every number, condition and the “NOT” survive. Short words must not drop a fact.</p>
+    </article>
+
+    <article class="specimen" id="spec-error" data-verdict="normal" aria-labelledby="spec-error-head">
+      <h4 id="spec-error-head">Error message</h4>
+      <p class="verdict">Stays normal English · Python</p>
+      <div class="pair">
+        <figure class="side" data-side="plain">
+          <figcaption>Plain English</figcaption>
+          <pre tabindex="0"><code>raise ValueError("timeout_s must be a positive number")</code></pre>
+        </figure>
+        <figure class="side" data-side="cave">
+          <figcaption>Caveman</figcaption>
+          <pre tabindex="0"><code>raise ValueError("timeout_s must be a positive number")</code></pre>
+        </figure>
+      </div>
+      <p class="why">Users of the program read this text, so it stays normal English in both voices. A comment above the line would be caveman.</p>
+    </article>
+
+    <article class="specimen" id="spec-commit" data-verdict="normal" aria-labelledby="spec-commit-head">
+      <h4 id="spec-commit-head">Commit message</h4>
+      <p class="verdict">Stays normal English · git</p>
+      <div class="pair">
+        <figure class="side" data-side="plain">
+          <figcaption>Plain English</figcaption>
+          <pre tabindex="0"><code>Retry failed cache fetches with exponential backoff</code></pre>
+        </figure>
+        <figure class="side" data-side="cave">
+          <figcaption>Caveman</figcaption>
+          <pre tabindex="0"><code>Retry failed cache fetches with exponential backoff</code></pre>
+        </figure>
+      </div>
+      <p class="why">Commit messages, READMEs and chat replies are not source-code comments, so they stay as they are.</p>
+    </article>
+
+    <article class="specimen" id="spec-directives" data-verdict="exact" aria-labelledby="spec-directives-head">
+      <h4 id="spec-directives-head">Shebang, license line and tool directive</h4>
+      <p class="verdict">Left exactly as it is · Python</p>
+      <div class="pair">
+        <figure class="side" data-side="plain">
+          <figcaption>Plain English</figcaption>
+          <pre tabindex="0"><code>#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+result = legacy_call()  # type: ignore</code></pre>
+        </figure>
+        <figure class="side" data-side="cave">
+          <figcaption>Caveman</figcaption>
+          <pre tabindex="0"><code>#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+result = legacy_call()  # type: ignore</code></pre>
+        </figure>
+      </div>
+      <p class="why">Tools read these lines. Changing a word would change what the tools do, so they are never rewritten.</p>
+    </article>
+  </div>
+
+  <h3>Turn it off in one project</h3>
+  <p class="plain">Put this in a file named <code>.caveman.json</code> at the project root. The agent reads it; the installer does not enforce it.</p>
+  <p class="cave">Put this in a file named <code>.caveman.json</code> at the top of your code. The bot reads it. The put-in tool does not make the bot obey.</p>
+  <pre tabindex="0" data-copy="the .caveman.json setting"><code class="config">{"enabled": false}</code></pre>
+
+  <h3>Where it is installed</h3>
+  <p class="plain">By default the skill is installed for your user account, so it applies to every project. With <code>--project DIR</code> the files go inside that project, and your home folder is not accepted as a project.</p>
+  <p class="cave">On its own, it goes in for you, so it counts in all your code. With <code>--project DIR</code>, files go in that one code base. Your home can not be that code base.</p>
 </section>
 
 <section aria-labelledby="install">
@@ -169,18 +462,18 @@ def get(key, fetch, max_tries=5):
   <h3 id="quick-install">Quick install</h3>
   <p class="plain">One command, with the standard Agent Skills tool. It needs Node.js.</p>
   <p class="cave">One line. Done. Needs <code>Node.js</code>.</p>
-  <pre tabindex="0"><code class="npx">npx skills add lostabet/caveman-comments</code></pre>
-  <p class="plain">This is the recommended way, and the one other skills use. It copies the standard <code>skills/caveman-comments/</code> folder into the skills folders of the agents you choose. Skills load on demand: the agent uses this one when it writes or changes source code. This project has not yet recorded a live run of this command.</p>
-  <p class="cave">This is the main way, same as for all skills. It puts the skill in the bots you pick. Bot then reads skill when it writes code. We have not yet tried this line live.</p>
+  <pre class="command-hero" tabindex="0" data-copy="the npx install command"><code class="npx">npx skills add lostabet/caveman-comments</code></pre>
+  <p class="plain">This is the recommended way, and the one other skills use. It copies the standard <code>skills/caveman-comments/</code> folder into the skills folders of the agents you choose. Skills load on demand: the agent uses this one when it writes or changes source code.</p>
+  <p class="cave">This is the main way, same as for all skills. It puts the skill in the bots you pick. Bot then reads skill when it writes code.</p>
 
   <h3 id="other-ways">Other ways to install</h3>
   <p class="plain">Every way below puts the same folder in place. Pick the one that suits you.</p>
   <p class="cave">All ways give the same skill. You pick.</p>
   <ul class="methods">
     <li>
-      <p class="plain"><strong>Claude Code plugin.</strong> This repository is also a Claude Code plugin marketplace. In Claude Code, run the two lines below. Not yet tried in a live session.</p>
-      <p class="cave"><strong>Claude Code plug-in.</strong> In <code>Claude Code</code>, type the two lines here. Not yet tried live.</p>
-      <pre tabindex="0"><code class="plugin">/plugin marketplace add lostabet/caveman-comments
+      <p class="plain"><strong>Claude Code plugin.</strong> This repository is also a Claude Code plugin marketplace. In Claude Code, run the two lines below.</p>
+      <p class="cave"><strong>Claude Code plug-in.</strong> In <code>Claude Code</code>, type the two lines here.</p>
+      <pre tabindex="0" data-copy="the Claude Code plugin commands"><code class="plugin">/plugin marketplace add lostabet/caveman-comments
 /plugin install caveman-comments@caveman-comments</code></pre>
     </li>
     <li>
@@ -188,8 +481,8 @@ def get(key, fetch, max_tries=5):
       <p class="cave"><strong>By hand.</strong> Copy the <code>skills/caveman-comments/</code> folder to where your bot keeps skills. No tool. Where that is: <a href="https://github.com/lostabet/caveman-comments/blob/main/docs/INSTALL.md"><code>INSTALL.md</code></a>.</p>
     </li>
     <li>
-      <p class="plain"><strong>A specific version.</strong> Each release on the repository’s Releases page has source archives of that exact version, for example <code>archive/refs/tags/v0.1.0-alpha.1.zip</code> once that release is published. In a clone, <code>git checkout v0.1.0-alpha.1</code> does the same.</p>
-      <p class="cave"><strong>One set version.</strong> Each drop on the Releases page has a zip of just that version, like <code>archive/refs/tags/v0.1.0-alpha.1.zip</code> once it is out. In a clone, <code>git checkout v0.1.0-alpha.1</code> works too.</p>
+      <p class="plain"><strong>A specific version.</strong> Each release on the repository’s <a href="#releases">Releases</a> page has source archives of that exact version, for example <code>archive/refs/tags/v0.1.0-alpha.1.zip</code> once that release is published. In a clone, <code>git checkout v0.1.0-alpha.1</code> does the same.</p>
+      <p class="cave"><strong>One set version.</strong> Each drop on the <a href="#releases">Releases</a> page has a zip of just that version, like <code>archive/refs/tags/v0.1.0-alpha.1.zip</code> once it is out. In a clone, <code>git checkout v0.1.0-alpha.1</code> works too.</p>
     </li>
     <li>
       <p class="plain"><strong>Offline.</strong> Download a release archive or make a clone on a machine with network access and carry it over. Then copy the folder by hand, or run <code>install.py</code>. Neither step uses the network.</p>
@@ -198,7 +491,7 @@ def get(key, fetch, max_tries=5):
     <li>
       <p class="plain"><strong>git clone.</strong> Follow the latest changes, or help out. Run <code>git pull</code> to update.</p>
       <p class="cave"><strong>Clone.</strong> Get the newest work, or help. Run <code>git pull</code> to get new stuff.</p>
-      <pre tabindex="0"><code class="clone">git clone https://github.com/lostabet/caveman-comments
+      <pre tabindex="0" data-copy="the git clone commands"><code class="clone">git clone https://github.com/lostabet/caveman-comments
 cd caveman-comments</code></pre>
     </li>
   </ul>
@@ -213,7 +506,15 @@ cd caveman-comments</code></pre>
   <p class="plain">The paths below are the defaults for your user account; <code>~</code> is your home folder. The variables <code>CLAUDE_CONFIG_DIR</code>, <code>CODEX_HOME</code> and <code>COPILOT_HOME</code> can move some of them (see <a href="https://github.com/lostabet/caveman-comments/blob/main/docs/INSTALL.md"><code>INSTALL.md</code></a>). To install into one project only, add <code>--project DIR</code>, and give it again when you uninstall.</p>
   <p class="cave">Paths here are for you, in your home, shown as <code>~</code>. <code>CLAUDE_CONFIG_DIR</code>, <code>CODEX_HOME</code> and <code>COPILOT_HOME</code> can move some (see <a href="https://github.com/lostabet/caveman-comments/blob/main/docs/INSTALL.md"><code>INSTALL.md</code></a>). Want it in just one code base? Add <code>--project DIR</code>, and add it once more to take it out.</p>
 
-  <nav aria-label="Agents">
+  <!--
+    Agent switcher. No script: the link list below jumps to each agent card, and all eight cards show.
+    With script: app.js fills the empty tab list with one tab per card, hides the link list, and shows one card.
+    A jump link to a card (like #cursor from the top of page) opens that card's tab.
+    Each card must keep data-agent, the "install" and "uninstall" lines, and the "path" codes: tests run those lines
+    for real in a blank home folder and match the paths against install.py.
+  -->
+  <div class="agent-tabs" role="tablist" aria-label="Choose your agent" hidden></div>
+  <nav class="agent-links" aria-label="Agents">
     <ul>
       <li><a href="#claude">Claude Code</a></li>
       <li><a href="#codex">Codex and ChatGPT</a></li>
@@ -226,21 +527,21 @@ cd caveman-comments</code></pre>
     </ul>
   </nav>
 
-  <article class="agent" data-agent="claude" aria-labelledby="claude">
+  <article class="agent" id="agent-claude" data-agent="claude" aria-labelledby="claude">
     <h3 id="claude">Claude Code</h3>
-    <pre tabindex="0"><code class="install">python3 install.py --agent claude --dry-run
+    <pre tabindex="0" data-copy="the Claude Code install commands"><code class="install">python3 install.py --agent claude --dry-run
 python3 install.py --agent claude</code></pre>
     <dl>
       <dt>Skill</dt><dd><code class="path">~/.claude/skills/caveman-comments</code></dd>
       <dt>Always-on rule</dt><dd><code class="path">~/.claude/rules/caveman-comments.md</code></dd>
     </dl>
     <p>Uninstall:</p>
-    <pre tabindex="0"><code class="uninstall">python3 install.py uninstall --agent claude</code></pre>
+    <pre tabindex="0" data-copy="the Claude Code uninstall command"><code class="uninstall">python3 install.py uninstall --agent claude</code></pre>
   </article>
 
-  <article class="agent" data-agent="codex" aria-labelledby="codex">
+  <article class="agent" id="agent-codex" data-agent="codex" aria-labelledby="codex">
     <h3 id="codex">Codex and ChatGPT</h3>
-    <pre tabindex="0"><code class="install">python3 install.py --agent codex --dry-run
+    <pre tabindex="0" data-copy="the Codex install commands"><code class="install">python3 install.py --agent codex --dry-run
 python3 install.py --agent codex</code></pre>
     <dl>
       <dt>Skill</dt><dd><code class="path">~/.agents/skills/caveman-comments</code></dd>
@@ -249,36 +550,36 @@ python3 install.py --agent codex</code></pre>
     <p class="plain"><code>--agent chatgpt</code> means the same. If <code>AGENTS.override.md</code> exists, the rule goes there instead.</p>
     <p class="cave"><code>--agent chatgpt</code> is the same. Got an <code>AGENTS.override.md</code>? Rule goes there.</p>
     <p>Uninstall:</p>
-    <pre tabindex="0"><code class="uninstall">python3 install.py uninstall --agent codex</code></pre>
+    <pre tabindex="0" data-copy="the Codex uninstall command"><code class="uninstall">python3 install.py uninstall --agent codex</code></pre>
   </article>
 
-  <article class="agent" data-agent="antigravity" aria-labelledby="antigravity">
+  <article class="agent" id="agent-antigravity" data-agent="antigravity" aria-labelledby="antigravity">
     <h3 id="antigravity">Antigravity</h3>
-    <pre tabindex="0"><code class="install">python3 install.py --agent antigravity --dry-run
+    <pre tabindex="0" data-copy="the Antigravity install commands"><code class="install">python3 install.py --agent antigravity --dry-run
 python3 install.py --agent antigravity</code></pre>
     <dl>
       <dt>Skill</dt><dd><code class="path">~/.gemini/config/skills/caveman-comments</code></dd>
       <dt>Always-on rule</dt><dd><code class="path">~/.gemini/config/rules/caveman-comments.md</code></dd>
     </dl>
     <p>Uninstall:</p>
-    <pre tabindex="0"><code class="uninstall">python3 install.py uninstall --agent antigravity</code></pre>
+    <pre tabindex="0" data-copy="the Antigravity uninstall command"><code class="uninstall">python3 install.py uninstall --agent antigravity</code></pre>
   </article>
 
-  <article class="agent" data-agent="copilot" aria-labelledby="copilot">
+  <article class="agent" id="agent-copilot" data-agent="copilot" aria-labelledby="copilot">
     <h3 id="copilot">Copilot</h3>
-    <pre tabindex="0"><code class="install">python3 install.py --agent copilot --dry-run
+    <pre tabindex="0" data-copy="the Copilot install commands"><code class="install">python3 install.py --agent copilot --dry-run
 python3 install.py --agent copilot</code></pre>
     <dl>
       <dt>Skill</dt><dd><code class="path">~/.copilot/skills/caveman-comments</code></dd>
       <dt>Always-on rule</dt><dd><code class="path">~/.copilot/instructions/caveman-comments.instructions.md</code></dd>
     </dl>
     <p>Uninstall:</p>
-    <pre tabindex="0"><code class="uninstall">python3 install.py uninstall --agent copilot</code></pre>
+    <pre tabindex="0" data-copy="the Copilot uninstall command"><code class="uninstall">python3 install.py uninstall --agent copilot</code></pre>
   </article>
 
-  <article class="agent" data-agent="cursor" aria-labelledby="cursor">
+  <article class="agent" id="agent-cursor" data-agent="cursor" aria-labelledby="cursor">
     <h3 id="cursor">Cursor</h3>
-    <pre tabindex="0"><code class="install">python3 install.py --agent cursor --dry-run
+    <pre tabindex="0" data-copy="the Cursor install commands"><code class="install">python3 install.py --agent cursor --dry-run
 python3 install.py --agent cursor</code></pre>
     <dl>
       <dt>Skill</dt><dd><code class="path">~/.cursor/skills/caveman-comments</code></dd>
@@ -287,12 +588,12 @@ python3 install.py --agent cursor</code></pre>
     <p class="plain"><strong>One more step:</strong> Cursor has no file for user rules, so paste the rule the installer prints into Cursor’s settings. Or install with <code>--project DIR</code>, which writes <code>.cursor/rules/caveman-comments.mdc</code> in that project.</p>
     <p class="cave"><strong>One more step:</strong> no rules file for just you. Paste what the tool prints in <code>Cursor</code> settings. Or use <code>--project DIR</code>: then it writes <code>.cursor/rules/caveman-comments.mdc</code> there.</p>
     <p>Uninstall:</p>
-    <pre tabindex="0"><code class="uninstall">python3 install.py uninstall --agent cursor</code></pre>
+    <pre tabindex="0" data-copy="the Cursor uninstall command"><code class="uninstall">python3 install.py uninstall --agent cursor</code></pre>
   </article>
 
-  <article class="agent" data-agent="windsurf" aria-labelledby="windsurf">
+  <article class="agent" id="agent-windsurf" data-agent="windsurf" aria-labelledby="windsurf">
     <h3 id="windsurf">Windsurf and Devin</h3>
-    <pre tabindex="0"><code class="install">python3 install.py --agent windsurf --dry-run
+    <pre tabindex="0" data-copy="the Windsurf install commands"><code class="install">python3 install.py --agent windsurf --dry-run
 python3 install.py --agent windsurf</code></pre>
     <dl>
       <dt>Skill</dt><dd><code class="path">~/.config/devin/skills/caveman-comments</code></dd>
@@ -301,12 +602,12 @@ python3 install.py --agent windsurf</code></pre>
     <p class="plain"><code>--agent devin</code> means the same. It targets Devin Desktop (Devin Local), not legacy Cascade.</p>
     <p class="cave"><code>--agent devin</code> is the same. Aims at <code>Devin</code> on your desk, not old <code>Cascade</code>.</p>
     <p>Uninstall:</p>
-    <pre tabindex="0"><code class="uninstall">python3 install.py uninstall --agent windsurf</code></pre>
+    <pre tabindex="0" data-copy="the Windsurf uninstall command"><code class="uninstall">python3 install.py uninstall --agent windsurf</code></pre>
   </article>
 
-  <article class="agent" data-agent="gemini" aria-labelledby="gemini">
+  <article class="agent" id="agent-gemini" data-agent="gemini" aria-labelledby="gemini">
     <h3 id="gemini">Gemini CLI</h3>
-    <pre tabindex="0"><code class="install">python3 install.py --agent gemini --dry-run
+    <pre tabindex="0" data-copy="the Gemini CLI install commands"><code class="install">python3 install.py --agent gemini --dry-run
 python3 install.py --agent gemini</code></pre>
     <dl>
       <dt>Skill</dt><dd><code class="path">~/.gemini/skills/caveman-comments</code></dd>
@@ -315,12 +616,12 @@ python3 install.py --agent gemini</code></pre>
     <p class="plain">If you changed <code>context.fileName</code>, <code>GEMINI.md</code> may not be read. Gemini CLI’s consumer service has ended.</p>
     <p class="cave">Did you change <code>context.fileName</code>? Then bot may not read <code>GEMINI.md</code>. The plan for home folk to use this bot has shut down.</p>
     <p>Uninstall:</p>
-    <pre tabindex="0"><code class="uninstall">python3 install.py uninstall --agent gemini</code></pre>
+    <pre tabindex="0" data-copy="the Gemini CLI uninstall command"><code class="uninstall">python3 install.py uninstall --agent gemini</code></pre>
   </article>
 
-  <article class="agent" data-agent="generic" aria-labelledby="generic">
+  <article class="agent" id="agent-generic" data-agent="generic" aria-labelledby="generic">
     <h3 id="generic">Ollama and others</h3>
-    <pre tabindex="0"><code class="install">python3 install.py --agent generic --dry-run
+    <pre tabindex="0" data-copy="the generic install commands"><code class="install">python3 install.py --agent generic --dry-run
 python3 install.py --agent generic</code></pre>
     <dl>
       <dt>Skill</dt><dd><code class="path">~/.caveman-comments/caveman-comments</code></dd>
@@ -330,7 +631,7 @@ python3 install.py --agent generic</code></pre>
     <p class="plain"><strong>One more step:</strong> nothing is active until you load a prompt. For Ollama, copy <code>Modelfile.system</code>, add a <code>FROM &lt;model&gt;</code> line, then run <code>ollama create NAME -f FILE</code>. For anything else, paste <code>SYSTEM.txt</code> as the system prompt. <code>--agent ollama</code> means the same as <code>--agent generic</code>.</p>
     <p class="cave"><strong>One more step:</strong> not on till you load it. For <code>Ollama</code>, make a twin of <code>Modelfile.system</code>, add a <code>FROM &lt;model&gt;</code> line, then run <code>ollama create NAME -f FILE</code>. For the rest, paste <code>SYSTEM.txt</code> in as the first thing the bot reads. <code>--agent ollama</code> is the same as <code>--agent generic</code>.</p>
     <p>Uninstall:</p>
-    <pre tabindex="0"><code class="uninstall">python3 install.py uninstall --agent generic</code></pre>
+    <pre tabindex="0" data-copy="the generic uninstall command"><code class="uninstall">python3 install.py uninstall --agent generic</code></pre>
   </article>
 
   <h3 id="updates">Updates and removal</h3>
@@ -360,22 +661,23 @@ python3 install.py --agent generic</code></pre>
   <h2 id="compat">Compatibility</h2>
   <p class="plain">The skill follows the Agent Skills standard. Only Claude Code on Linux, including WSL, and OpenAI Codex under WSL have recorded live results. “Expected” means the host documents the skills folders the skill is put in, but no live session is recorded. “Host-limited” means the host needs an extra step or has a limit of its own.</p>
   <p class="cave">Skill follows the shared skill rules. Just <code>Claude Code</code> on <code>Linux</code> and <code>WSL</code>, and <code>Codex</code> on <code>WSL</code>, were tried live. “Expected” means the bot says it reads that spot, but no one tried it live. “Host-limited” means the bot needs one more step, or has its own catch.</p>
-  <div class="table">
+  <!-- grid must match the one in docs/COMPATIBILITY.md cell for cell; a test reads both. data-status only paints the cell -->
+  <div class="table" tabindex="0" role="region" aria-labelledby="compat-caption">
     <table>
-      <caption>Hosts and operating systems</caption>
+      <caption id="compat-caption">Hosts and operating systems</caption>
       <thead>
         <tr><th scope="col">Host</th><th scope="col">Linux</th><th scope="col">WSL</th><th scope="col">macOS</th><th scope="col">Windows</th></tr>
       </thead>
       <tbody>
-        <tr><th scope="row">Claude Code</th><td>Verified</td><td>Verified</td><td>Expected</td><td>Expected</td></tr>
-        <tr><th scope="row">OpenAI Codex</th><td>Expected</td><td>Verified</td><td>Expected</td><td>Expected</td></tr>
-        <tr><th scope="row">Google Antigravity</th><td>Expected</td><td>Expected</td><td>Expected</td><td>Expected</td></tr>
-        <tr><th scope="row">GitHub Copilot</th><td>Expected</td><td>Expected</td><td>Expected</td><td>Expected</td></tr>
-        <tr><th scope="row">Cursor</th><td>Expected</td><td>Expected</td><td>Expected</td><td>Expected</td></tr>
-        <tr><th scope="row">Windsurf (Devin Desktop)</th><td>Expected</td><td>Expected</td><td>Expected</td><td>Expected</td></tr>
-        <tr><th scope="row">Gemini CLI</th><td>Host-limited</td><td>Host-limited</td><td>Host-limited</td><td>Host-limited</td></tr>
-        <tr><th scope="row">OpenCode</th><td>Untested</td><td>Untested</td><td>Untested</td><td>Untested</td></tr>
-        <tr><th scope="row">Ollama and other generic tools</th><td>Host-limited</td><td>Host-limited</td><td>Host-limited</td><td>Host-limited</td></tr>
+        <tr><th scope="row">Claude Code</th><td data-status="verified">Verified</td><td data-status="verified">Verified</td><td data-status="expected">Expected</td><td data-status="expected">Expected</td></tr>
+        <tr><th scope="row">OpenAI Codex</th><td data-status="expected">Expected</td><td data-status="verified">Verified</td><td data-status="expected">Expected</td><td data-status="expected">Expected</td></tr>
+        <tr><th scope="row">Google Antigravity</th><td data-status="expected">Expected</td><td data-status="expected">Expected</td><td data-status="expected">Expected</td><td data-status="expected">Expected</td></tr>
+        <tr><th scope="row">GitHub Copilot</th><td data-status="expected">Expected</td><td data-status="expected">Expected</td><td data-status="expected">Expected</td><td data-status="expected">Expected</td></tr>
+        <tr><th scope="row">Cursor</th><td data-status="expected">Expected</td><td data-status="expected">Expected</td><td data-status="expected">Expected</td><td data-status="expected">Expected</td></tr>
+        <tr><th scope="row">Windsurf (Devin Desktop)</th><td data-status="expected">Expected</td><td data-status="expected">Expected</td><td data-status="expected">Expected</td><td data-status="expected">Expected</td></tr>
+        <tr><th scope="row">Gemini CLI</th><td data-status="host-limited">Host-limited</td><td data-status="host-limited">Host-limited</td><td data-status="host-limited">Host-limited</td><td data-status="host-limited">Host-limited</td></tr>
+        <tr><th scope="row">OpenCode</th><td data-status="untested">Untested</td><td data-status="untested">Untested</td><td data-status="untested">Untested</td><td data-status="untested">Untested</td></tr>
+        <tr><th scope="row">Ollama and other generic tools</th><td data-status="host-limited">Host-limited</td><td data-status="host-limited">Host-limited</td><td data-status="host-limited">Host-limited</td><td data-status="host-limited">Host-limited</td></tr>
       </tbody>
     </table>
   </div>
@@ -383,70 +685,22 @@ python3 install.py --agent generic</code></pre>
   <p class="cave"><code>Gemini CLI</code> asks you to say yes before it turns a skill on, and its plan for home folk has shut down. <code>Ollama</code> and such can not read skill folders, so load the prompt <code>install.py</code> writes. All the facts: <a href="https://github.com/lostabet/caveman-comments/blob/main/docs/COMPATIBILITY.md"><code>COMPATIBILITY.md</code></a>.</p>
 </section>
 
-<section aria-labelledby="scope">
-  <h2 id="scope">Scope</h2>
-  <p class="plain">Scope follows purpose, not syntax. Any text written to explain source code to a human, that is not program logic or a machine-readable instruction, gets the caveman voice. It is an instruction to a model, and nothing enforces it.</p>
-  <p class="cave">What a note is for picks the talk, not how it is typed. Text that tells a human about the code gets cave talk. The bot is asked to hold that line. No one makes it.</p>
-
-  <div>
-    <div class="card">
-      <h3>Caveman voice</h3>
-      <ul class="caveman-scope">
-        <li>file headers</li>
-        <li>function descriptions</li>
-        <li>block comments</li>
-        <li>inline comments</li>
-        <li>Python docstrings</li>
-        <li>the prose in JSDoc, Javadoc, Doxygen and Go doc comments</li>
-      </ul>
-    </div>
-    <div class="card">
-      <h3>Stays normal English</h3>
-      <ul class="normal-scope">
-        <li>chat replies and reasoning</li>
-        <li>commit messages</li>
-        <li>READMEs and other standalone docs</li>
-        <li>error messages and UI text</li>
-      </ul>
-    </div>
-    <div class="card">
-      <h3>Left exactly as it is</h3>
-      <ul class="alone-scope">
-        <li>code and identifiers</li>
-        <li>documentation tags, type declarations, functional metadata and executable examples</li>
-        <li>shebang and encoding lines</li>
-        <li>license and SPDX headers</li>
-        <li>tool directives such as <code>noqa</code>, <code>type: ignore</code> and <code>eslint-disable</code></li>
-        <li>generated-file markers</li>
-        <li><code>TODO</code> labels and doc tags</li>
-        <li>URLs and commented-out code</li>
-      </ul>
-    </div>
-  </div>
-  <p class="plain">Comments that are already in your code are left alone, unless the agent changes the code they describe or you ask.</p>
-  <p class="cave">Old notes stay, if bot does not change the code they tell of, and you do not ask.</p>
-
-  <h3>Turn it off in one project</h3>
-  <p class="plain">Put this in a file named <code>.caveman.json</code> at the project root. The agent reads it; the installer does not enforce it.</p>
-  <p class="cave">Put this in a file named <code>.caveman.json</code> at the top of your code. The bot reads it. The put-in tool does not make the bot obey.</p>
-  <pre tabindex="0"><code class="config">{"enabled": false}</code></pre>
-
-  <h3>Where it is installed</h3>
-  <p class="plain">By default the skill is installed for your user account, so it applies to every project. With <code>--project DIR</code> the files go inside that project, and your home folder is not accepted as a project.</p>
-  <p class="cave">On its own, it goes in for you, so it counts in all your code. With <code>--project DIR</code>, files go in that one code base. Your home can not be that code base.</p>
-</section>
-
-<section aria-labelledby="safety">
-  <h2 id="safety">Safety and privacy</h2>
-  <p class="plain">Nothing verifies that a comment is true, or that the agent changed only comments. Use version control and review every change.</p>
-  <p class="cave">No one checks bot words. Bot can be wrong. Save code in <code>git</code> first. Read the diff.</p>
-  <p class="plain">The installer makes no network requests and sends no usage data. Your agent and its model provider handle your code under their own terms.</p>
-  <p class="cave">Put-in tool does not call out. Your bot may.</p>
-  <p class="plain">This page runs no script and loads nothing from other sites. The host that serves it may log visits.</p>
-  <p class="cave">This page runs no script and pulls no thing from far off. The host may still note that you came.</p>
-  <p class="plain"><strong>Provided as is, without warranty of any kind.</strong></p>
-  <p class="cave"><strong>You get it as it is. We do not swear it will work.</strong></p>
-  <p>More in the repository: <a href="https://github.com/lostabet/caveman-comments/blob/main/docs/SAFETY.md"><code>SAFETY.md</code></a>, <a href="https://github.com/lostabet/caveman-comments/blob/main/docs/PRIVACY.md"><code>PRIVACY.md</code></a>, <a href="https://github.com/lostabet/caveman-comments/blob/main/docs/COMPATIBILITY.md"><code>COMPATIBILITY.md</code></a>, <a href="https://github.com/lostabet/caveman-comments/blob/main/docs/INSTALL.md"><code>INSTALL.md</code></a> and <a href="https://github.com/lostabet/caveman-comments/blob/main/skills/caveman-comments/SKILL.md"><code>SKILL.md</code></a>, the text your agent reads.</p>
+<section aria-labelledby="releases">
+  <h2 id="releases">Releases</h2>
+  <p class="plain">The latest version is <code>0.1.0-alpha.1</code>. Releases and their source archives are listed on the <a href="https://github.com/lostabet/caveman-comments/releases">GitHub releases page</a>, and the <a href="https://github.com/lostabet/caveman-comments/blob/main/CHANGELOG.md">changelog</a> lists what each version changed.</p>
+  <p class="cave">Newest drop is <code>0.1.0-alpha.1</code>. All drops, with zips, sit on the <a href="https://github.com/lostabet/caveman-comments/releases">GitHub releases page</a>. The <a href="https://github.com/lostabet/caveman-comments/blob/main/CHANGELOG.md">changelog</a> tells what each one changed.</p>
+  <ol class="timeline">
+    <li data-state="next">
+      <p class="when">Next</p>
+      <p class="plain"><strong><code>0.1.0-alpha.2</code></strong> is in progress and not released yet. A clone of the main branch can be newer than the latest release.</p>
+      <p class="cave"><strong><code>0.1.0-alpha.2</code></strong> is being made. Not out yet. A clone of the main branch can be newer than the last drop.</p>
+    </li>
+    <li data-state="now">
+      <p class="when">Latest</p>
+      <p class="plain"><strong><code>0.1.0-alpha.1</code></strong> is the first public alpha: the two-file skill, <code>install.py</code>, and the Claude Code plugin files. To stay on it in a clone, run <code>git checkout v0.1.0-alpha.1</code>.</p>
+      <p class="cave"><strong><code>0.1.0-alpha.1</code></strong> is the first drop for all: the two-file skill, <code>install.py</code>, and the <code>Claude Code</code> plug-in files. To stay on it in a clone, run <code>git checkout v0.1.0-alpha.1</code>.</p>
+    </li>
+  </ol>
 </section>
 
 <section aria-labelledby="alpha">
@@ -494,15 +748,34 @@ python3 install.py --agent generic</code></pre>
       <p class="cave"><strong>Holes that let bad folk in:</strong> no public issue. Use <a href="https://github.com/lostabet/caveman-comments/security/advisories/new">private vulnerability reporting</a> (the Security tab, then Report a vulnerability). What counts, and what to send: <a href="https://github.com/lostabet/caveman-comments/blob/main/SECURITY.md"><code>SECURITY.md</code></a>.</p>
     </li>
   </ul>
-  <p class="plain">How to help with code or docs: <a href="https://github.com/lostabet/caveman-comments/blob/main/CONTRIBUTING.md"><code>CONTRIBUTING.md</code></a>.</p>
-  <p class="cave">Want to help with code or docs? Read <a href="https://github.com/lostabet/caveman-comments/blob/main/CONTRIBUTING.md"><code>CONTRIBUTING.md</code></a>.</p>
+  <p class="plain">How to help with code or docs: <a href="https://github.com/lostabet/caveman-comments/blob/main/CONTRIBUTING.md"><code>CONTRIBUTING.md</code></a>. Everyone who takes part agrees to the <a href="https://github.com/lostabet/caveman-comments/blob/main/CODE_OF_CONDUCT.md">code of conduct</a>.</p>
+  <p class="cave">Want to help with code or docs? Read <a href="https://github.com/lostabet/caveman-comments/blob/main/CONTRIBUTING.md"><code>CONTRIBUTING.md</code></a>. All who join in agree to the <a href="https://github.com/lostabet/caveman-comments/blob/main/CODE_OF_CONDUCT.md">code of conduct</a>.</p>
+</section>
+
+<section aria-labelledby="safety">
+  <h2 id="safety">Safety and privacy</h2>
+  <p class="plain">Nothing verifies that a comment is true, or that the agent changed only comments. Use version control and review every change.</p>
+  <p class="cave">No one checks bot words. Bot can be wrong. Save code in <code>git</code> first. Read the diff.</p>
+  <p class="plain">The installer makes no network requests and sends no usage data. Your agent and its model provider handle your code under their own terms.</p>
+  <p class="cave">Put-in tool does not call out. Your bot may.</p>
+  <p class="plain">This page loads only its own three files from this site: the page, one style sheet and one small script. It loads nothing from other sites, sets no cookies, stores nothing in your browser and sends nothing. The host that serves it may log visits. With JavaScript turned off, every word, sample and command is still on the page; the script only adds the tabs, copy buttons and scroll effects.</p>
+  <p class="cave">This page pulls just its own three files, from here. No thing from far off. No cookie, no saved stuff, no call out. The host may still note that you came. Script off? All words, samples and lines still here. Script just adds tabs, copy knobs and the slide-in look.</p>
+  <p class="plain"><strong>Provided as is, without warranty of any kind.</strong></p>
+  <p class="cave"><strong>You get it as it is. We do not swear it will work.</strong></p>
+  <p>More in the repository: <a href="https://github.com/lostabet/caveman-comments/blob/main/docs/SAFETY.md"><code>SAFETY.md</code></a>, <a href="https://github.com/lostabet/caveman-comments/blob/main/docs/PRIVACY.md"><code>PRIVACY.md</code></a>, <a href="https://github.com/lostabet/caveman-comments/blob/main/docs/COMPATIBILITY.md"><code>COMPATIBILITY.md</code></a>, <a href="https://github.com/lostabet/caveman-comments/blob/main/docs/INSTALL.md"><code>INSTALL.md</code></a> and <a href="https://github.com/lostabet/caveman-comments/blob/main/skills/caveman-comments/SKILL.md"><code>SKILL.md</code></a>, the text your agent reads.</p>
 </section>
 
 </main>
+</div>
+
+<!-- app.js speaks here: "Copied" and such, for screen readers. Empty, and hidden from eyes, at start -->
+<p class="visually-hidden" id="live-status" role="status" aria-live="polite"></p>
 
 <footer>
-  <p><a href="https://github.com/lostabet/caveman-comments/blob/main/LICENSE">MIT license</a>. <a href="https://github.com/lostabet/caveman-comments">Source on GitHub</a>.</p>
-  <p>This project is not affiliated with or endorsed by any agent or model vendor named here, or by any other project that uses the word “Caveman”.</p>
+  <div class="footer-inner">
+    <p><a href="https://github.com/lostabet/caveman-comments/blob/main/LICENSE">MIT license</a>. <a href="https://github.com/lostabet/caveman-comments">Source on GitHub</a>.</p>
+    <p>This project is not affiliated with or endorsed by any agent or model vendor named here, or by any other project that uses the word “Caveman”.</p>
+  </div>
 </footer>
 </body>
 </html>
