@@ -1,0 +1,134 @@
+# Public install, no credentials. Empty HOME, GIT_SSH_COMMAND=/bin/false (any SSH clone fails), GIT_TERMINAL_PROMPT=0, GIT_CONFIG_NOSYSTEM=1. 2026-12-10T19:12:36Z
+$ npx --yes skills add lostabet/caveman-comments -a claude-code -a codex -y
+┌   skills 
+│  Tip: use the --yes (-y) and --global (-g) flags to install without prompts.
+◇  Source: https://github.com/lostabet/caveman-comments.git
+◇  Repository cloned
+◇  Found 1 skill
+●  Skill: caveman-comments
+◇  Installation Summary ──────────────╮
+│  Caveman Comments                   │
+│  ./.agents/skills/caveman-comments  │
+│    universal: Codex                 │
+│    symlink → Claude Code            │
+├─────────────────────────────────────╯
+◇  Installation complete
+◇  Installed 1 skill ───────────────────╮
+│  Caveman Comments                     │
+│  ✓ ./.agents/skills/caveman-comments  │
+│    universal: Codex                   │
+│    symlinked: Claude Code             │
+├───────────────────────────────────────╯
+└  Done!  Review skills before use; they run with full agent permissions.
+[exit 0]
+
+$ npx --yes skills list
+Project Skills
+caveman-comments ./.agents/skills/caveman-comments
+  Agents: Claude Code  Source: lostabet/caveman-comments
+[exit 0]
+
+$ npx --yes skills remove caveman-comments -y
+◇  Found 1 unique installed skill(s)
+◇  Removal process complete
+◆  Successfully removed 1 skill(s)
+└  Done!
+[exit 0]
+
+$ npx --yes skills add https://github.com/lostabet/caveman-comments/tree/alpha2/candidate/skills/caveman-comments -a claude-code -a codex -y
+┌   skills 
+│  Tip: use the --yes (-y) and --global (-g) flags to install without prompts.
+◇  Source: https://github.com/lostabet/caveman-comments.git @ alpha2 (candidate/skills/caveman-comments)
+■  Failed to clone repository
+│  [SKILLS_GIT_CLONE_FAILED] Failed to clone https://github.com/lostabet/caveman-comments.git: Cloning into '/tmp/skills-8VmKlw'...
+│  fatal: Remote branch alpha2 not found in upstream origin
+└  Installation failed
+■  Canceled
+[exit 1]
+
+$ diff -r .agents/skills/caveman-comments <candidate skills/caveman-comments>
+diff: .agents/skills/caveman-comments: No such file or directory
+[diff exit 2]
+
+$ claude plugin marketplace add lostabet/caveman-comments
+Adding marketplace…Cloning via SSH: git@github.com:lostabet/caveman-comments.git
+Refreshing marketplace cache (timeout: 120s)…
+Cloning repository (timeout: 120s): git@github.com:lostabet/caveman-comments.git
+SSH clone failed, retrying with HTTPS: https://github.com/lostabet/caveman-comments.git
+Refreshing marketplace cache (timeout: 120s)…
+Cloning repository (timeout: 120s): https://github.com/lostabet/caveman-comments.git
+Clone complete, validating marketplace…
+Cleaning up old marketplace cache…
+✔ Successfully added marketplace: caveman-comments (declared in user settings)
+[exit 0]
+
+$ claude plugin marketplace list
+Configured marketplaces:
+  ❯ anthropic-plugin-directory
+    Source: Built in (Anthropic Directory)
+  ❯ caveman-comments
+    Source: GitHub (lostabet/caveman-comments)
+[exit 0]
+
+$ claude plugin marketplace remove caveman-comments
+✔ Successfully removed marketplace: caveman-comments
+[exit 0]
+
+$ claude plugin marketplace add https://github.com/lostabet/caveman-comments.git#alpha2/candidate
+Adding marketplace…Refreshing marketplace cache (timeout: 120s)…
+Cloning repository (timeout: 120s): https://github.com/lostabet/caveman-comments.git (ref: alpha2/candidate)
+Clone complete, validating marketplace…
+Cleaning up old marketplace cache…
+✔ Successfully added marketplace: caveman-comments (declared in user settings)
+[exit 0]
+
+$ claude plugin install caveman-comments@caveman-comments
+Installing plugin "caveman-comments@caveman-comments"...✔ Successfully installed plugin: caveman-comments@caveman-comments (scope: user)
+[exit 0]
+
+$ claude plugin details caveman-comments@caveman-comments
+caveman-comments 0.1.0-alpha.1
+  Description: Write source-code comments and docstrings in funny, blunt caveman speech and document code thoroughly, while chat, code and standalone docs stay in normal English.
+  Source: caveman-comments@caveman-comments
+Component inventory
+  Skills (1)  caveman-comments
+  Agents (0)
+  Hooks (0)
+  MCP servers (0)
+  LSP servers (0)
+Projected token cost
+  Always-on:   ~140 tok   added to every session
+Per-component (rounded)
+  component         always-on  on-invoke
+  caveman-comments       ~140        ~2k
+  On-invoke cost is paid each time a skill or agent fires.
+  Token counts are estimates and may differ from actual usage.
+[exit 0]
+
+$ find plugin-home/.claude/plugins/cache -type f
+plugin-home/.claude/plugins/cache/caveman-comments/caveman-comments/0.1.0-alpha.1/SKILL.md
+plugin-home/.claude/plugins/cache/caveman-comments/caveman-comments/0.1.0-alpha.1/references/style.md
+# Retry with branch name without a slash (same commit 3441a9e pushed as alpha2-candidate)
+$ npx --yes skills add https://github.com/lostabet/caveman-comments/tree/alpha2-candidate/skills/caveman-comments -a claude-code -a codex -y
+┌   skills 
+│  Tip: use the --yes (-y) and --global (-g) flags to install without prompts.
+◇  Source: https://github.com/lostabet/caveman-comments.git @ alpha2-candidate (skills/caveman-comments)
+◇  Repository cloned
+◇  Found 1 skill
+●  Skill: caveman-comments
+◇  Installation Summary ──────────────╮
+│  ./.agents/skills/caveman-comments  │
+│    universal: Codex                 │
+│    symlink → Claude Code            │
+├─────────────────────────────────────╯
+◇  Installation complete
+◇  Installed 1 skill ───────────────────╮
+│  ✓ ./.agents/skills/caveman-comments  │
+│    universal: Codex                   │
+│    symlinked: Claude Code             │
+├───────────────────────────────────────╯
+└  Done!  Review skills before use; they run with full agent permissions.
+[exit 0]
+
+$ diff -r .agents/skills/caveman-comments <candidate skills/caveman-comments>
+[diff exit 0]

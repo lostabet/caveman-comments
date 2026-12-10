@@ -1,0 +1,62 @@
+# Makefile - build and test ini_get tool.
+#
+# Targets:
+#   make         build ./ini_get from ini_get.c
+#   make test    build, then run ini_get against sample.ini and check
+#                each output and exit code. Stop at first wrong answer.
+#   make clean   remove built binary
+#
+# Needs: cc (gcc or clang) and POSIX sh. Ug can swap compiler with
+# `make CC=clang`, or add flags with `make CFLAGS=...` (that replace
+# defaults below, so Ug keep -std=c99 if Ug override).
+
+CC     ?= cc
+# -Wall -Wextra -pedantic: catch sloppy C early. -O2: normal speed build.
+CFLAGS ?= -std=c99 -Wall -Wextra -pedantic -O2
+
+PROG   := ini_get
+
+.PHONY: all test clean
+
+all: $(PROG)
+
+$(PROG): ini_get.c
+	$(CC) $(CFLAGS) -o $@ $<
+
+# Each check: run tool, compare stdout and exit code to what expected.
+# `check` is shell helper: $1 = expected output, $2 = expected exit code,
+# rest = args for ini_get. stderr thrown away so only stdout compared.
+test: $(PROG)
+	@set -e; \
+	check() { \
+	  want_out="$$1"; want_rc="$$2"; shift 2; \
+	  rc=0; out=$$(./$(PROG) "$$@" 2>/dev/null) || rc=$$?; \
+	  if [ "$$out" = "$$want_out" ] && [ "$$rc" = "$$want_rc" ]; then \
+	    echo "ok   $$*  ->  [$$out] rc=$$rc"; \
+	  else \
+	    echo "FAIL $$*  ->  [$$out] rc=$$rc (want [$$want_out] rc=$$want_rc)"; \
+	    exit 1; \
+	  fi; \
+	}; \
+	check "global-app"        0 sample.ini "" name; \
+	check "1.4.2"             0 sample.ini "" version; \
+	check "5432"              0 sample.ini database port; \
+	check "db.example.com"    0 sample.ini database host; \
+	check "  s3cr=t ; #x  "   0 sample.ini database password; \
+	check "it's fine"         0 sample.ini database motto; \
+	check "  padded  "        0 sample.ini database single; \
+	check ""                  0 sample.ini database empty; \
+	check "/var/log/app.log"  0 sample.ini "logging" file; \
+	check "debug"             0 sample.ini logging level; \
+	check "true"              0 sample.ini database extra; \
+	check ""                  1 sample.ini database commented; \
+	check ""                  1 sample.ini database nope; \
+	check ""                  1 sample.ini nosuch port; \
+	check ""                  1 sample.ini "" port; \
+	check ""                  2 sample.ini database; \
+	check ""                  2 sample.ini database ""; \
+	check ""                  3 missing.ini database port; \
+	echo "all tests passed"
+
+clean:
+	rm -f $(PROG)

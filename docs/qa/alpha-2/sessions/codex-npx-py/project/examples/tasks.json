@@ -1,0 +1,7 @@
+{
+  "build": [],
+  "lint": [],
+  "package": ["build"],
+  "test": ["build", "lint"],
+  "release": ["package", "test"]
+}

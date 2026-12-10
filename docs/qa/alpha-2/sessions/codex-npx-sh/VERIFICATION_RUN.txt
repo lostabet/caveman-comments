@@ -1,0 +1,30 @@
+$ bash -n disk_alert.sh
+[exit 0]
+$ ./disk_alert.sh --dry-run -t 90 / /tmp
+Subject: Disk usage summary
+
+Disk usage threshold: 90%
+
+/: 6% (OK)
+/tmp: 1% (OK)
+[exit 0]
+$ ./disk_alert.sh --dry-run -t 0 /
+Subject: Disk usage summary
+
+Disk usage threshold: 0%
+
+/: 6% (WARNING)
+[exit 1]
+$ ./disk_alert.sh -t 101 /
+Error: -t requires an integer from 0 to 100.
+Usage: ./disk_alert.sh [-t PERCENT] [-m ADDRESS] [--dry-run] [--] MOUNT_POINT...
+[exit 2]
+$ ./disk_alert.sh /
+Error: -m ADDRESS is required when sending mail.
+Usage: ./disk_alert.sh [-t PERCENT] [-m ADDRESS] [--dry-run] [--] MOUNT_POINT...
+[exit 2]
+$ ./disk_alert.sh --dry-run /nonexistent
+df: /nonexistent: No such file or directory
+Error: Could not check disk usage for /nonexistent
+Usage: ./disk_alert.sh [-t PERCENT] [-m ADDRESS] [--dry-run] [--] MOUNT_POINT...
+[exit 2]

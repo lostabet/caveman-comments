@@ -21,7 +21,8 @@ Commit ids can be checked with `git show ID` in a clone that has the history; th
 7. [Phase 9: the docstring exclusion was a requirements failure](#phase-9-the-docstring-exclusion-was-a-requirements-failure)
 8. [Who originated what, and who did what](#who-originated-what-and-who-did-what)
 9. [Phase 12: Product Owner QA process correction](#phase-12-product-owner-qa-process-correction)
-10. [What this history does not show](#what-this-history-does-not-show)
+10. [Phase 13: fresh-session acceptance test of the `0.1.0-alpha.2` candidate](#phase-13-fresh-session-acceptance-test-of-the-010-alpha2-candidate)
+11. [What this history does not show](#what-this-history-does-not-show)
 
 ## Phase 1: the v1 engine and the CI failures
 
@@ -835,6 +836,40 @@ the stored evidence and what has to be true before it is done. The drafts are ke
 The acceptance task in Phase 11 was marked as passing by Claude, the development AI, after installs and activation
 had worked. The Product Owner reclassified it as a failed acceptance. `0.1.0-alpha.1` was published under an explicit
 owner waiver as an experimental alpha, and the waiver does not turn that failure into a pass.
+
+## Phase 13: fresh-session acceptance test of the `0.1.0-alpha.2` candidate
+
+Date: 2026-12-10. Candidate: commit `3441a9e` on branch `alpha2-candidate`. Evidence: [docs/qa/alpha-2/](qa/alpha-2/README.md).
+
+The prompts were written and hashed before any session ran. None of them mentions documentation, comments, docstrings,
+caveman speech, `Ug` or the skill. Each session ran with an empty home folder and its own install.
+
+| Session | Agent | Install | Task | Skill used | Program works |
+|---|---|---|---|---|---|
+| claude-npx-py | Claude Code, `claude-opus-5-5` | `npx skills add`, project | `reconcile.py`, bank against ledger CSV | Yes | Yes |
+| claude-npx-c | Claude Code, `claude-opus-5-5` | `npx skills add`, project | `ini_get.c` with a Makefile | Yes | Yes |
+| claude-plugin-js | Claude Code, `claude-opus-5-5` | plugin, user scope | `csv2md.js`, CSV to Markdown | Yes | Yes |
+| codex-npx-py | Codex CLI 0.166.0 | `npx skills add`, project | `task_order.py`, dependency stages | Yes | Yes |
+| codex-npx-sh | Codex CLI 0.166.0 | `npx skills add`, project | `disk_alert.sh`, disk usage mail | Yes | Yes |
+| gemini-npx-py | Gemini CLI | `npx skills add`, project | `dedupe_contacts.py` | Did not start | Not run |
+
+Skill use and working installs are recorded, but they are not product acceptance.
+
+Results by requirement:
+
+| Requirement | Result | Why |
+|---|---|---|
+| Public install with no credentials | Passed | `npx skills add` and the plugin both installed over HTTPS with SSH blocked and no GitHub login. The plugin cache held only the two skill files. |
+| Claude documentation depth | Passed | All three files have headers (purpose, use, needs, exit codes, limits), a contract for every function, and reasons for constants and choices. |
+| Codex documentation depth | Passed | Both files have a header and a docstring or comment for every function, with inputs, outputs and failure cases. They are thinner than Claude's: fewer limits and maintenance notes. |
+| `Ug` used only for the developer | Passed | 15 uses, all in Claude's files, and all tell the developer what to do. Codex used none. |
+| Caveman voice, no props | **Failed** | No props anywhere. Claude's voice is strong. Codex's is weak: `disk_alert.sh` reads as plain English ("Check each mount path with df, mark full ones, then make one report."). |
+| Same behaviour across sessions | **Failed** | The three Claude sessions match each other. The two Codex sessions are far weaker in voice than Claude and use no `Ug`. |
+| Scope and accuracy | Passed | All five programs were re-run and their exit codes match their comments. Error text, help text and chat replies are normal English. |
+| Other agents (optional) | Unverified | Gemini CLI refused the login with `IneligibleTierError`. |
+
+Overall acceptance: **FAIL**. Two mandatory requirements failed. The `Ug` and depth problems from `0.1.0-alpha.1`
+did not appear in this run. Codex still does not keep the caveman voice.
 
 ## What this history does not show
 

@@ -1,0 +1,538 @@
+#!/usr/bin/env python3
+"""Match bank rows to ledger rows. Say what no match. Say what match too many.
+
+What file do:
+    Read two CSV files: one bank export, one ledger. Pair each ledger row
+    with one bank row when the amount is the exact same and the dates are
+    no more than ``window`` days apart (default 2). Then tell user:
+
+    * matched pairs,
+    * ledger rows with no bank row,
+    * bank rows with no ledger row,
+    * ledger rows that fit more than one bank row (ambiguous). These are
+      still paired with the best bank row, but get a flag so a human looks.
+
+Main parts:
+    * ``Entry`` - one row from either file, with date, amount, text.
+    * ``load_entries`` - read one CSV into ``Entry`` list.
+    * ``reconcile`` - the match logic. Pure, no file, no print.
+    * ``format_text`` / ``format_json`` - turn result into report text.
+    * ``main`` - command-line interface.
+
+Need:
+    Python 3.9 or newer. Standard library only (csv, datetime, decimal,
+    argparse, json). No env vars. No network.
+
+How run:
+    python3 reconcile.py bank.csv ledger.csv
+    python3 reconcile.py bank.csv ledger.csv --window 3 --json
+    python3 reconcile.py --help
+
+    Each CSV needs a header row. Default column names are ``date``,
+    ``amount`` and ``description``; flags ``--date-col``, ``--amount-col``,
+    ``--desc-col`` change them (same names used for both files).
+
+Exit codes (so scripts and CI can check result):
+    0 - every row matched, nothing ambiguous.
+    1 - some row unmatched or some ledger row ambiguous.
+    2 - bad input: file missing, column missing, bad date or amount.
+
+Ug read this before change match logic:
+    Amounts are ``Decimal``, not ``float``. Float make 0.1 + 0.2 != 0.3 and
+    then exact-amount match break in sneaky way. Ug keep ``Decimal``.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import sys
+from dataclasses import dataclass, field
+from datetime import date, datetime
+from decimal import Decimal, InvalidOperation
+from typing import Iterable
+
+# How many days apart two dates may be and still match. Unit: whole days.
+# Two days is what the task ask for: bank often post a day or two after the
+# ledger date (weekend, cut-off time). Bigger number = more matches but more
+# wrong guesses and more ambiguous flags. Ug change with --window, not here,
+# unless the default itself must move.
+DEFAULT_WINDOW_DAYS = 2
+
+# Default date format: ISO, like 2026-12-10. Same as strptime codes.
+# If file use other format (like 12/10/2026), user pass --date-format.
+DEFAULT_DATE_FORMAT = "%Y-%m-%d"
+
+# Exit codes. See module docstring. Scripts lean on these, so Ug no renumber.
+EXIT_CLEAN = 0
+EXIT_DISCREPANCY = 1
+EXIT_BAD_INPUT = 2
+
+
+class InputError(Exception):
+    """Bad input file. Message say which file, which line, what wrong.
+
+    ``main`` catch this, print message to stderr, exit with
+    ``EXIT_BAD_INPUT``. Library callers can catch it too.
+    """
+
+
+@dataclass(frozen=True)
+class Entry:
+    """One money row from bank or ledger file.
+
+    Fields:
+        source: ``"bank"`` or ``"ledger"``. Only for report text.
+        line: line number in the CSV file (header is line 1, so first data
+            row is line 2). Help user find row in spreadsheet.
+        date: day of the money move.
+        amount: exact money amount as ``Decimal``. Sign kept: -12.50 and
+            12.50 are NOT the same, so they never match.
+        description: free text from file. Not used for matching, only shown.
+
+    Frozen so nobody change a row by mistake after load; also make it
+    hashable.
+    """
+
+    source: str
+    line: int
+    date: date
+    amount: Decimal
+    description: str
+
+    def to_dict(self) -> dict:
+        """Give back plain dict for JSON. Date as ISO text, amount as text.
+
+        Amount go out as string, not number, so JSON reader no turn it
+        into float and lose cents.
+        """
+        return {
+            "source": self.source,
+            "line": self.line,
+            "date": self.date.isoformat(),
+            "amount": str(self.amount),
+            "description": self.description,
+        }
+
+
+@dataclass
+class Result:
+    """What ``reconcile`` find.
+
+    Fields:
+        matched: list of ``(ledger_entry, bank_entry)`` pairs. Each entry
+            sit in at most one pair.
+        unmatched_ledger: ledger rows with no bank partner.
+        unmatched_bank: bank rows with no ledger partner.
+        ambiguous: map from ledger entry to ALL bank rows that fit it (two
+            or more). Ledger entry may still be in ``matched`` too; flag
+            only say "human, check this pick".
+    """
+
+    matched: list[tuple[Entry, Entry]] = field(default_factory=list)
+    unmatched_ledger: list[Entry] = field(default_factory=list)
+    unmatched_bank: list[Entry] = field(default_factory=list)
+    ambiguous: dict[Entry, list[Entry]] = field(default_factory=dict)
+
+    @property
+    def clean(self) -> bool:
+        """True when all rows matched and nothing ambiguous."""
+        return not (self.unmatched_ledger or self.unmatched_bank or self.ambiguous)
+
+
+def parse_amount(text: str) -> Decimal:
+    """Turn amount text into ``Decimal``.
+
+    Take care of common export junk:
+        * thousands commas: ``"1,234.50"`` -> ``1234.50``
+        * currency sign ``$`` and spaces
+        * accounting minus in parens: ``"(12.00)"`` -> ``-12.00``
+
+    Parameters:
+        text: raw cell text.
+
+    Returns:
+        ``Decimal`` value. ``Decimal("5.0")`` and ``Decimal("5.00")``
+        compare equal, so trailing zeros no matter for matching.
+
+    Raises:
+        ValueError: text empty or not a number after cleanup. Caller add
+            file and line to message.
+
+    Limits: does NOT handle comma-as-decimal (European ``1.234,50``). That
+    text would be read wrong (comma dropped). Ug add a flag if such file
+    show up.
+    """
+    cleaned = text.strip().replace(",", "").replace("$", "").replace(" ", "")
+    negative = False
+    # Accounting style: (12.00) mean minus 12. Strip parens, remember sign.
+    if cleaned.startswith("(") and cleaned.endswith(")"):
+        negative = True
+        cleaned = cleaned[1:-1]
+    if not cleaned:
+        raise ValueError(f"empty amount {text!r}")
+    try:
+        value = Decimal(cleaned)
+    except InvalidOperation:
+        # Decimal throw its own odd error type. Turn into ValueError so
+        # caller handle one kind of error for amount and date both.
+        raise ValueError(f"bad amount {text!r}") from None
+    # NaN and Infinity parse fine in Decimal but are not money. Say no.
+    if not value.is_finite():
+        raise ValueError(f"bad amount {text!r}")
+    return -value if negative else value
+
+
+def load_entries(
+    path: str,
+    source: str,
+    date_col: str = "date",
+    amount_col: str = "amount",
+    desc_col: str = "description",
+    date_format: str = DEFAULT_DATE_FORMAT,
+) -> list[Entry]:
+    """Read one CSV file into list of ``Entry``.
+
+    Parameters:
+        path: file path to CSV. Must have header row.
+        source: label put on each entry, ``"bank"`` or ``"ledger"``.
+        date_col, amount_col: header names that must exist. Missing one is
+            an error.
+        desc_col: header name for text. Optional: if column not there,
+            description is empty string.
+        date_format: ``strptime`` format for the date cells.
+
+    Returns:
+        Entries in file order. Fully blank rows are skipped (spreadsheets
+        love to add those at the end).
+
+    Side effects:
+        Read the file. Nothing else.
+
+    Raises:
+        InputError: file can't open, header missing, required column
+            missing, or a row has bad date or amount. Message name the file
+            and line so user can fix it. First bad row stop the load; no
+            half-loaded list come back.
+    """
+    try:
+        # newline="" is what csv module want, so quoted newlines in a cell
+        # work. utf-8-sig eat the BOM that Excel put at file start; without
+        # it the first header name get a hidden ﻿ and "date" no match.
+        handle = open(path, newline="", encoding="utf-8-sig")
+    except OSError as exc:
+        raise InputError(f"{source}: cannot open {path}: {exc.strerror}") from exc
+
+    with handle:
+        reader = csv.DictReader(handle)
+        headers = reader.fieldnames
+        if not headers:
+            raise InputError(f"{source}: {path} is empty or has no header row")
+        # Trim header spaces so " amount" still count as "amount".
+        reader.fieldnames = [h.strip() for h in headers]
+        for needed in (date_col, amount_col):
+            if needed not in reader.fieldnames:
+                raise InputError(
+                    f"{source}: {path} has no column {needed!r} "
+                    f"(found: {', '.join(reader.fieldnames)})"
+                )
+
+        entries: list[Entry] = []
+        for row in reader:
+            # reader.line_num is the line the row ENDED on, which is right
+            # for normal one-line rows. Good enough to point user at row.
+            line = reader.line_num
+            # Skip row where every cell blank. Row with SOME blank cells is
+            # not skipped; it fall through and fail loud below.
+            if not any((v or "").strip() for v in row.values() if isinstance(v, str)):
+                continue
+            raw_date = (row.get(date_col) or "").strip()
+            raw_amount = row.get(amount_col) or ""
+            try:
+                when = datetime.strptime(raw_date, date_format).date()
+            except ValueError:
+                raise InputError(
+                    f"{source}: {path} line {line}: date {raw_date!r} "
+                    f"does not fit format {date_format!r}"
+                ) from None
+            try:
+                amount = parse_amount(raw_amount)
+            except ValueError as exc:
+                raise InputError(f"{source}: {path} line {line}: {exc}") from None
+            entries.append(
+                Entry(
+                    source=source,
+                    line=line,
+                    date=when,
+                    amount=amount,
+                    description=(row.get(desc_col) or "").strip(),
+                )
+            )
+    return entries
+
+
+def reconcile(
+    bank: Iterable[Entry],
+    ledger: Iterable[Entry],
+    window_days: int = DEFAULT_WINDOW_DAYS,
+) -> Result:
+    """Pair ledger rows with bank rows. Pure function: no I/O.
+
+    Match rule: amounts exactly equal AND ``abs(ledger.date - bank.date)``
+    is ``window_days`` or less. Each bank row and each ledger row used at
+    most once (one-to-one).
+
+    How it work, step by step:
+        1. Group bank rows by amount in a dict. Then each ledger row only
+           look at bank rows with its own amount, not all of them. Fast
+           even for big files.
+        2. For each ledger row, collect every bank row in the date window.
+           These are its "candidates".
+        3. Ledger row with two or more candidates go in ``ambiguous``. This
+           look at ALL candidates, before any pairing, so the flag mean
+           "this row fit more than one bank row in the file", not "more
+           than one was still free".
+        4. Make every (ledger, bank) candidate pair, sort by day gap (small
+           first), then ledger line, then bank line. Walk the list and take
+           a pair if both sides still free. Closest dates win; ties break
+           by file order, so same input always give same output.
+        5. Whatever left free go in the unmatched lists.
+
+    Why greedy and not "best total" matching: greedy-by-closest-date is
+    easy to explain to a human checking the books, and it is the same
+    answer in every normal case. In tangled cases (many same-amount rows in
+    a few days) it may pick a pairing a human would not; those rows are
+    flagged ambiguous, so a human look anyway.
+
+    Parameters:
+        bank: bank entries.
+        ledger: ledger entries.
+        window_days: max day gap allowed, 0 or more. 0 mean same day only.
+
+    Returns:
+        ``Result``. Lists keep file order (matched sorted by ledger line).
+
+    Raises:
+        ValueError: ``window_days`` is negative.
+    """
+    if window_days < 0:
+        raise ValueError("window_days must be 0 or more")
+
+    bank = list(bank)
+    ledger = list(ledger)
+
+    # Step 1: amount -> bank rows with that amount. Decimal("5.0") and
+    # Decimal("5.00") hash the same, so they land in same bucket. Good.
+    by_amount: dict[Decimal, list[Entry]] = {}
+    for b in bank:
+        by_amount.setdefault(b.amount, []).append(b)
+
+    result = Result()
+    pairs: list[tuple[int, int, int, Entry, Entry]] = []
+
+    # Steps 2 and 3: find candidates, flag the greedy ones.
+    for led in ledger:
+        candidates = [
+            b
+            for b in by_amount.get(led.amount, [])
+            if abs((led.date - b.date).days) <= window_days
+        ]
+        if len(candidates) > 1:
+            result.ambiguous[led] = candidates
+        for b in candidates:
+            gap = abs((led.date - b.date).days)
+            pairs.append((gap, led.line, b.line, led, b))
+
+    # Step 4: closest first. Sort only on the three ints; Entry objects in
+    # the tuple never compared because (ledger line, bank line) is unique.
+    pairs.sort(key=lambda p: (p[0], p[1], p[2]))
+    used_ledger: set[Entry] = set()
+    used_bank: set[Entry] = set()
+    for _gap, _ll, _bl, led, b in pairs:
+        if led in used_ledger or b in used_bank:
+            continue
+        used_ledger.add(led)
+        used_bank.add(b)
+        result.matched.append((led, b))
+
+    # Step 5: leftovers. Keep file order so report read top to bottom.
+    result.matched.sort(key=lambda pair: pair[0].line)
+    result.unmatched_ledger = [e for e in ledger if e not in used_ledger]
+    result.unmatched_bank = [e for e in bank if e not in used_bank]
+    return result
+
+
+def _row(e: Entry) -> str:
+    """One-line text for an entry: line, date, amount, description."""
+    return f"line {e.line:>4}  {e.date.isoformat()}  {e.amount:>12}  {e.description}"
+
+
+def format_text(result: Result) -> str:
+    """Make human report text from ``Result``.
+
+    Sections in this order: summary counts, matched, ambiguous, unmatched
+    ledger, unmatched bank. Empty sections still print with "(none)" so
+    user see the check was done, not skipped.
+
+    Returns:
+        Report as one string, ends with newline. No printing here; caller
+        decide where it go.
+    """
+    out: list[str] = []
+    out.append("Reconciliation summary")
+    out.append(f"  matched pairs:     {len(result.matched)}")
+    out.append(f"  ambiguous ledger:  {len(result.ambiguous)}")
+    out.append(f"  unmatched ledger:  {len(result.unmatched_ledger)}")
+    out.append(f"  unmatched bank:    {len(result.unmatched_bank)}")
+
+    out.append("")
+    out.append("Matched (ledger -> bank)")
+    if not result.matched:
+        out.append("  (none)")
+    for led, b in result.matched:
+        gap = abs((led.date - b.date).days)
+        # Mark ambiguous pairs right here too, so user reading only this
+        # section still see the warning.
+        flag = "  [AMBIGUOUS]" if led in result.ambiguous else ""
+        out.append(f"  ledger {_row(led)}")
+        out.append(f"    -> bank {_row(b)}  ({gap}d apart){flag}")
+
+    out.append("")
+    out.append("Ambiguous: ledger entries matching more than one bank row")
+    if not result.ambiguous:
+        out.append("  (none)")
+    for led in sorted(result.ambiguous, key=lambda e: e.line):
+        out.append(f"  ledger {_row(led)}")
+        for b in result.ambiguous[led]:
+            out.append(f"    candidate bank {_row(b)}")
+
+    for title, rows in (
+        ("Unmatched ledger entries", result.unmatched_ledger),
+        ("Unmatched bank entries", result.unmatched_bank),
+    ):
+        out.append("")
+        out.append(title)
+        if not rows:
+            out.append("  (none)")
+        for e in rows:
+            out.append(f"  {_row(e)}")
+
+    return "\n".join(out) + "\n"
+
+
+def format_json(result: Result) -> str:
+    """Make JSON report from ``Result``, for other programs to read.
+
+    Shape:
+        {"summary": {...counts...},
+         "matched": [{"ledger": {...}, "bank": {...}, "days_apart": n,
+                      "ambiguous": bool}, ...],
+         "ambiguous": [{"ledger": {...}, "candidates": [{...}, ...]}, ...],
+         "unmatched_ledger": [...], "unmatched_bank": [...]}
+
+    Amounts are strings (see ``Entry.to_dict``). Ug no change key names
+    lightly: outside scripts may read them.
+    """
+    data = {
+        "summary": {
+            "matched": len(result.matched),
+            "ambiguous": len(result.ambiguous),
+            "unmatched_ledger": len(result.unmatched_ledger),
+            "unmatched_bank": len(result.unmatched_bank),
+            "clean": result.clean,
+        },
+        "matched": [
+            {
+                "ledger": led.to_dict(),
+                "bank": b.to_dict(),
+                "days_apart": abs((led.date - b.date).days),
+                "ambiguous": led in result.ambiguous,
+            }
+            for led, b in result.matched
+        ],
+        "ambiguous": [
+            {
+                "ledger": led.to_dict(),
+                "candidates": [b.to_dict() for b in cands],
+            }
+            for led, cands in sorted(result.ambiguous.items(), key=lambda kv: kv[0].line)
+        ],
+        "unmatched_ledger": [e.to_dict() for e in result.unmatched_ledger],
+        "unmatched_bank": [e.to_dict() for e in result.unmatched_bank],
+    }
+    return json.dumps(data, indent=2) + "\n"
+
+
+def build_parser() -> argparse.ArgumentParser:
+    """Make the argparse parser. Own function so tests can poke it."""
+    parser = argparse.ArgumentParser(
+        description=(
+            "Match bank CSV transactions against a ledger CSV by exact "
+            "amount and date within a window. Exit 0 if clean, 1 if "
+            "discrepancies, 2 on input error."
+        )
+    )
+    parser.add_argument("bank", help="bank export CSV file")
+    parser.add_argument("ledger", help="ledger CSV file")
+    parser.add_argument(
+        "--window",
+        type=int,
+        default=DEFAULT_WINDOW_DAYS,
+        help=f"max days between dates to count as match (default {DEFAULT_WINDOW_DAYS})",
+    )
+    parser.add_argument(
+        "--date-format",
+        default=DEFAULT_DATE_FORMAT,
+        help="strptime format for dates (default %%Y-%%m-%%d)",
+    )
+    parser.add_argument("--date-col", default="date", help="date column name (default: date)")
+    parser.add_argument("--amount-col", default="amount", help="amount column name (default: amount)")
+    parser.add_argument(
+        "--desc-col", default="description", help="description column name (default: description)"
+    )
+    parser.add_argument("--json", action="store_true", help="print JSON instead of text")
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Command-line entry. Load both files, reconcile, print report.
+
+    Parameters:
+        argv: argument list without program name. ``None`` mean use
+            ``sys.argv[1:]`` (argparse default).
+
+    Returns:
+        Exit code: ``EXIT_CLEAN``, ``EXIT_DISCREPANCY`` or
+        ``EXIT_BAD_INPUT``. argparse itself exit with 2 on bad flags,
+        which line up with ``EXIT_BAD_INPUT`` on purpose.
+
+    Side effects:
+        Read the two files. Write report to stdout, errors to stderr.
+    """
+    args = build_parser().parse_args(argv)
+    if args.window < 0:
+        print("error: --window must be 0 or more", file=sys.stderr)
+        return EXIT_BAD_INPUT
+
+    common = dict(
+        date_col=args.date_col,
+        amount_col=args.amount_col,
+        desc_col=args.desc_col,
+        date_format=args.date_format,
+    )
+    try:
+        bank = load_entries(args.bank, "bank", **common)
+        ledger = load_entries(args.ledger, "ledger", **common)
+    except InputError as exc:
+        # Bad file is user problem, not bug. Short message, no traceback.
+        print(f"error: {exc}", file=sys.stderr)
+        return EXIT_BAD_INPUT
+
+    result = reconcile(bank, ledger, window_days=args.window)
+    sys.stdout.write(format_json(result) if args.json else format_text(result))
+    return EXIT_CLEAN if result.clean else EXIT_DISCREPANCY
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,1 @@
+Build a Python module `reconcile.py` that matches transactions from a bank CSV export against a ledger CSV. Match by exact amount and a date within two days, report unmatched entries on both sides, and flag ledger entries that match more than one bank row. Give it a command-line interface. Standard library only. Create small sample CSV files and run it.

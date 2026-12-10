@@ -467,6 +467,24 @@ What was observed:
 Passing automated tests does not establish that the voice, the depth or the use of `Ug` is what the Creative Director
 wants. One session per host and install method, one operating system.
 
+## Fresh-session acceptance test of the `0.1.0-alpha.2` candidate
+
+Run on 2026-12-10 under WSL2 against commit `3441a9e`. The full results are in
+[QA_HISTORY.md](QA_HISTORY.md#phase-13-fresh-session-acceptance-test-of-the-010-alpha2-candidate) and the evidence in
+[docs/qa/alpha-2/](qa/alpha-2/README.md).
+
+- **Public install with no credentials:** verified. `npx skills add lostabet/caveman-comments` and the Claude Code
+  plugin both installed over HTTPS with SSH blocked and no GitHub login. The plugin cache held only `SKILL.md` and
+  `references/style.md`.
+- **Claude Code** (`claude-opus-5-5`, three sessions, `npx skills add` and plugin): the skill was used each time. The
+  documentation was thorough, the caveman voice was strong, and all 15 `Ug` uses addressed the developer.
+- **OpenAI Codex** (CLI 0.166.0, two sessions, `npx skills add`): Codex read the skill each time and documented every
+  function, but the voice was weak or missing. `disk_alert.sh` reads as plain English. **This fails the voice
+  requirement.**
+- **Gemini CLI:** could not start (`IneligibleTierError`). Still untested.
+
+Overall acceptance for this candidate: **FAIL**.
+
 ## Agents
 
 | Agent (`--agent`) | Installs skill | Turned on by |

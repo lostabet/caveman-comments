@@ -1,0 +1,41 @@
+$ python3 reconcile.py samples/bank.csv samples/ledger.csv
+Reconciliation summary
+  matched pairs:     5
+  ambiguous ledger:  1
+  unmatched ledger:  2
+  unmatched bank:    3
+
+Matched (ledger -> bank)
+  ledger line    2  2026-11-01        -45.00  Coffee with client
+    -> bank line    2  2026-11-02        -45.00  COFFEE SHOP 114  (1d apart)
+  ledger line    3  2026-11-03       2500.00  Salary November
+    -> bank line    3  2026-11-03       2500.00  PAYROLL ACME CORP  (0d apart)
+  ledger line    4  2026-11-04       -120.00  Electric bill
+    -> bank line    4  2026-11-05       -120.00  CITY UTILITY CO  (1d apart)
+  ledger line    5  2026-11-06        -60.00  Petty cash
+    -> bank line    5  2026-11-06        -60.00  ATM WITHDRAWAL  (0d apart)  [AMBIGUOUS]
+  ledger line    6  2026-11-09      -1299.99  New laptop
+    -> bank line    7  2026-11-10      -1299.99  ELECTRONICS STORE  (1d apart)
+
+Ambiguous: ledger entries matching more than one bank row
+  ledger line    5  2026-11-06        -60.00  Petty cash
+    candidate bank line    5  2026-11-06        -60.00  ATM WITHDRAWAL
+    candidate bank line    6  2026-11-07        -60.00  ATM WITHDRAWAL
+
+Unmatched ledger entries
+  line    7  2026-11-12       -200.00  Rent transfer
+  line    8  2026-11-16        -80.00  Groceries
+
+Unmatched bank entries
+  line    6  2026-11-07        -60.00  ATM WITHDRAWAL
+  line    8  2026-11-15        -15.00  MONTHLY SERVICE FEE
+  line    9  2026-11-20        -80.00  FRESH GROCERY
+[exit 1]
+$ python3 reconcile.py nope.csv samples/ledger.csv
+error: bank: cannot open nope.csv: No such file or directory
+[exit 2]
+$ python3 reconcile.py --help
+usage: reconcile.py [-h] [--window WINDOW] [--date-format DATE_FORMAT]
+                    [--date-col DATE_COL] [--amount-col AMOUNT_COL]
+                    [--desc-col DESC_COL] [--json]
+                    bank ledger

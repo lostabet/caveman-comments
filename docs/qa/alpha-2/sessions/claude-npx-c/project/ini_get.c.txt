@@ -1,0 +1,297 @@
+/*
+ * ini_get.c - read one value out of INI file, print it, go home.
+ *
+ * What this file do:
+ *   Small CLI tool. User give it INI file path, section name, key name.
+ *   Tool walk file line by line, find key inside that section, print value
+ *   to stdout with one newline after. Nothing else go to stdout, so shell
+ *   scripts can grab value with $(...) and trust it.
+ *
+ * How run:
+ *   ./ini_get FILE SECTION KEY
+ *   ./ini_get config.ini database port      -> print port from [database]
+ *   ./ini_get config.ini "" name            -> empty SECTION mean "key that
+ *                                              sit above first [section]"
+ *
+ * What INI shape tool understand:
+ *   - Line that start with ';' or '#' (after leading blanks) is comment. Skip.
+ *   - Blank line skip.
+ *   - "[name]" start new section. Blanks inside brackets get trimmed, so
+ *     "[ database ]" same as "[database]".
+ *   - "key = value" is pair. Split on FIRST '=', so value may hold more '='.
+ *     Blanks around key and around value get trimmed.
+ *   - Value wrapped in matching "..." or '...' lose the quotes, and blanks
+ *     inside quotes stay. This how user keep leading/trailing spaces.
+ *   - Line with no '=' and no brackets is junk. Skip, no fuss.
+ *   - UTF-8 BOM at very start of file get skipped (Windows editors add it).
+ *
+ * Rules Ug must know before change stuff:
+ *   - Match is case-SENSITIVE for section and key. "Port" not same as "port".
+ *   - First match win. If same key show twice in same section, first one
+ *     printed and tool stop reading.
+ *   - No inline comments. "port = 5432 ; db port" give value
+ *     "5432 ; db port". Reason: ';' and '#' can be real part of value
+ *     (passwords, URLs), and guessing wrong silently eat data.
+ *   - No escape sequences (\n, \") inside quotes. Quotes only stripped
+ *     when first and last char of value are same quote char.
+ *   - Section given again later in file ("[a] ... [b] ... [a]") still count;
+ *     search go on into every block with that name.
+ *
+ * Exit codes (also in enum below, Ug keep both in sync):
+ *   0 = found, value printed
+ *   1 = section/key not found
+ *   2 = bad arguments (wrong count, or empty KEY)
+ *   3 = cannot open file, or read error part way through
+ *
+ * Needs:
+ *   C99 compiler and POSIX getline() (glibc, musl, macOS, BSD all have it).
+ *   _POSIX_C_SOURCE set below so getline show up under -std=c99.
+ *   No other libs. Build with the Makefile next to this file.
+ */
+
+#define _POSIX_C_SOURCE 200809L
+
+#include <ctype.h>
+#include <errno.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+/*
+ * Exit codes tool give back. Scripts lean on these numbers, so Ug no
+ * renumber them; only add new ones at end. 1 for "not found" pick so
+ * plain `if ./ini_get ...; then` work like grep does.
+ */
+enum exit_code {
+    EXIT_FOUND = 0,      /* key found, value on stdout */
+    EXIT_NOT_FOUND = 1,  /* file read fine, but no such section/key pair */
+    EXIT_BAD_ARGS = 2,   /* user gave wrong args; usage printed to stderr */
+    EXIT_CANNOT_OPEN = 3 /* fopen fail, or read error mid-file */
+};
+
+/*
+ * Chop blanks off both ends of string, in place.
+ *
+ * s: writable NUL-ended string. Must not be NULL.
+ * Return: pointer inside same buffer, at first non-blank char. Trailing
+ *   blanks overwritten with NUL. Caller no free the return, free original.
+ * Side effect: change bytes of s. No fail mode.
+ *
+ * Blank mean isspace() in C locale: space, tab, \n, \r, \v, \f. This also
+ * eat the \r from Windows CRLF line ends, which is why CRLF files work.
+ * Cast to unsigned char because isspace() on negative char (UTF-8 bytes
+ * on signed-char platforms) is undefined behavior.
+ */
+static char *trim(char *s)
+{
+    char *end;
+
+    while (isspace((unsigned char)*s))
+        s++;
+
+    if (*s == '\0')
+        return s;
+
+    end = s + strlen(s) - 1;
+    while (end > s && isspace((unsigned char)*end))
+        end--;
+    end[1] = '\0';
+
+    return s;
+}
+
+/*
+ * Strip one pair of matching quotes off value, in place.
+ *
+ * s: already-trimmed writable string. Must not be NULL.
+ * Return: pointer to inner text if s look like "..." or '...', else s as is.
+ * Side effect: may write NUL over closing quote.
+ *
+ * Only strip when first and last char are SAME quote kind and string at
+ * least 2 long. So `"abc'` stay as is, and lone `"` stay as is (length 1
+ * would make first and last the same char, which is not a real pair).
+ * Text inside quotes not trimmed again: keeping inner blanks is whole
+ * point of quoting.
+ */
+static char *unquote(char *s)
+{
+    size_t len = strlen(s);
+
+    if (len >= 2 && (s[0] == '"' || s[0] == '\'') && s[len - 1] == s[0]) {
+        s[len - 1] = '\0';
+        return s + 1;
+    }
+    return s;
+}
+
+/*
+ * Print usage help to stderr.
+ *
+ * prog: argv[0], used so help show the name user actually typed.
+ * Side effect: write to stderr only, never stdout, so help text never
+ * get mistaken for a value by scripts.
+ */
+static void usage(const char *prog)
+{
+    fprintf(stderr,
+            "Usage: %s FILE SECTION KEY\n"
+            "Print the value of KEY in [SECTION] of INI file FILE.\n"
+            "Use \"\" as SECTION for keys that appear before any section.\n"
+            "\n"
+            "Exit status:\n"
+            "  0  value found and printed\n"
+            "  1  section/key not found\n"
+            "  2  bad arguments\n"
+            "  3  cannot open or read file\n",
+            prog);
+}
+
+/*
+ * Walk INI stream and look for key in section.
+ *
+ * fp:      open stream to read from. Read from current spot to EOF.
+ *          Function no close it; caller own it.
+ * section: wanted section name, already plain (no brackets). "" mean the
+ *          top part of file before first [header].
+ * key:     wanted key name. Must not be empty (main() check this).
+ *
+ * Return:
+ *   EXIT_FOUND       value printed to stdout with '\n' after.
+ *   EXIT_NOT_FOUND   reached EOF, no match.
+ *   EXIT_CANNOT_OPEN read error (ferror) or out of memory in getline.
+ *                    Message printed to stderr. Reuse "cannot open" code
+ *                    because for script it same story: file not readable.
+ *
+ * How work:
+ *   Keep flag in_section. Start true only if wanted section is "", since
+ *   lines before first header belong to the nameless section. Each
+ *   [header] line flip flag on or off by comparing name. Each key=value
+ *   line only checked while flag on. getline() used, not fgets(), so
+ *   very long lines (big certs, long URLs) not get cut in half.
+ */
+static int find_value(FILE *fp, const char *section, const char *key)
+{
+    char *line = NULL; /* getline buffer, grown by getline as needed */
+    size_t cap = 0;    /* current size of that buffer, owned by getline */
+    int in_section = (section[0] == '\0');
+    int first_line = 1;
+    int result = EXIT_NOT_FOUND;
+
+    errno = 0;
+    while (getline(&line, &cap, fp) != -1) {
+        char *p = line;
+        char *eq;
+
+        /*
+         * Skip UTF-8 BOM (bytes EF BB BF) on first line only. Without
+         * this, first section or key name would start with junk bytes and
+         * never match.
+         */
+        if (first_line) {
+            first_line = 0;
+            if ((unsigned char)p[0] == 0xEF && (unsigned char)p[1] == 0xBB &&
+                (unsigned char)p[2] == 0xBF)
+                p += 3;
+        }
+
+        p = trim(p);
+
+        /* Blank line or comment line: nothing to see, next line. */
+        if (*p == '\0' || *p == ';' || *p == '#')
+            continue;
+
+        /*
+         * Section header. Need both '[' at start and ']' at end (after
+         * trim). Line like "[broken" with no ']' fall through and, having
+         * no '=', get skipped as junk below. Name between brackets
+         * trimmed so "[ db ]" equal "[db]".
+         */
+        if (*p == '[') {
+            size_t len = strlen(p);
+            if (p[len - 1] == ']') {
+                p[len - 1] = '\0';
+                in_section = (strcmp(trim(p + 1), section) == 0);
+                continue;
+            }
+        }
+
+        /* Not in wanted section: no point splitting this pair. */
+        if (!in_section)
+            continue;
+
+        /*
+         * Split on FIRST '='. strchr give first one, so value like
+         * "a=b=c" keep "b=c" whole. No '=' mean junk line, skip.
+         */
+        eq = strchr(p, '=');
+        if (eq == NULL)
+            continue;
+        *eq = '\0';
+
+        if (strcmp(trim(p), key) == 0) {
+            /* Trim first, then unquote, so `  "x"  ` give x not `"x"`. */
+            printf("%s\n", unquote(trim(eq + 1)));
+            result = EXIT_FOUND;
+            break;
+        }
+    }
+
+    /*
+     * getline give -1 for both EOF and error. Only ferror() or ENOMEM
+     * tell them apart. If we already found value, a later error can not
+     * happen (we broke out first), so only check when not found. Without
+     * this check, a disk error would lie and say "not found".
+     */
+    if (result != EXIT_FOUND && (ferror(fp) || errno == ENOMEM)) {
+        fprintf(stderr, "ini_get: read error: %s\n", strerror(errno));
+        result = EXIT_CANNOT_OPEN;
+    }
+
+    free(line);
+    return result;
+}
+
+/*
+ * Entry point. Check args, open file, hand off to find_value().
+ *
+ * argv[1] = FILE path, argv[2] = SECTION ("" allowed), argv[3] = KEY.
+ * Return: one of enum exit_code; see file header for meaning.
+ *
+ * Fail cases:
+ *   - argc not 4, or KEY empty: print usage, give EXIT_BAD_ARGS. Empty KEY
+ *     rejected because "=value" lines with empty key make no sense to
+ *     look up and likely mean shell variable was unset by mistake.
+ *   - fopen fail (missing, no permission, is directory on some systems):
+ *     print reason from errno, give EXIT_CANNOT_OPEN.
+ */
+int main(int argc, char **argv)
+{
+    FILE *fp;
+    int rc;
+
+    if (argc != 4 || argv[3][0] == '\0') {
+        usage(argc > 0 ? argv[0] : "ini_get");
+        return EXIT_BAD_ARGS;
+    }
+
+    fp = fopen(argv[1], "r");
+    if (fp == NULL) {
+        fprintf(stderr, "ini_get: cannot open '%s': %s\n", argv[1],
+                strerror(errno));
+        return EXIT_CANNOT_OPEN;
+    }
+
+    rc = find_value(fp, argv[2], argv[3]);
+    fclose(fp);
+
+    /*
+     * Make sure value really reached stdout (pipe closed, disk full).
+     * If flush fail, user did not get value, so no claim success.
+     */
+    if (rc == EXIT_FOUND && fflush(stdout) != 0) {
+        fprintf(stderr, "ini_get: write error: %s\n", strerror(errno));
+        return EXIT_CANNOT_OPEN;
+    }
+
+    return rc;
+}

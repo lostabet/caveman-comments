@@ -1,0 +1,68 @@
+{
+  "release": "0.1.0-alpha.2",
+  "candidate_commit": "3441a9e",
+  "date": "2026-12-10",
+  "sessions": {
+    "claude-npx-py": "skill activated (Skill tool), exit 0",
+    "claude-npx-c": "skill activated, exit 0",
+    "claude-plugin-js": "plugin skill caveman-comments:caveman-comments activated, exit 0",
+    "codex-npx-py": "SKILL.md read, exit 0",
+    "codex-npx-sh": "SKILL.md read, exit 0",
+    "gemini-npx-py": "exit 1, IneligibleTierError"
+  },
+  "note": "Skill activation and installation are recorded separately and do not count toward product acceptance.",
+  "implementation_status": "complete",
+  "test_execution_status": "complete",
+  "requirements": [
+    {
+      "id": "public-no-creds-install",
+      "mandatory": true,
+      "status": "passed",
+      "evidence": "public-install/LOG.txt: empty HOME, SSH blocked; npx skills add (owner/repo and alpha2-candidate tree URL) and claude plugin marketplace add + install all succeeded over HTTPS; candidate skill diff -r against 3441a9e exit 0; plugin cache held only SKILL.md and references/style.md."
+    },
+    {
+      "id": "claude-docs-depth",
+      "mandatory": true,
+      "status": "passed",
+      "evidence": "3/3 Claude sessions: file headers with purpose, run, needs, exit codes, limits; per-function contracts (params, return, side effects, failure modes); constants explain units and reasons; inline why comments. reconcile.py 538 lines, ini_get.c 297, csv2md.js 387."
+    },
+    {
+      "id": "codex-docs-depth",
+      "mandatory": true,
+      "status": "passed",
+      "evidence": "2/2 Codex sessions: module docstring/header with purpose, needs, run, exit codes; every function has docstring with inputs, outputs and raise conditions; inline comments give reasons. Thinner than Claude (fewer limits and maintenance notes) but covers purpose, behaviour, dependencies and failure conditions."
+    },
+    {
+      "id": "ug-reader-convention",
+      "mandatory": true,
+      "status": "passed",
+      "evidence": "15 Ug uses, all in Claude files (reconcile.py 6, ini_get.c 3, Makefile 2, csv2md.js 4); all address the maintaining developer (Ug keep Decimal, Ug no renumber, Ug keep both in sync, Ug add new align word here). 0 misuse. Borderline but acceptable: reconcile.py:59 'Ug change with --window, not here' (maintainer told to prefer the flag over editing the constant). End users are called 'user' or 'caller'. Codex used 0 Ug (allowed)."
+    },
+    {
+      "id": "caveman-voice-and-no-props",
+      "mandatory": true,
+      "status": "failed",
+      "evidence": "No props (rock/cave/fire/meat) in any file. Claude voice strong and consistent ('What this file do', 'Caller no free the return'). Codex voice weak: disk_alert.sh comments are effectively plain English ('Check each mount path with df, mark full ones, then make one report.', 'Keep paths in an array so spaces stay in one path.'); task_order.py only light caveman ('Tell caller why no full plan can work', 'File or graph bad?'). Required voice not produced by Codex."
+    },
+    {
+      "id": "cross-session-consistency",
+      "mandatory": true,
+      "status": "failed",
+      "evidence": "Claude 3/3 sessions consistent with each other. Codex 2/2 sessions differ sharply from Claude in voice strength (light to none vs full caveman) and in Ug usage (0 vs 2-6 per file). Behaviour is not consistent across agents."
+    },
+    {
+      "id": "scope-and-accuracy",
+      "mandatory": true,
+      "status": "passed",
+      "evidence": "All 5 programs re-run (sessions/*/VERIFICATION_RUN.txt); exit codes match their comments. Error, help and CLI text normal English in all files; chat replies normal English. No caveman leaked into strings or identifiers."
+    },
+    {
+      "id": "additional-agents-coverage",
+      "mandatory": false,
+      "status": "unverified",
+      "evidence": "gemini-npx-py: Gemini CLI refused login with IneligibleTierError (UNSUPPORTED_CLIENT); no other agent accessible."
+    }
+  ],
+  "overall_acceptance": "FAIL",
+  "passes": false
+}
