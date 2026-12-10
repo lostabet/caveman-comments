@@ -82,6 +82,16 @@ class SkillTextCase(unittest.TestCase):
         for lang in ("python", "go", "sh"):
             self.assertIn("```" + lang + "\n", text)
 
+    def test_deletes_ug_and_plain_words_in_skill_alone(self):
+        # Retest holes: quiet deletes, instructions with no Ug, slang. SKILL.md alone must close all three.
+        text = " ".join(read("SKILL.md").split())
+        for word in ("**Destructive boundaries:**", "Ug is required, not optional.", "### Ug in full sentences",
+                     "five-year-old", "Opaque slang and idioms", "Simple language does not mean short explanations."):
+            with self.subTest(word=word):
+                self.assertIn(word, text)
+        for lang in ("js", "html", "bash"):
+            self.assertIn("```" + lang + "\n", read("SKILL.md"))
+
 
 if __name__ == "__main__":
     unittest.main()
