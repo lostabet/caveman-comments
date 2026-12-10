@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-# Check all 18 roles, who did what, Antigravity tokens, full QA pairs, and no leaks.
+# Check all 18 roles, who did what, token sums gone, full QA pairs, and no leaks.
 import os
 import re
 import unittest
@@ -48,16 +48,16 @@ class RoleCase(unittest.TestCase):
 
 
 class TokenCase(unittest.TestCase):
-    def test_antigravity_owns_the_transcript_numbers(self):
+    def test_token_figures_are_redacted(self):
         text = flat(HISTORY)
-        self.assertIn("Measured Antigravity transcript usage", text)
-        for number in ("4,310,261", "154,965", "4,465,226", "26,504,753", "30,969,979", "231 steps"):
-            with self.subTest(number=number):
-                self.assertIn(number, text)
-        for number in ("44.2M -> 48.6M -> 50.5M", "Ponytail"):
-            self.assertIn(number, text)
-        self.assertIn("ChatGPT usage: unavailable", text)
-        self.assertIn("no combined total", text.lower())
+        self.assertIn("**Editorial correction:** A humorous remark by the Product Owner was mistakenly interpreted "
+                      "by the AI team as a formal documentation requirement. The resulting token consumption "
+                      "statistics have been redacted.", text)
+        for name in (HISTORY, "changes/docs-history-complete.md"):
+            for shape in (r"\b\d+(?:\.\d+)?\s?(?:M|million)\b", r"\b\d{1,3}(?:,\d{3}){2,}\b", r"(?i)\bponytail\b",
+                          r"(?i)\bcache reads\b", r"(?i)\bacross \d+ steps\b"):
+                with self.subTest(doc=name, shape=shape):
+                    self.assertIsNone(re.search(shape, flat(name)))
 
 
 class QaPageCase(unittest.TestCase):

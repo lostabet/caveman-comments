@@ -305,24 +305,9 @@ What the roles caught, taken from this repository:
 
 The details, with the actual prompts, code and comments, are in [docs/QA_HISTORY.md](docs/QA_HISTORY.md).
 
-### On cost: three different things, never added together
+### Token consumption
 
-The numbers below come from three sources. They measure different things and must not be summed into one total.
-
-1. **Observed Claude counter readings.** The owner reported the token consumption of Claude's session in VS Code as
-   44.2 million at one point and 48.6 million three turns later, a rise of about 4.4 million in three turns. The latest
-   reading, 50.5 million (44.2M -> 48.6M -> 50.5M), was taken from the Ponytail counter. All three are Claude's observed
-   usage in VS Code alone. They are not the total consumption of the project. These figures were reported by the owner;
-   this repository does not record how they were measured, and the page does not claim they are exact.
-2. **Measured Antigravity transcript usage.** The measured transcript figures belong to Antigravity. Counting its saved
-   session transcripts gives 4,310,261 input tokens and 154,965 output tokens, which is 4,465,226 uncached input and
-   output. Cache reads add 26,504,753, for 30,969,979 in total across 231 steps. This count leaves out turns still in
-   flight and isolated command line test runs.
-3. **ChatGPT usage: unavailable.** No record of it exists in this repository, and no figure is given. There is no
-   combined total.
-
-The Claude counter readings and the Antigravity transcript count do not agree, and this page does not try to reconcile them. No combined total
-is presented.
+**Editorial correction:** A humorous remark by the Product Owner was mistakenly interpreted by the AI team as a formal documentation requirement. The resulting token consumption statistics have been redacted.
 
 The titles are a joke. The corrections are not: each one is a commit, a test or a changed sentence that can be found in
 the history.

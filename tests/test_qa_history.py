@@ -63,16 +63,18 @@ class LinkCase(unittest.TestCase):
 
 
 class OwnerCase(unittest.TestCase):
-    def test_every_role_and_the_token_report(self):
+    def test_every_role_and_the_token_note(self):
         text = flat(HISTORY)
         for role in ROLES:
             with self.subTest(role=role):
                 self.assertIn(role, text)
-        self.assertIn("44.2 million", text)
-        self.assertIn("48.6 million", text)
-        self.assertIn("reported by the owner", text)
         self.assertEqual(len(ROLES), 18)
-        self.assertIn("Measured Antigravity transcript usage", text)
+        self.assertIn("**Editorial correction:** A humorous remark by the Product Owner was mistakenly interpreted "
+                      "by the AI team as a formal documentation requirement. The resulting token consumption "
+                      "statistics have been redacted.", text)
+        for shape in (r"\b\d+(?:\.\d+)?\s?(?:M|million)\b", r"\b\d{1,3}(?:,\d{3}){2,}\b", r"(?i)\bponytail\b"):
+            with self.subTest(shape=shape):
+                self.assertIsNone(re.search(shape, text))
 
 
 if __name__ == "__main__":
