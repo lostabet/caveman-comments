@@ -51,9 +51,9 @@ Implemented means merged with passing offline unit tests.
 | `skill-alpha2-mandatory-doc-and-voice` | feature | implemented | Make SKILL.md self-sufficient for mandatory integrated documentation and entertaining cartoon caveman voice, fixing Codex Ug avoidance, implicit destructive behavior, and opaque slang | [change](../changes/skill-alpha2-mandatory-doc-and-voice.md) |
 | `hooks-context-injection` | feature | implemented | Implement owner-approved Option 1 native context-injection hooks (SessionStart, SubagentStart, UserPromptSubmit) in hooks/hooks.json, .claude-plugin/, and install.py | [change](../changes/hooks-context-injection.md) |
 | `website-alpha2-copy-and-voice-fix` | feature | implemented | Update site/index.html normal English copy (mandatory thorough documentation + caveman voice + context-injection hooks, accurate alpha maturity) and upgrade Caveman toggle copy to entertaining cartoon caveman character with Ponytail credit | [change](../changes/website-alpha2-copy-and-voice-fix.md) |
-| `website-alpha2-preview-refresh` | operational | planned | Serve and verify an accessible local preview of the updated site/ for Nate to review before any PR #9 merge or deployment |  |
+| `website-alpha2-preview-refresh` | operational | implemented | Serve and verify an accessible local preview of the updated site/ for Nate to review before any PR #9 merge or deployment | [change](../changes/website-alpha2-preview-refresh.md) |
 | `docs-history-and-privacy-continuity` | documentation | implemented | Update README, ARCHITECTURE, PRIVACY, COMPATIBILITY, DEVELOPMENT_HISTORY, and QA_HISTORY for the new direction (mandatory documentation + caveman voice + Option 1 context-injection hooks) while preserving alpha.1 history and roles 34-37 | [change](../changes/docs-history-and-privacy-continuity.md) |
 | `alpha2-cycle3-acceptance` | test | unverified | Independent fresh-session acceptance verification for mandatory integrated documentation, 5-year-old comprehension, caveman voice, Ug usage, context-injection hooks, and cross-agent consistency |  |
 | `alpha2-release-prep` | operational | planned | Finalize v0.1.0-alpha.2 docs, close resolved GitHub issues, verify green CI, and prepare prerelease subject to owner authorization |  |
 
-43 implemented, 7 planned.
+44 implemented, 6 planned.
