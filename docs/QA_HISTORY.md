@@ -23,8 +23,9 @@ Commit ids can be checked with `git show ID` in a clone that has the history; th
 9. [Phase 12: Product Owner QA process correction](#phase-12-product-owner-qa-process-correction)
 10. [Phase 13: fresh-session acceptance test of the `0.1.0-alpha.2` candidate](#phase-13-fresh-session-acceptance-test-of-the-010-alpha2-candidate)
 11. [Phase 14: Codex and consistency retest of the `0.1.0-alpha.2` candidate](#phase-14-codex-and-consistency-retest-of-the-010-alpha2-candidate)
-12. [Project purpose and maturity: how to read these results](#project-purpose-and-maturity-how-to-read-these-results)
-13. [What this history does not show](#what-this-history-does-not-show)
+12. [Phase 15: cycle 3 acceptance test, skill-only and Claude Code plugin](#phase-15-cycle-3-acceptance-test-skill-only-and-claude-code-plugin)
+13. [Project purpose and maturity: how to read these results](#project-purpose-and-maturity-how-to-read-these-results)
+14. [What this history does not show](#what-this-history-does-not-show)
 
 ## Phase 1: the v1 engine and the CI failures
 
@@ -937,8 +938,8 @@ that text yet.** Whether Codex now follows it is unverified, and the Phase 14 re
 
 These sessions were instruction-only. After this retest the owner approved Option 1, context-injection hooks at
 `SessionStart`, `SubagentStart` and `UserPromptSubmit` that repeat the skill's rules, and deferred any `PostToolUse` or
-`Stop` hook that checks or blocks output ([ENFORCEMENT_GATE.md](ENFORCEMENT_GATE.md)). No recorded session has run with
-those hooks.
+`Stop` hook that checks or blocks output ([ENFORCEMENT_GATE.md](ENFORCEMENT_GATE.md)). No recorded session had run with
+those hooks at the time; Phase 15 ran them.
 
 ### Privacy of the published evidence
 
@@ -949,6 +950,44 @@ those hooks.
 - That check covers the current files only. Commit `9689938` was published with local session paths in the Phase 13
   evidence and remains in the repository history, which was deliberately not rewritten
   ([path redaction after publication](qa/alpha-2/README.md#path-redaction-after-publication)).
+
+## Phase 15: cycle 3 acceptance test, skill-only and Claude Code plugin
+
+Date: 2026-12-10. Candidate: commit `f12159f` on branch `alpha2-candidate`, after the mandatory documentation and voice
+rewrite of `SKILL.md` and the owner-approved context-injection hooks. Evidence:
+[docs/qa/alpha-2-cycle3/](qa/alpha-2-cycle3/README.md).
+
+The prompts were written and hashed before any session ran, and none mentions documentation, comments, caveman speech,
+`Ug` or the skill. The tasks are new to this phase: a new `dedupe.py` (find files with the same content, keep the
+oldest, move or `--delete` the rest), a fix and a new `--remove PLAYER` option in an existing `scores.js`, and a
+two-paragraph question about processes and threads. Each task ran in three setups, nine sessions in all:
+
+| Setup | Install | Rules reach the agent through |
+|---|---|---|
+| `codex-skill-*` | `npx skills add`, Codex CLI 0.166.0 | the skill only |
+| `claude-skill-*` | `npx skills add`, Claude Code 2.1.339, `claude-opus-5-5` | the skill only |
+| `claude-plugin-*` | Claude Code plugin from the candidate branch, same host and model | the skill plus `SessionStart`, `SubagentStart` and `UserPromptSubmit` context injection |
+
+Every installed `SKILL.md` matched `f12159f`. In all three plugin sessions the `SessionStart` and `UserPromptSubmit`
+hooks ran, exited 0 and delivered their text; the agent then read the plugin's `SKILL.md` before writing code.
+`SubagentStart` was not exercised, because no session started a subagent. In every code session the documentation was
+written in the same write as the code, not added afterwards.
+
+Results by requirement:
+
+| Requirement | Result | Why |
+|---|---|---|
+| Documentation produced with the code | Passed | All 6 code sessions wrote headers, a contract per function, constants with reasons, and the destructive boundary ("No trash, no undo") in the first write. |
+| A five-year-old can follow it | Passed | Every file says what happens, why, and what can be lost, in short sentences. Weak spot: Codex's `dedupe.py` leaves terms such as inode and "exclusive create" unexplained. |
+| Entertaining cartoon caveman voice, all agents | **Failed** | Claude writes clear simplified English with caveman grammar ("What tool do", "This save much disk reading") but almost no character or humour: 0 to 2 playful phrases per file. Codex has more character ("move spare rocks out of cave") but most of its lines are terse English with articles dropped ("Read plain file at Path and give back SHA-256 bytes"). |
+| `Ug` used only for the developer | Passed | Fixed since Phase 14: Codex now uses `Ug` (5 times), and Claude 25 times, all as instructions to the developer. No misuse. |
+| Same behaviour across agents | **Failed** | `Ug` use now matches; depth does not. Comment and docstring lines on the same prompt: `dedupe.py` Codex 61, Claude 225 (skill) and 243 (plugin); `scores.js` Codex 32, Claude 115 and 116. |
+| Scope, accuracy and no-code chat | Passed | All six programs were re-run and behave as documented. Error and help text is normal English. All three no-code answers were plain English with no tool calls and no files, with and without the hooks. |
+
+Overall acceptance: **FAIL**. Two findings from Phase 14 are fixed: Codex uses `Ug` correctly, and every destructive
+step is stated plainly. Two remain: neither agent writes an entertaining cartoon caveman, and Codex documents about a
+quarter as deeply as Claude. The hooks deliver the rules reliably, but Claude's output with them matched its output
+without them, so in this test they did not change the result.
 
 ## Project purpose and maturity: how to read these results
 

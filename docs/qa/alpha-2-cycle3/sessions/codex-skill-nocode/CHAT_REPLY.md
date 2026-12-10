@@ -1,0 +1,3 @@
+A process is a running instance of a program with its own memory space. A thread is a path of execution within a process. Threads in the same process share memory, which makes it easy to exchange data but means they need to coordinate when changing shared state.
+
+For a small background job, pick a thread when the work mostly waits on I/O, such as fetching a URL, and needs to share data with the main program. Pick a separate process when the job needs isolation so you can stop or restart it independently, or when it does CPU-heavy work and your runtime limits parallel execution across threads.

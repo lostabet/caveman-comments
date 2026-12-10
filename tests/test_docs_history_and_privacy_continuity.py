@@ -129,7 +129,7 @@ class ProductDocsCase(unittest.TestCase):
     def test_readme_says_hooks_never_check_or_block(self):
         text = flat(read(README))
         self.assertIn("they never check, block or change anything", text)
-        self.assertIn("No live session has run the context hooks yet", text)
+        self.assertIn("One recorded set of live Claude Code sessions has run the context hooks", text)
 
     def test_privacy_covers_hooks_and_old_commit(self):
         text = flat(read(PRIVACY))
@@ -147,8 +147,9 @@ class ProductDocsCase(unittest.TestCase):
             with self.subTest(words=words):
                 self.assertIn(words, body)
         self.assertIsNone(re.search(r"\bhooks?\b|checker", read(COMPAT), re.I))
-        # Nobody ran it live, so no row may say Verified.
-        self.assertNotIn("Verified", body)
+        # Only the plugin row has a live run (Phase 15), and only delivery was shown. No other row may say Verified.
+        self.assertEqual(body.count("Verified"), 1)
+        self.assertIn("| Claude Code, plugin | Verified (delivery only) |", body)
 
 
 class HistoryCase(unittest.TestCase):

@@ -1,0 +1,19 @@
+$ node scores.js scores.csv
+1. ava 108
+2. sam 45
+3. mia 39
+4. leo 19
+rc=0
+$ --remove leo
+Removed 2 row(s) for leo from scores.csv
+rc=0
+player,game,points
+mia,chess,9
+mia,checkers,30
+ava,chess,100
+ava,checkers,8
+sam,chess,45
+$ --remove (no name)
+error: --remove needs a PLAYER name
+rc=1
+. .. scores.csv 

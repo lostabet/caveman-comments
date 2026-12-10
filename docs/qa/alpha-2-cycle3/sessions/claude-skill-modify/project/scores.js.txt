@@ -1,0 +1,191 @@
+/**
+ * scores.js: small CLI that read score CSV and either rank players or remove one player.
+ *
+ * Two jobs:
+ *   1. Rank (default). Add up `points` for each player, sort biggest total first, print
+ *      one line per player: "1. ava 108".
+ *   2. Remove (`--remove PLAYER`). Delete EVERY row of that player from the CSV file
+ *      itself and save it. Header line stay. Nothing printed as ranking.
+ *
+ * Usage:
+ *   node scores.js [FILE]                    rank players in FILE
+ *   node scores.js [FILE] --remove PLAYER    delete PLAYER rows from FILE, save FILE
+ *   FILE default to "scores.csv" in current folder. Flag and FILE may come in any order.
+ *
+ * CSV shape this code expect:
+ *   - First line is header (`player,game,points`). Header never counted as a score.
+ *   - Each later line: player,game,points. Plain commas only. No quoted fields, no
+ *     commas inside names. Ug need quoted fields some day? Swap split(",") for real
+ *     CSV parser (for example `csv-parse`), or names with commas break.
+ *   - `points` is a whole or decimal number. Blank or junk points count as 0 in
+ *     ranking, and a warning go to stderr, so bad data show up and no crash.
+ *   - Windows line ends (\r\n) work too. The \r get cut off.
+ *
+ * Needs: Node.js (any version with `fs` and template strings). No npm packages.
+ *
+ * Exit codes:
+ *   0  good.
+ *   1  bad arguments (for example `--remove` with no name), or file could not be read
+ *      or written. Message go to stderr.
+ *
+ * Old bugs fixed here (so Ug no bring them back):
+ *   - Points were glued as text: "9" + "30" made "930", not 39. Now each `points`
+ *     go through Number() before adding.
+ *   - Sort compared text, so "100" came before "45"... and "8" beat "12". Now sort
+ *     subtract numbers: b - a, biggest first.
+ */
+const fs = require("fs");
+
+/**
+ * Read command line words and sort them into file name and remove target.
+ *
+ * Why own tiny parser and no library? Only one flag exist. Library would add a
+ * dependency for 10 lines of work. More flags come later? Ug think about `util.parseArgs`
+ * (built into Node 18.3+).
+ *
+ * @param {string[]} argv - Words after `node scores.js` (that is, process.argv.slice(2)).
+ * @returns {{file: string, remove: (string|null)}} `file` is CSV path (default "scores.csv").
+ *   `remove` is player name to delete, or null when user only want ranking.
+ * @throws {Error} `--remove` is last word, or next word is empty. Caller print message
+ *   and exit 1, so file is NOT touched by a half-typed command.
+ */
+function parseArgs(argv) {
+  let file = "scores.csv";
+  let remove = null;
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === "--remove") {
+      const name = argv[i + 1];
+      // No name after flag? Stop now. Guessing here could delete wrong rows.
+      if (name === undefined || name === "") {
+        throw new Error("--remove needs a PLAYER name");
+      }
+      remove = name;
+      i++; // Skip the name, so it no get read as file path next loop.
+    } else {
+      file = argv[i];
+    }
+  }
+  return { file, remove };
+}
+
+/**
+ * Read CSV file and split into header line and data lines.
+ *
+ * Blank lines (for example extra empty line at end of file) get dropped, so they no
+ * count as a player with empty name. Trailing \r on each line get cut, so files saved
+ * on Windows work same as Linux ones.
+ *
+ * @param {string} file - Path to CSV file.
+ * @returns {{header: string, rows: string[]}} `header` is first line ("" if file empty).
+ *   `rows` is every later non-blank line, in file order.
+ * @throws {Error} fs error from readFileSync (file missing, no read permission). Caller
+ *   print it and exit 1.
+ */
+function readCsv(file) {
+  const lines = fs
+    .readFileSync(file, "utf8")
+    .split("\n")
+    .map((line) => line.replace(/\r$/, ""));
+  const header = lines.length > 0 ? lines[0] : "";
+  const rows = lines.slice(1).filter((line) => line.trim() !== "");
+  return { header, rows };
+}
+
+/**
+ * Add up points per player and give back players sorted best first.
+ *
+ * How: one pass over rows, sum into plain object keyed by player name. Then sort
+ * entries by total, biggest first. Cost: O(n) to sum, O(p log p) to sort, p = players.
+ *
+ * Tie in total? Name break tie (a before z), so same file always print same order.
+ *
+ * @param {string[]} rows - Data lines "player,game,points" (header NOT included).
+ * @returns {Array<[string, number]>} Pairs of [player, total], best first.
+ * Side effect: row with points that are not a number print warning to stderr and
+ *   count as 0 for that row. Player still show up in ranking.
+ */
+function rankPlayers(rows) {
+  const totals = {};
+  for (const row of rows) {
+    const [player, , points] = row.split(",").map((part) => part.trim());
+    // Number(), not string glue. "9" + "30" is "930"; 9 + 30 is 39.
+    let value = Number(points);
+    // Number("") is 0 and Number("abc") is NaN. Both mean row data is bad, so warn.
+    // NaN must NOT reach the sum, or whole total turn NaN and sort go wrong.
+    if (points === undefined || points === "" || Number.isNaN(value)) {
+      console.error(`warning: bad points in row "${row}", counted as 0`);
+      value = 0;
+    }
+    totals[player] = (totals[player] || 0) + value;
+  }
+  // Subtract numbers for sort, not compare text. Text compare put "100" before "45".
+  return Object.entries(totals).sort(
+    (a, b) => b[1] - a[1] || a[0].localeCompare(b[0])
+  );
+}
+
+/**
+ * Delete every row of one player from the CSV file, and save file in place.
+ *
+ * What goes: EVERY data row whose first field (player) equal `player` exactly.
+ *   Match is case-sensitive and whole name only: "mia" no remove "Mia" or "mia2".
+ *   Spaces around the name in the file get ignored for the match.
+ * What stays: header line, and every other row, in same order as before.
+ * Blank lines in old file are dropped in new file. File always end with one "\n".
+ *
+ * Player not in file? Nothing removed. File still get rewritten (same rows), and
+ *   count 0 go back, so caller can tell user.
+ *
+ * DANGER: this overwrite the real file. No backup, no undo. Removed rows are gone for
+ *   good. Ug test on a copy first (`cp scores.csv <tmp>`). Need rows back? Only
+ *   way is a backup or version control copy of the file.
+ *
+ * Safe save: new text go to "FILE.tmp" first, then rename over FILE. Rename is atomic
+ *   on same disk, so crash in middle leave either old file or new file, never half
+ *   file. Crash before rename may leave "FILE.tmp" behind; Ug may delete it by hand.
+ *   Note: rename make a new file, so special file permissions or hard links on the old
+ *   file are not kept.
+ *
+ * @param {string} file - Path to CSV file. Read AND written.
+ * @param {string} player - Exact player name to remove.
+ * @returns {number} How many rows got removed.
+ * @throws {Error} fs error from read, write, or rename (missing file, no permission,
+ *   disk full). If write fail, old file is still whole, because rename never ran.
+ */
+function removePlayer(file, player) {
+  const { header, rows } = readCsv(file);
+  const kept = rows.filter((row) => row.split(",")[0].trim() !== player);
+  const removed = rows.length - kept.length;
+  const text = [header, ...kept].join("\n") + "\n";
+  const tmp = `${file}.tmp`;
+  fs.writeFileSync(tmp, text, "utf8");
+  fs.renameSync(tmp, file);
+  return removed;
+}
+
+/**
+ * Main entry. Read args, then run remove job or rank job.
+ *
+ * Any thrown error (bad args, file trouble) end here: print "error: ..." to stderr
+ * and set exit code 1. Uses process.exitCode, not process.exit(), so stdout get to
+ * flush fully before Node quit.
+ */
+function main() {
+  try {
+    const { file, remove } = parseArgs(process.argv.slice(2));
+    if (remove !== null) {
+      const count = removePlayer(file, remove);
+      console.log(`Removed ${count} row(s) for ${remove} from ${file}`);
+      return;
+    }
+    const { rows } = readCsv(file);
+    rankPlayers(rows).forEach(([player, total], i) => {
+      console.log(`${i + 1}. ${player} ${total}`);
+    });
+  } catch (err) {
+    console.error(`error: ${err.message}`);
+    process.exitCode = 1;
+  }
+}
+
+main();

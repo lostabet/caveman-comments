@@ -44,8 +44,9 @@ limits: [INSTALL.md](INSTALL.md#context-hooks).
   [INSTALL.md](INSTALL.md#context-hooks).
 - **Deferred, not shipped.** A `PostToolUse` or `Stop` hook that checks or blocks the agent's output stays a possible
   future option. It needs a new owner decision ([ENFORCEMENT_GATE.md](ENFORCEMENT_GATE.md)).
-- **Status.** Covered by automated tests that run the commands through a shell. No live Claude Code or Codex session
-  has run the hooks yet.
+- **Status.** Covered by automated tests that run the commands through a shell. Three live Claude Code sessions ran them
+  (`SessionStart` and `UserPromptSubmit` delivered the rules; `SubagentStart` was not exercised). No live Codex session
+  has run them ([QA_HISTORY.md, Phase 15](QA_HISTORY.md#phase-15-cycle-3-acceptance-test-skill-only-and-claude-code-plugin)).
 
 ## Portability
 

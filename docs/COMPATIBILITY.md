@@ -96,12 +96,13 @@ it writes (`PostToolUse` or `Stop` events) is deferred as a possible future opti
 
 | Host | Status | Details |
 |---|---|---|
-| Claude Code, plugin | Expected | Included in the plugin. Automated tests run the declared commands through a shell; no live session has run them |
+| Claude Code, plugin | Verified (delivery only) | Included in the plugin. Three live Claude Code 2.1.339 sessions ran the session-start and per-prompt commands and received the rules; the subagent-start entry was not exercised. Output matched the sessions without them ([QA_HISTORY.md, Phase 15](QA_HISTORY.md#phase-15-cycle-3-acceptance-test-skill-only-and-claude-code-plugin)) |
 | Claude Code, `install.py` | Expected | Opt-in flag for `--agent claude` only. Automated tests cover adding and removing the entries; no live session has run them |
 | OpenAI Codex | Untested | Manual setup only. Codex CLI 0.166.0 gives plugins no way to add these entries, and the user must trust them in Codex first |
 | Other hosts | Not supported | Only the skill and the always-on rule |
 
-All live sessions recorded on this page ran before this script existed, so none of their results comes from it.
+Of the live sessions recorded on this page, only the three plugin sessions of the cycle 3 test ran with this script; all
+the others ran before it existed, so none of their results comes from it.
 
 ## Install methods from the public repository
 
@@ -536,6 +537,22 @@ Evidence: [docs/qa/alpha-2-retest/](qa/alpha-2-retest/README.md).
 - **No-code chat:** both agents answered in normal English and wrote no files.
 
 Overall acceptance for this candidate: **FAIL** (agents are not yet consistent in `Ug` use and documentation depth).
+
+## Cycle 3 acceptance test of the `0.1.0-alpha.2` candidate
+
+Run on 2026-12-10 under WSL2 against commit `f12159f`. Codex and Claude Code each ran with a project-scope
+`npx skills add` install; Claude Code also ran with the plugin installed from the candidate branch, which adds reminder
+text at session start and with each prompt. Full results: [QA_HISTORY.md](QA_HISTORY.md#phase-15-cycle-3-acceptance-test-skill-only-and-claude-code-plugin).
+Evidence: [docs/qa/alpha-2-cycle3/](qa/alpha-2-cycle3/README.md).
+
+- **OpenAI Codex** (CLI 0.166.0, two code sessions and one no-code session): documents every function and states
+  destructive steps, and now uses `Ug` correctly, but about a quarter as deeply as Claude, in mostly terse English.
+- **Claude Code** (2.1.339, `claude-opus-5-5`, four code sessions and two no-code sessions): thorough, child-readable
+  documentation and correct `Ug`, but in simplified English with little caveman character. The plugin delivered its
+  reminder text in all three plugin sessions; output matched the skill-only sessions.
+- **No-code chat:** all three setups answered in normal English and wrote no files.
+
+Overall acceptance for this candidate: **FAIL** (voice not entertaining on either agent; Codex documentation depth).
 
 ## Agents
 

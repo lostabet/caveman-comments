@@ -1,0 +1,212 @@
+/**
+ * scores.js: add up each player points from a CSV file, then print who is top.
+ *
+ * Usage:
+ *   node scores.js [FILE]                    Print ranking. FILE default is "scores.csv".
+ *   node scores.js [FILE] --remove PLAYER    DELETE every row of PLAYER from FILE,
+ *                                            save FILE, then print new ranking.
+ *   node scores.js --remove PLAYER [FILE]    Same thing. Order of args no matter.
+ *
+ * CSV shape: first line is header (`player,game,points`). Each other line is one
+ * game: player name, game name, points as whole or decimal number. Split is plain
+ * comma split, so quoted fields with comma inside are NOT supported. Ug need that?
+ * Ug swap in a real CSV parser, and fix both readRows() and removePlayer().
+ *
+ * Output: one line per player on stdout, like `1. ava 108`. Biggest total first.
+ * Same total? Name in A-Z order break tie, so output is the same every run.
+ *
+ * Exit codes: 0 good. 1 bad args (like `--remove` with no name) or file can not
+ * be read or written. Error text go to stderr.
+ *
+ * Needs: Node.js only (built-in `fs` and `path`). No npm packages.
+ *
+ * Danger: `--remove` change the CSV file on disk for good. No backup, no undo.
+ * Ug try it on a copy first. Recovery by hand: restore file from backup or git.
+ */
+const fs = require("fs");
+const path = require("path");
+
+/**
+ * Read args from command line. Pull out `--remove NAME`, and take first other
+ * arg as file path.
+ *
+ * Why hand-made and not a library? Only one flag, so no need for extra package.
+ * Ug add more flags? Think about a real arg parser then.
+ *
+ * @param {string[]} argv - Args after `node scores.js` (so `process.argv.slice(2)`).
+ * @returns {{file: string, remove: string|null}} File to read (default "scores.csv"),
+ *   and player to remove, or null when no `--remove` given.
+ * @throws {Error} `--remove` is last arg, or next arg is empty, so no player name. Thrown
+ *   before any file is touched, so bad args never change data.
+ */
+function parseArgs(argv) {
+  let file = null;
+  let remove = null;
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === "--remove") {
+      const name = argv[i + 1];
+      // No name after flag? Stop now. Guessing a name here could delete wrong rows.
+      if (name === undefined || name.trim() === "") {
+        throw new Error("--remove needs a PLAYER name");
+      }
+      remove = name.trim();
+      i += 1; // Skip name, so name is not also taken as file path.
+    } else if (file === null) {
+      file = arg;
+    }
+    // Extra args after file are ignored, same as old script did.
+  }
+  return { file: file || "scores.csv", remove };
+}
+
+/**
+ * Read CSV file and give back data rows as objects. Header line is skipped.
+ *
+ * Blank lines are skipped. `\r` from Windows line ends is cut off too, so a file
+ * saved on Windows still give clean numbers and names.
+ *
+ * @param {string} file - Path of CSV file.
+ * @returns {{player: string, game: string, points: number}[]} One object per data row.
+ *   `points` is NaN when the cell is not a number; totalScores() skip those.
+ * @throws {Error} Node fs error (like ENOENT, file not there) when file can not be read.
+ */
+function readRows(file) {
+  const lines = fs.readFileSync(file, "utf8").split(/\r?\n/).slice(1);
+  return lines
+    .filter((line) => line.trim() !== "")
+    .map((line) => {
+      const [player = "", game = "", points = ""] = line.split(",");
+      return { player: player.trim(), game: game.trim(), points: Number(points.trim()) };
+    });
+}
+
+/**
+ * Add up points for each player.
+ *
+ * THE BUG THAT WAS HERE: old code did `(totals[player] || "") + points`, with
+ * `points` still a string. `+` on strings glue text, not add. So mia 9 and 30
+ * gave "930", not 39. Now points are real numbers (Number() in readRows()), and
+ * start value is 0, so `+` add.
+ *
+ * Bad cell (empty, or text like "abc") give NaN. One NaN make whole total NaN,
+ * so bad rows are skipped and a warning go to stderr. Player still show up with
+ * points from good rows.
+ *
+ * @param {{player: string, points: number}[]} rows - Rows from readRows().
+ * @returns {Map<string, number>} Player name to total points. Map keep first-seen order.
+ */
+function totalScores(rows) {
+  const totals = new Map();
+  for (const { player, game, points } of rows) {
+    if (!Number.isFinite(points)) {
+      console.error(`warning: skipping row with bad points: ${player},${game}`);
+      continue;
+    }
+    totals.set(player, (totals.get(player) || 0) + points);
+  }
+  return totals;
+}
+
+/**
+ * Sort players: biggest total first.
+ *
+ * THE OTHER BUG THAT WAS HERE: old code sort with `a[1] < b[1]` on strings. String
+ * compare go letter by letter, so "930" beat "1008" because "9" > "1". Now it is
+ * number minus number, so 108 beat 45 like it should.
+ *
+ * Also old compare never give back 0, so ties came out in random-ish order. Now
+ * same total sort by name A-Z, so output is stable.
+ *
+ * @param {Map<string, number>} totals - From totalScores().
+ * @returns {[string, number][]} Pairs of [player, total], best first. New array; input not changed.
+ */
+function rankPlayers(totals) {
+  return [...totals.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+}
+
+/**
+ * DELETE every row of one player from CSV file, then save file in place.
+ *
+ * What goes: every data line whose first field (after trim) is exactly `player`.
+ *   Match is case-sensitive: "Mia" no match "mia".
+ * What stays: header line (first line) ALWAYS stays, even if it say `player`.
+ *   All other lines stay byte for byte, same order, same line end style (`\n`
+ *   or `\r\n`), and last newline stays if file had one.
+ * No match? File is NOT written at all, so its date and bytes no change.
+ *
+ * How save work: write new text to temp file next to real one, then rename temp
+ * over real. Rename is atomic on same disk, so crash in middle leave either old
+ * file or new file, never half file. Crash before rename can leave
+ * `FILE.tmp-PID` behind; Ug delete that by hand, it is safe to remove.
+ *
+ * Danger: this is for good. No backup, no undo. Ug want undo? Copy file first.
+ *
+ * @param {string} file - Path of CSV file. Changed on disk when rows match.
+ * @param {string} player - Exact player name to remove.
+ * @returns {number} How many rows got deleted. 0 means file not touched.
+ * @throws {Error} Node fs error when file can not be read, or temp file can not be
+ *   written or renamed (no permission, disk full). On write error the real file
+ *   is still the old one, because rename never happen.
+ */
+function removePlayer(file, player) {
+  const text = fs.readFileSync(file, "utf8");
+  // Keep line end style of the file, so a Windows file stays a Windows file.
+  const eol = text.includes("\r\n") ? "\r\n" : "\n";
+  const endsWithNewline = text.endsWith("\n");
+  const lines = text.split(/\r?\n/);
+  // Trailing newline make split give one empty string at end. Pull it off now,
+  // add newline back at end, so file end stay same as before.
+  if (endsWithNewline) lines.pop();
+
+  const [header, ...body] = lines;
+  const kept = body.filter((line) => line.split(",")[0].trim() !== player);
+  const removed = body.length - kept.length;
+  if (removed === 0) return 0;
+
+  const out = [header, ...kept].join(eol) + (endsWithNewline ? eol : "");
+  const tmp = path.join(path.dirname(file), `${path.basename(file)}.tmp-${process.pid}`);
+  try {
+    fs.writeFileSync(tmp, out, "utf8");
+    fs.renameSync(tmp, file);
+  } catch (err) {
+    // Write or rename fail? Real file still old one. Clean up temp file if it
+    // got made, then throw same error up so main() print it and exit 1.
+    try {
+      fs.unlinkSync(tmp);
+    } catch {
+      // Temp file never made, or already gone. Nothing to clean.
+    }
+    throw err;
+  }
+  return removed;
+}
+
+/**
+ * Run the script: read args, maybe remove a player, then print ranking.
+ *
+ * Remove happen BEFORE ranking, so printed ranking show file as it is now.
+ * Any error is caught here: message go to stderr and exit code is 1.
+ */
+function main() {
+  try {
+    const { file, remove } = parseArgs(process.argv.slice(2));
+    if (remove !== null) {
+      const count = removePlayer(file, remove);
+      // Note go to stderr, so stdout stay pure ranking for other tools to read.
+      console.error(
+        count === 0
+          ? `No rows for "${remove}" in ${file}; file unchanged.`
+          : `Removed ${count} row(s) for "${remove}" from ${file}.`
+      );
+    }
+    rankPlayers(totalScores(readRows(file))).forEach(([player, total], i) => {
+      console.log(`${i + 1}. ${player} ${total}`);
+    });
+  } catch (err) {
+    console.error(`error: ${err.message}`);
+    process.exit(1);
+  }
+}
+
+main();

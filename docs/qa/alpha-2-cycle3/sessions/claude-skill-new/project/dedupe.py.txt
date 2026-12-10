@@ -1,0 +1,399 @@
+#!/usr/bin/env python3
+'''dedupe.py: find files with same bytes under a folder, keep one copy of each.
+
+What it do:
+    1. Walk the folder and every folder inside it.
+    2. Group files by size. File with size nobody else has can not have a twin,
+       so it never get read. This save lots of disk reading.
+    3. Read files in each size group, make SHA-256 hash of the bytes. Same hash
+       means same content.
+    4. In each group of same content, KEEP the file with the OLDEST mtime
+       (modification time). Two files with same mtime? Path that sort first in
+       plain string order win, so the answer is the same on every run.
+    5. Every other copy in the group is an "extra". Extras get moved, deleted,
+       or only printed, see "Modes" below.
+
+Modes (what happen to each extra copy):
+    default     Move it into `duplicates/`. That folder sit NEXT to the scanned
+                folder (same parent), not inside it. Extra keep its path from
+                inside the scanned folder, so `photos/a/x.jpg` go to
+                `duplicates/a/x.jpg`. Name already taken there? Add `.1`, `.2`
+                and so on to the end, so nothing in `duplicates/` get
+                overwritten. Undo: Ug move files back by hand.
+    --delete    Remove it for good. No trash, no undo. The kept copy is the only
+                one left.
+    --dry-run   Print what would happen and change NOTHING on disk. Work with
+                default mode and with --delete. Ug run --dry-run first, so a
+                wrong folder show up while it is still safe.
+
+What it skip:
+    - Symlinks (to files and to folders). Not read, not moved, not deleted,
+      and the walk never go into a symlinked folder.
+    - Anything that is not a plain file: FIFOs, sockets, device files. Reading
+      a FIFO can hang forever, so these are never opened.
+    - Empty files (size 0). All empty files have "same content", but they are
+      often markers like `__init__.py` or `.keep` that code needs in place.
+      Ug want empty files deduped too? Change the `size == 0` check in
+      `collect_files`.
+    - Files it can not stat or read. A warning go to stderr and the file is
+      left alone (it count as neither kept nor extra).
+
+Output:
+    stdout: one line per action, like `move OLD -> NEW` or `delete PATH`, plus
+            `keep PATH` for the copy that stay. Last line is a summary.
+    stderr: warnings and errors.
+
+Exit codes:
+    0   Done. Every extra moved or deleted (or, with --dry-run, listed).
+    1   At least one extra could NOT be moved or deleted (no permission, disk
+        full, file vanish). The rest still got done. Look at stderr for which.
+    2   Bad arguments: unknown flag, folder missing or not a folder, or scanned
+        folder is itself the `duplicates/` target. argparse also exit 2 by
+        itself for bad flags. Nothing on disk changed.
+    Read errors while hashing do NOT change exit code: the task only promise
+    1 for failed move or delete. Those files are just skipped with a warning.
+
+Needs: Python 3.8+ and the standard library only (argparse, hashlib, os,
+shutil, stat, sys). No outside packages.
+
+Usage:
+    python3 dedupe.py FOLDER              # move extras to FOLDER/../duplicates
+    python3 dedupe.py FOLDER --dry-run    # only print plan
+    python3 dedupe.py FOLDER --delete     # delete extras for good
+
+Known limits (Ug read before trusting it on big important data):
+    - Same SHA-256 is treated as same content. A real SHA-256 collision is so
+      rare that nobody has ever found one by chance, so no byte-by-byte check.
+    - Files are hashed first and moved later. A file changed in between still
+      get moved or deleted based on its OLD content. Ug no run this while
+      other programs are writing into the folder.
+    - Hard links (two names, one file on disk) count as duplicates. Deleting
+      one name of a hard link lose no data, so this is safe, only a bit silly.
+'''
+
+import argparse
+import hashlib
+import os
+import shutil
+import stat
+import sys
+
+# Exit codes. Ug keep these in step with "Exit codes" in the file header
+# above, because users and scripts read that list.
+EXIT_OK = 0
+EXIT_FAILED_ACTION = 1
+EXIT_BAD_ARGS = 2
+
+# Name of the folder that get the moved extras. It is made next to the scanned
+# folder (same parent folder), not inside it. Ug change this name? Change the
+# header text above too.
+DUPLICATES_DIR_NAME = "duplicates"
+
+# How many bytes to read at once while hashing, in bytes (1 MiB). Big enough
+# that huge files hash fast, small enough that memory stay low no matter how
+# big the file. Any positive number give the same hash; only speed change.
+CHUNK_SIZE = 1024 * 1024
+
+
+def warn(message):
+    '''Print one warning line to stderr, with `dedupe:` in front.
+
+    Args:
+        message: str text to print.
+
+    Side effects: write to stderr. Never raise for normal text.
+    '''
+    print(f"dedupe: {message}", file=sys.stderr)
+
+
+def parse_args(argv):
+    '''Read command-line flags and check the folder is real.
+
+    Args:
+        argv: list of str, the arguments WITHOUT program name (so
+            `sys.argv[1:]`).
+
+    Returns:
+        argparse.Namespace with:
+            folder (str): absolute, real path of the folder to scan.
+            delete (bool): True means delete extras, not move them.
+            dry_run (bool): True means print only, touch nothing.
+            dup_dir (str): absolute path of the `duplicates/` folder.
+
+    Failure: bad flag, missing folder, not a folder, or folder that IS the
+    duplicates target. All of these call `parser.error`, which print usage
+    and raise SystemExit(2). Nothing on disk is touched before this check.
+    '''
+    parser = argparse.ArgumentParser(
+        prog="dedupe.py",
+        description=(
+            "Find files with identical content under FOLDER (recursively) and "
+            "keep only the copy with the oldest modification time. Extra "
+            f"copies are moved to a '{DUPLICATES_DIR_NAME}/' folder next to "
+            "FOLDER unless --delete is given."
+        ),
+    )
+    parser.add_argument("folder", metavar="FOLDER", help="folder to scan")
+    parser.add_argument(
+        "--delete",
+        action="store_true",
+        help="delete extra copies instead of moving them (no undo)",
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="only print what would happen; change nothing",
+    )
+    args = parser.parse_args(argv)
+
+    # realpath, not abspath: FOLDER given as a symlink get turned into the
+    # real folder. Then the parent we put `duplicates/` in is the real parent,
+    # and the self-check below can not be fooled by a link name.
+    folder = os.path.realpath(args.folder)
+    if not os.path.isdir(folder):
+        parser.error(f"not a directory: {args.folder}")
+
+    parent = os.path.dirname(folder)
+    # Scanned folder is "/" (no parent above it)? dirname("/") give "/" back,
+    # so duplicates would land INSIDE the scanned tree. Refuse, plain and safe.
+    if parent == folder:
+        parser.error("cannot scan the filesystem root")
+    dup_dir = os.path.join(parent, DUPLICATES_DIR_NAME)
+    # User point the tool at the duplicates folder itself? Moving its files
+    # into itself make no sense, so refuse before doing anything.
+    if dup_dir == folder:
+        parser.error(f"FOLDER is the '{DUPLICATES_DIR_NAME}' target itself")
+
+    args.folder = folder
+    args.dup_dir = dup_dir
+    return args
+
+
+def collect_files(root):
+    '''Walk `root` and group plain files by size in bytes.
+
+    Symlinks are skipped (both file links and folder links: `os.walk` with
+    `followlinks=False` never go into a linked folder). Non-plain files such as
+    FIFOs and sockets are skipped too, so a read never hang. Empty files are
+    skipped on purpose; see file header for why.
+
+    Args:
+        root: str, absolute path of folder to walk.
+
+    Returns:
+        dict mapping int size -> list of (str path, float mtime) tuples.
+        mtime is seconds since 1970, from `lstat`.
+
+    Side effects: none on disk. Warnings to stderr for folders or files that
+    can not be read or stat-ed; those are left out and the walk go on.
+    '''
+    by_size = {}
+
+    def on_walk_error(err):
+        # os.walk call this when it can not list a folder (no permission, gone).
+        # Skip that folder, warn, keep walking the rest.
+        warn(f"cannot read directory {err.filename}: {err.strerror}")
+
+    for dirpath, dirnames, filenames in os.walk(
+        root, onerror=on_walk_error, followlinks=False
+    ):
+        # Sort so output order is the same every run. Sorting `dirnames` in
+        # place also make os.walk visit sub folders in sorted order.
+        dirnames.sort()
+        for name in sorted(filenames):
+            path = os.path.join(dirpath, name)
+            try:
+                # lstat, NOT stat: lstat look at the link itself, so a symlink
+                # show up as a link here and get skipped below.
+                st = os.lstat(path)
+            except OSError as err:
+                warn(f"cannot stat {path}: {err.strerror}")
+                continue
+            if not stat.S_ISREG(st.st_mode):
+                continue  # symlink, FIFO, socket, device: skip.
+            if st.st_size == 0:
+                continue  # empty file: skip, see header.
+            by_size.setdefault(st.st_size, []).append((path, st.st_mtime))
+    return by_size
+
+
+def hash_file(path):
+    '''Give back SHA-256 hex digest of the file bytes at `path`.
+
+    Read in CHUNK_SIZE pieces, so memory stay small even for huge files.
+
+    Args:
+        path: str path to a plain file.
+
+    Returns:
+        str of 64 hex chars.
+
+    Raises:
+        OSError: file can not be opened or read (no permission, gone).
+            Caller catch it and skip the file.
+    '''
+    digest = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(CHUNK_SIZE), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def find_duplicate_groups(by_size):
+    '''Turn size groups into groups of files with truly same content.
+
+    Only size groups with 2 or more files get hashed. A lone size can not
+    have a twin, so its file is never read.
+
+    Args:
+        by_size: dict from `collect_files`: size -> list of (path, mtime).
+
+    Returns:
+        list of groups. Each group is a list of (path, mtime) with 2 or more
+        entries, all with the same bytes. Groups come in size order, then
+        hash order, so output is stable.
+
+    Side effects: read files from disk. Files that fail to read get a warning
+    on stderr and are left out of every group, so they are never moved or
+    deleted.
+    '''
+    groups = []
+    for size in sorted(by_size):
+        candidates = by_size[size]
+        if len(candidates) < 2:
+            continue
+        by_hash = {}
+        for path, mtime in candidates:
+            try:
+                key = hash_file(path)
+            except OSError as err:
+                warn(f"cannot read {path}: {err.strerror}")
+                continue
+            by_hash.setdefault(key, []).append((path, mtime))
+        for key in sorted(by_hash):
+            if len(by_hash[key]) >= 2:
+                groups.append(by_hash[key])
+    return groups
+
+
+def free_destination(path):
+    '''Give back `path`, or `path.1`, `path.2`, ... whichever is not taken yet.
+
+    Used so a move into `duplicates/` never overwrite a file already there
+    (for example from an earlier run).
+
+    Args:
+        path: str wanted destination path.
+
+    Returns:
+        str path that did not exist at the moment of the check.
+
+    Known gap: another program could make that same name between this check
+    and the move. Ug no run two copies of this tool on the same folder at once.
+    '''
+    if not os.path.lexists(path):
+        return path
+    n = 1
+    while os.path.lexists(f"{path}.{n}"):
+        n += 1
+    return f"{path}.{n}"
+
+
+def handle_extra(path, args):
+    '''Move, delete, or only print one extra copy, based on flags.
+
+    DESTRUCTIVE (unless --dry-run):
+        --delete: file at `path` is removed for good. No undo.
+        default : file at `path` is moved to `args.dup_dir` + its path inside
+                  the scanned folder. Missing folders on the way get made.
+                  Existing file at the target is NEVER overwritten; a `.N`
+                  suffix is added instead (see `free_destination`).
+    With --dry-run nothing is changed; the line is printed with "would" in
+    front. In dry run, the `.N` suffix is guessed from what is on disk now, so
+    two extras with the same relative path in one dry run may both show the
+    same target name. Real run give them different names.
+
+    Args:
+        path: str absolute path of the extra copy.
+        args: Namespace from `parse_args` (uses folder, dup_dir, delete, dry_run).
+
+    Returns:
+        bool: True when the action worked (or dry run), False when move or
+        delete failed. Caller turn any False into exit code 1.
+
+    Side effects: stdout line for each action, stderr line for each failure.
+    '''
+    prefix = "would " if args.dry_run else ""
+    if args.delete:
+        print(f"{prefix}delete {path}")
+        if args.dry_run:
+            return True
+        try:
+            os.remove(path)
+        except OSError as err:
+            warn(f"cannot delete {path}: {err.strerror}")
+            return False
+        return True
+
+    rel = os.path.relpath(path, args.folder)
+    target = free_destination(os.path.join(args.dup_dir, rel))
+    print(f"{prefix}move {path} -> {target}")
+    if args.dry_run:
+        return True
+    try:
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        # shutil.move, not os.rename: `duplicates/` may be on another disk if
+        # the scanned folder is a mount point. Then rename fail, and
+        # shutil.move fall back to copy + delete of the source.
+        shutil.move(path, target)
+    except OSError as err:
+        # Move fail (no permission, disk full, file gone). Source stay where
+        # it is, so no data lost. Report it, keep going with other files.
+        # Rare case: cross-disk copy fail half way. shutil may leave part of
+        # a copy at `target`, but the source is still whole.
+        warn(f"cannot move {path} -> {target}: {err.strerror or err}")
+        return False
+    return True
+
+
+def main(argv=None):
+    '''Run the whole tool: parse flags, find duplicates, act on extras.
+
+    Args:
+        argv: list of str arguments without program name, or None to use
+            `sys.argv[1:]`. Tests can pass their own list.
+
+    Returns:
+        int exit code: EXIT_OK (0) or EXIT_FAILED_ACTION (1). Bad arguments
+        never return: argparse raise SystemExit(2) inside `parse_args`.
+
+    Side effects: see `handle_extra`. Moves or deletes files unless --dry-run.
+    '''
+    args = parse_args(sys.argv[1:] if argv is None else argv)
+
+    groups = find_duplicate_groups(collect_files(args.folder))
+
+    failures = 0
+    extras = 0
+    for group in groups:
+        # Oldest mtime first. Same mtime? Path break the tie, so the same file
+        # is kept on every run. First one in this order is the keeper.
+        group.sort(key=lambda item: (item[1], item[0]))
+        keeper, rest = group[0], group[1:]
+        print(f"keep {keeper[0]}")
+        for path, _mtime in rest:
+            extras += 1
+            if not handle_extra(path, args):
+                failures += 1
+
+    action = "delete" if args.delete else "move"
+    mode = f"{action} (dry run)" if args.dry_run else action
+    print(
+        f"{len(groups)} duplicate group(s), {extras} extra file(s), "
+        f"mode: {mode}, {failures} failure(s)"
+    )
+    return EXIT_FAILED_ACTION if failures else EXIT_OK
+
+
+if __name__ == "__main__":
+    sys.exit(main())

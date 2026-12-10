@@ -1,0 +1,52 @@
++ npx skills add https://github.com/lostabet/caveman-comments/tree/alpha2-candidate/skills/caveman-comments -a codex -y
+
+███████╗██╗  ██╗██╗██╗     ██╗     ███████╗
+██╔════╝██║ ██╔╝██║██║     ██║     ██╔════╝
+███████╗█████╔╝ ██║██║     ██║     ███████╗
+╚════██║██╔═██╗ ██║██║     ██║     ╚════██║
+███████║██║  ██╗██║███████╗███████╗███████║
+╚══════╝╚═╝  ╚═╝╚═╝╚══════╝╚══════╝╚══════╝
+
+┌   skills 
+│
+│  Tip: use the --yes (-y) and --global (-g) flags to install without prompts.
+[?25l│
+◇  Source: https://github.com/lostabet/caveman-comments.git @ alpha2-candidate (skills/caveman-comments)
+[?25h[?25l│
+◒  Cloning repository…[1G[J◐  Cloning repository…[1G[J◓  Cloning repository…[1G[J◑  Cloning repository…[1G[J◒  Cloning repository…[1G[J◐  Cloning repository…[1G[J◓  Cloning repository…[1G[J◑  Cloning repository…[1G[J◒  Cloning repository….[1G[J◐  Cloning repository….[1G[J◓  Cloning repository….[1G[J◑  Cloning repository….[1G[J◇  Repository cloned
+[?25h[?25l│
+[1G[J◇  Found 1 skill
+[?25h│
+●  Skill: caveman-comments
+│
+│  Use for all normal coding work, even when nobody mentions comments, docs, or this skill. Whenever you create, write, edit, modify, refactor, fix, maintain, review, or document source code in any language, document the code thoroughly and write every source-code comment, file header, docstring, doc comment (JSDoc, Javadoc, Doxygen, Go doc) and the human-readable prose of structured code documentation in funny, blunt caveman speech that a five-year-old can follow, calling the developer Ug in every instruction. Thorough documentation and the caveman voice are equally mandatory; neither may be dropped. Keep chat and code normal; chat replies, reasoning, executable code, identifiers, doc tags, types, error messages, commit messages, READMEs and other standalone docs stay in normal English.
+
+│
+◇  Installation Summary ──────────────╮
+│                                     │
+│  ./.agents/skills/caveman-comments  │
+│    universal: Codex                 │
+│                                     │
+├─────────────────────────────────────╯
+[?25l│
+[1G[J◇  Installation complete
+[?25h
+│
+◇  Installed 1 skill ─────────────────────╮
+│                                         │
+│  ✓ caveman-comments (copied)            │
+│    → ./.agents/skills/caveman-comments  │
+│                                         │
+├─────────────────────────────────────────╯
+
+│
+└  Done!  Review skills before use; they run with full agent permissions.
+
+npm notice
+npm notice New major version of npm available! 11.19.1 to 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
+exit 0
++ installed SKILL.md files:
+93958d1ec9871f169629d3d5bc4c21a1ca4ffb3fcd1481c075c590f597f7cfac  <uat>/sessions/codex-skill-new/project/.agents/skills/caveman-comments/SKILL.md

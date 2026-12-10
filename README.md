@@ -54,7 +54,9 @@ sessions. Both requirements are under active development, and the skill text wil
 - **`install.py`**, an optional installer for offline use, an always-on rule, Ollama, and (Claude Code only) the
   context hooks.
 
-No live session has run the context hooks yet; automated tests cover them. See
+One recorded set of live Claude Code sessions has run the context hooks: they delivered the rules, and the output matched
+the sessions without hooks ([QA_HISTORY.md, Phase 15](docs/QA_HISTORY.md#phase-15-cycle-3-acceptance-test-skill-only-and-claude-code-plugin)).
+Automated tests cover them too. See
 [docs/INSTALL.md](docs/INSTALL.md#context-hooks).
 
 **Behavior varies between agents.** The same skill does not give the same result everywhere. In the recorded test of

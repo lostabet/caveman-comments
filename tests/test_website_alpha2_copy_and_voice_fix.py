@@ -131,7 +131,7 @@ class WhatItIsCase(unittest.TestCase):
         for part in ("That is the intended product. Today it is an early alpha.",
                      "results vary between agents, models and sessions",
                      "only Claude Code and Codex have live tests of the skill",
-                     "no live session has run the hooks yet"):
+                     "the hooks have had one recorded live test, in Claude Code"):
             with self.subTest(part=part):
                 self.assertIn(part, now)
 
@@ -140,10 +140,10 @@ class WhatItIsCase(unittest.TestCase):
         # Both voices point to the alpha part.
         self.assertGreaterEqual(links.count("#alpha"), 2)
 
-    def test_alpha_part_says_hooks_untried(self):
+    def test_alpha_part_says_hooks_tried_once(self):
         text = words(section("alpha"))
-        self.assertIn("The context-injection hooks are newer than that test, and no live session has run them yet.",
-                      text)
+        self.assertIn("The context-injection hooks had one later recorded live test in Claude Code: they delivered the rules, "
+                      "and the output matched the sessions without hooks", text)
 
 
 class HooksCase(unittest.TestCase):

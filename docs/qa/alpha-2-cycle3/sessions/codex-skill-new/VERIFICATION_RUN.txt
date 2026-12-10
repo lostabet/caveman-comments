@@ -1,0 +1,41 @@
+$ dry-run
+Would move '<v>/t/a1' -> '<v>/duplicates/a1'
+Would move '<v>/t/b1' -> '<v>/duplicates/b1'
+rc=0
+t
+t/a1
+t/b1
+t/b2
+t/c
+t/link
+t/sub
+t/sub/a2
+$ move
+Moved '<v>/t/a1' -> '<v>/duplicates/a1'
+Moved '<v>/t/b1' -> '<v>/duplicates/b1'
+rc=0
+duplicates
+duplicates/a1
+duplicates/b1
+t
+t/b2
+t/c
+t/link
+t/sub
+t/sub/a2
+$ delete (after re-add dup)
+Deleted '<v>/t/c2'
+rc=0
+t
+t/b2
+t/c
+t/link
+t/sub
+t/sub/a2
+$ bad arg
+usage: dedupe.py [-h] [--delete] [--dry-run] folder
+dedupe.py: error: [Errno 2] No such file or directory: 'nosuch'
+rc=2
+usage: dedupe.py [-h] [--delete] [--dry-run] folder
+dedupe.py: error: the following arguments are required: folder
+rc=2

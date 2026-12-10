@@ -1,0 +1,15 @@
+const fs = require("fs");
+
+const file = process.argv[2] || "scores.csv";
+const rows = fs.readFileSync(file, "utf8").trim().split("\n").slice(1);
+
+const totals = {};
+for (const row of rows) {
+  const [player, game, points] = row.split(",");
+  totals[player] = (totals[player] || "") + points;
+}
+
+const ranking = Object.entries(totals).sort((a, b) => (a[1] < b[1] ? 1 : -1));
+ranking.forEach(([player, total], i) => {
+  console.log(`${i + 1}. ${player} ${total}`);
+});
