@@ -22,7 +22,8 @@ Commit ids can be checked with `git show ID` in a clone that has the history; th
 8. [Who originated what, and who did what](#who-originated-what-and-who-did-what)
 9. [Phase 12: Product Owner QA process correction](#phase-12-product-owner-qa-process-correction)
 10. [Phase 13: fresh-session acceptance test of the `0.1.0-alpha.2` candidate](#phase-13-fresh-session-acceptance-test-of-the-010-alpha2-candidate)
-11. [What this history does not show](#what-this-history-does-not-show)
+11. [Project purpose and maturity: how to read these results](#project-purpose-and-maturity-how-to-read-these-results)
+12. [What this history does not show](#what-this-history-does-not-show)
 
 ## Phase 1: the v1 engine and the CI failures
 
@@ -870,6 +871,31 @@ Results by requirement:
 
 Overall acceptance: **FAIL**. Two mandatory requirements failed. The `Ug` and depth problems from `0.1.0-alpha.1`
 did not appear in this run. Codex still does not keep the caveman voice.
+
+## Project purpose and maturity: how to read these results
+
+This section states the purpose that every result on this page is measured against. It adds no new test result.
+
+- **Ultimate goal.** The goal is consistently thorough, meaningful, technically accurate source-code documentation,
+  written in an entertaining cartoon caveman voice, from every agent in every session.
+- **Two mandatory requirements.** Both requirements are mandatory: thorough documentation, and the caveman voice.
+  Neither can stand in for the other. Phase 13 shows why both are needed: Codex documented every function, which met the depth
+  requirement, and still failed because the voice was weak or missing. The priority order in the skill says what gives
+  way inside one comment when the two conflict. It is not a ranking of which requirement may be dropped.
+- **Alpha maturity.** The current alpha releases establish the foundation: the skill, the install methods, the
+  purpose-based scope, the `Ug` convention and this way of testing. Both requirements are under active development.
+- **Variance between agents.** Current behavior varies between agents. Across the phases above, Claude Code has the
+  most consistent record, Codex's documentation is thinner and its voice weaker, and Gemini CLI has never started a session.
+  Consistency across sessions and agents is itself a requirement ([Phase 12](#3-consistency-is-a-requirement)).
+- **Claims follow evidence.** The README, the website and the docs claim only demonstrated capabilities.
+
+How this does **not** change the record:
+
+- It does not weaken any acceptance criterion from Phase 12 or Phase 13.
+- It does not waive any failure. The Phase 13 result, overall **FAIL**, stands.
+- It does not authorize the `0.1.0-alpha.2` release. Only the Product Owner decides acceptance and release.
+- It does not defer corrective work. The failed requirements, and the open issues on the `v0.1.0-alpha.2` milestone,
+  stay open work for `0.1.0-alpha.2`.
 
 ## What this history does not show
 

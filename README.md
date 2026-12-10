@@ -18,6 +18,44 @@ instruction to a model, and nothing enforces it, so read the diff.
 
 The voice is a made-up cartoon caveman. It is not an imitation of any real people or language.
 
+## Purpose and maturity
+
+| Caveman | Plain English |
+|---|---|
+| Big goal: bot tell all about code, tell it true, and talk like funny cave man. Every time. | The ultimate goal is consistently thorough, meaningful, technically accurate source-code documentation, written in an entertaining cartoon caveman voice. |
+| Two musts. Not one. Not pick. | Both requirements are mandatory: thorough documentation and the caveman voice. |
+| Alpha lay first stones. Work not done. | The current alpha releases establish the foundation. Both requirements are still under active development. |
+| Each bot do it own way. | Current behavior varies between agents. |
+| We say only what test show. | Public claims reflect demonstrated capabilities only. |
+
+**Where the project is going.** The aim is that every agent, in every session, documents the source code it writes
+thoroughly, meaningfully and with technical accuracy, and does it in the entertaining cartoon caveman voice. That is the
+whole product. It is not reached yet.
+
+**Both requirements are mandatory.** Thorough, accurate documentation is required, and the caveman voice is required.
+Documentation in plain English fails the voice requirement, however good it is. Funny caveman comments that leave out
+what a maintainer needs fail the documentation requirement, however funny they are. The
+[priority order](#documentation-first) says what gives way when the two pull against each other inside one comment; it
+does not make either requirement optional.
+
+**What the alpha releases are.** The current alpha releases establish the foundation: the two-file skill, the install
+methods, the purpose-based scope, the `Ug` convention, and a recorded way of testing fresh sessions. Both requirements
+are under active development, and the skill text will keep changing until they hold.
+
+**Behavior varies between agents.** The same skill does not give the same result everywhere. In the recorded test of
+the `0.1.0-alpha.2` candidate, three Claude Code sessions wrote thorough documentation in a strong caveman voice. Two
+OpenAI Codex sessions documented every function, but the voice was weak or missing, which fails the voice requirement.
+Gemini CLI could not be tested. Details: [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) and
+[docs/QA_HISTORY.md](docs/QA_HISTORY.md).
+
+**Claims follow evidence.** This README, the website and the docs claim only what a recorded test showed. "Expected"
+and "untested" are said where nothing was shown.
+
+**This does not lower the bar.** Saying that the project is an alpha does not weaken any acceptance criterion, does not
+turn a failed requirement into a pass, does not authorize the release of `0.1.0-alpha.2`, and does not put off the work
+to fix what failed. The `0.1.0-alpha.2` candidate failed its acceptance test, and that result stands until the failures
+are fixed and a new test passes.
+
 ## Documentation first
 
 The governing idea: **Engineering-grade information delivered in caveman-grade vocabulary.**
@@ -279,6 +317,10 @@ what is verified, expected, host-limited and untested: [docs/COMPATIBILITY.md](d
 | Bot not same each time. Some notes great. Some notes meh. | Creative quality is inconsistent: the same agent and model can write lively comments one time and flat ones the next. |
 | Bot sometimes use Ug wrong. | The agent sometimes uses Ug incorrectly, for example for the program's user instead of the reader, or in a sentence that describes instead of instructs. |
 | No say "always right". No say "works on all bots". | There is no claim of perfect accuracy or of universal compatibility with every agent, model or language. |
+
+The alpha label describes where the project is, not a lower standard. Thorough documentation and the caveman voice are
+both mandatory, both are under active development, and the current behavior varies between agents (see
+[Purpose and maturity](#purpose-and-maturity)).
 
 Known limitations of this release:
 
