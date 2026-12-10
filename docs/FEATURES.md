@@ -35,6 +35,6 @@ Implemented means merged with passing offline unit tests.
 | `skills-standard-packaging` | skill | implemented | Move canonical skill to skills/caveman-comments/, optimize SKILL.md frontmatter for Agent Skills auto-activation, and add Claude Code plugin/marketplace manifests | [change](../changes/skills-standard-packaging.md) |
 | `installer-legacy-migration` | installer | implemented | Update install.py to reference skills/caveman-comments/, position it as an optional alternative (not obsolete), and verify clean coexistence/uninstall migration | [change](../changes/installer-legacy-migration.md) |
 | `docs-standard-distribution` | docs | implemented | Update website (caveman-comments.lostabet.dev), README, compatibility matrix, and DEVELOPMENT_HISTORY.md (33 roles, distribution attribution) | [change](../changes/docs-standard-distribution.md) |
-| `skills-cli-live-acceptance` | test | planned | Test npx skills CLI (add/list/update/remove, project & user scope), native Claude plugin, and automatic activation on Claude, Codex, and Gemini where accessible |  |
+| `skills-cli-live-acceptance` | test | implemented | Test npx skills CLI (add/list/update/remove, project & user scope), native Claude plugin, and automatic activation on Claude, Codex, and Gemini where accessible | [change](../changes/skills-cli-live-acceptance.md) |
 
-30 implemented, 1 planned.
+31 implemented, 0 planned.
