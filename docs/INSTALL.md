@@ -63,6 +63,10 @@ describe the plugin itself, so the skill folder needs no plugin manifest and sta
 folder for `npx skills add`, `install.py` and manual installs. In `0.1.0-alpha.1` the source was the repository root,
 and the whole repository was copied. The cache can stay on disk after uninstall.
 
+The plugin also brings the optional [context hooks](#context-hooks) (`SessionStart`, `SubagentStart`,
+`UserPromptSubmit`). Because the cache holds only the skill folder, these hooks are written inline in the marketplace
+entry and read `SKILL.md` from the cache. They need `python3` on your `PATH`.
+
 ## Manual install
 
 No tool is needed. Copy the folder `skills/caveman-comments/` (with both files) into your agent's skills folder, so that
@@ -155,6 +159,7 @@ The first argument is `install` (the default) or `uninstall`.
 | `--scope user\|project` | Default `user` |
 | `--project DIR` | Project folder; implies `--scope project`. With `--scope project` and no `--project`, the nearest folder at or above the current one that holds `.git`, else the current folder |
 | `--no-rules` | Install only: copy the skill but add no always-on rule. You then ask your agent to use the skill. It does not remove a rule that an earlier install added. `generic` still gets its prompt files |
+| `--hooks` | Install only, `--agent claude` only: also add the optional [context hooks](#context-hooks) to Claude Code's `settings.json`. Off unless given |
 | `--dry-run` | List what would change and change nothing |
 | `--help` | Show the options |
 
@@ -172,7 +177,65 @@ root:
 {"enabled": false}
 ```
 
-This is an instruction the agent reads, not something the installer enforces.
+This is an instruction the agent reads, not something the installer enforces. The [context hooks](#context-hooks)
+also read this file and stay silent in that project.
+
+## Context hooks
+
+Skills load on demand, and long sessions or subagents can drift away from the rules. The optional context hooks
+repeat the rules at three moments. They were approved by the owner as Option 1 in
+[ENFORCEMENT_GATE.md](ENFORCEMENT_GATE.md), modeled on existing context-injection plugins such as superpowers.
+
+| Event | What is added to the agent's context |
+|---|---|
+| `SessionStart` (start, resume, clear, compact) | The "Completion contract (mandatory)" part of `SKILL.md`: thorough documentation and the child-readable caveman voice with Ug, both mandatory |
+| `SubagentStart` | The same text, because a subagent does not see the main conversation |
+| `UserPromptSubmit` | The skill's one-paragraph description, so each turn costs few tokens |
+
+What they do not do: they never block a prompt or a turn, never check or change your files, and make no network
+call. A checker that runs after the agent writes (`PostToolUse` or `Stop`) is deferred and not shipped.
+
+How they work: `hooks/caveman_comments_context.py` (Python 3.9+ standard library) reads `SKILL.md` each time, so the
+hooks never hold a second copy of the rules, and prints the text as `additionalContext`. Where the project root's
+`.caveman.json` says `"enabled": false`, it prints nothing. If `SKILL.md` is missing it prints nothing and exits
+normally, so a broken install never blocks your work. Every hook runs `python3`, so `python3` must be on your `PATH`.
+
+Ways to get them:
+
+- **Claude Code plugin from the marketplace:** included; they are inline in `.claude-plugin/marketplace.json`.
+- **Claude Code loading a clone directly as a plugin directory:** Claude Code loads `hooks/hooks.json` from the plugin root by itself,
+  so `.claude-plugin/plugin.json` does not name it again (naming it twice is reported as a duplicate).
+- **`install.py`:** `python3 install.py --agent claude --hooks` copies the script to `~/.claude/hooks/` (or
+  `.claude/hooks/` in a project) and adds one entry per event to `settings.json` in the same folder. Every other key
+  and hook in that file is kept, in the same order; the file is written back with 2-space indentation. The plan lists
+  `settings.json` as a changed file, and `--dry-run` shows it before anything is written. In a project the entries use
+  `$CLAUDE_PROJECT_DIR`, so the committed file holds no path from your computer. `install.py uninstall` removes only
+  the entries it added, and the file itself only if it created it and nothing else is left. A `settings.json` that is
+  not valid JSON is refused and left as it is.
+- **Codex (manual, untested):** Codex CLI 0.166.0 removed `plugin_hooks`, so neither the plugin nor `install.py` can
+  add hooks for Codex; `install.py --agent codex` only prints a pointer here. To add them yourself, put entries like
+  these in `~/.codex/hooks.json` (or `.codex/hooks.json` in a project), with the full path of your clone, then open
+  `/hooks` in Codex and trust them. Add `SubagentStart` only if your Codex version lists that event.
+
+```json
+{
+  "hooks": {
+    "SessionStart": [
+      {"hooks": [{"type": "command", "command": "python3 -I \"/full/path/to/caveman-comments/hooks/caveman_comments_context.py\" SessionStart", "timeout": 10}]}
+    ],
+    "UserPromptSubmit": [
+      {"hooks": [{"type": "command", "command": "python3 -I \"/full/path/to/caveman-comments/hooks/caveman_comments_context.py\" UserPromptSubmit", "timeout": 10}]}
+    ]
+  }
+}
+```
+
+Use one source of hooks per host. With both the plugin and `install.py --hooks` enabled in Claude Code, the rules are
+injected twice.
+
+Status: the script, the commands in `hooks/hooks.json` and the marketplace entry, and the `install.py` changes are
+covered by automated tests that run the commands through a shell. No live Claude Code or Codex session has run these
+hooks yet, so they are **Expected**, not **Verified**.
 
 ## What goes where
 
@@ -292,6 +355,8 @@ then run `npx skills add`:
   Since `0.1.0-alpha.2` the plugin cache holds only the two skill files (checked with a local marketplace).
   `install.py` is covered by automated tests, and Claude Code with a project-scope `install.py` install has live
   results.
+- The [context hooks](#context-hooks) have automated tests only, with no live Claude Code or Codex session yet. They
+  need `python3` on `PATH`, which native Windows often does not have.
 - Gemini CLI asks you to allow a skill before it activates it, and its consumer service has ended.
 - Cursor has no file for user rules, so a user-scope `install.py` install prints the rule for you to paste.
 - Ollama and other tools that cannot read skill folders need the prompt loaded by hand.

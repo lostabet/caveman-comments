@@ -29,6 +29,41 @@
       "skills": [
         "./"
       ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "hooks": [
+              {
+                "type": "command",
+                "command": "python3 -I -c \"import json,os,sys\ne,r=sys.argv[1],sys.argv[2]\np=os.path.join(r,'SKILL.md')\ntry:\n d=json.loads(sys.stdin.read(1048576))\nexcept (OSError,ValueError,RecursionError):\n d={}\nd=d if isinstance(d,dict) else {}\nw=d.get('cwd')\nw=os.environ.get('CLAUDE_PROJECT_DIR') or (w if isinstance(w,str) else '') or os.getcwd()\ntry:\n c=json.load(open(os.path.join(w,'.caveman.json'),encoding='utf-8-sig'))\nexcept (OSError,ValueError,RecursionError):\n c={}\nif e not in ('SessionStart','SubagentStart','UserPromptSubmit') or isinstance(c,dict) and c.get('enabled') is False:\n sys.exit(0)\ntry:\n t=open(p,encoding='utf-8').read(1048576).replace(chr(13)+chr(10),chr(10))\n s=[l[13:] for l in t.split(chr(10)+'---'+chr(10),1)[0].splitlines() if l.startswith('description: ')][0]\n a=t.index('## Completion contract (mandatory)')\n k=t[a:t.index('**Apply it automatically.**',a)].strip()\nexcept (OSError,ValueError,IndexError):\n sys.stderr.write('caveman-comments hook: no usable rules in '+p+chr(10))\n sys.exit(0)\nif e=='UserPromptSubmit':\n x='Caveman Comments reminder (full rules: {path}). {description}'.format(path=p,description=s)\nelse:\n x=('Caveman Comments is active. Whenever you create, edit, fix, refactor or review source code, follow these mandatory rules from {path} and read that file in full before you write comments.'.format(path=p)+chr(10)*2+k+chr(10)*2+'Chat replies, reasoning, executable code, identifiers, commit messages, READMEs and other standalone docs stay in normal English.')\nprint(json.dumps({'hookSpecificOutput':{'hookEventName':e,'additionalContext':x}}))\" SessionStart \"${CLAUDE_PLUGIN_ROOT}\"",
+                "timeout": 10
+              }
+            ]
+          }
+        ],
+        "SubagentStart": [
+          {
+            "hooks": [
+              {
+                "type": "command",
+                "command": "python3 -I -c \"import json,os,sys\ne,r=sys.argv[1],sys.argv[2]\np=os.path.join(r,'SKILL.md')\ntry:\n d=json.loads(sys.stdin.read(1048576))\nexcept (OSError,ValueError,RecursionError):\n d={}\nd=d if isinstance(d,dict) else {}\nw=d.get('cwd')\nw=os.environ.get('CLAUDE_PROJECT_DIR') or (w if isinstance(w,str) else '') or os.getcwd()\ntry:\n c=json.load(open(os.path.join(w,'.caveman.json'),encoding='utf-8-sig'))\nexcept (OSError,ValueError,RecursionError):\n c={}\nif e not in ('SessionStart','SubagentStart','UserPromptSubmit') or isinstance(c,dict) and c.get('enabled') is False:\n sys.exit(0)\ntry:\n t=open(p,encoding='utf-8').read(1048576).replace(chr(13)+chr(10),chr(10))\n s=[l[13:] for l in t.split(chr(10)+'---'+chr(10),1)[0].splitlines() if l.startswith('description: ')][0]\n a=t.index('## Completion contract (mandatory)')\n k=t[a:t.index('**Apply it automatically.**',a)].strip()\nexcept (OSError,ValueError,IndexError):\n sys.stderr.write('caveman-comments hook: no usable rules in '+p+chr(10))\n sys.exit(0)\nif e=='UserPromptSubmit':\n x='Caveman Comments reminder (full rules: {path}). {description}'.format(path=p,description=s)\nelse:\n x=('Caveman Comments is active. Whenever you create, edit, fix, refactor or review source code, follow these mandatory rules from {path} and read that file in full before you write comments.'.format(path=p)+chr(10)*2+k+chr(10)*2+'Chat replies, reasoning, executable code, identifiers, commit messages, READMEs and other standalone docs stay in normal English.')\nprint(json.dumps({'hookSpecificOutput':{'hookEventName':e,'additionalContext':x}}))\" SubagentStart \"${CLAUDE_PLUGIN_ROOT}\"",
+                "timeout": 10
+              }
+            ]
+          }
+        ],
+        "UserPromptSubmit": [
+          {
+            "hooks": [
+              {
+                "type": "command",
+                "command": "python3 -I -c \"import json,os,sys\ne,r=sys.argv[1],sys.argv[2]\np=os.path.join(r,'SKILL.md')\ntry:\n d=json.loads(sys.stdin.read(1048576))\nexcept (OSError,ValueError,RecursionError):\n d={}\nd=d if isinstance(d,dict) else {}\nw=d.get('cwd')\nw=os.environ.get('CLAUDE_PROJECT_DIR') or (w if isinstance(w,str) else '') or os.getcwd()\ntry:\n c=json.load(open(os.path.join(w,'.caveman.json'),encoding='utf-8-sig'))\nexcept (OSError,ValueError,RecursionError):\n c={}\nif e not in ('SessionStart','SubagentStart','UserPromptSubmit') or isinstance(c,dict) and c.get('enabled') is False:\n sys.exit(0)\ntry:\n t=open(p,encoding='utf-8').read(1048576).replace(chr(13)+chr(10),chr(10))\n s=[l[13:] for l in t.split(chr(10)+'---'+chr(10),1)[0].splitlines() if l.startswith('description: ')][0]\n a=t.index('## Completion contract (mandatory)')\n k=t[a:t.index('**Apply it automatically.**',a)].strip()\nexcept (OSError,ValueError,IndexError):\n sys.stderr.write('caveman-comments hook: no usable rules in '+p+chr(10))\n sys.exit(0)\nif e=='UserPromptSubmit':\n x='Caveman Comments reminder (full rules: {path}). {description}'.format(path=p,description=s)\nelse:\n x=('Caveman Comments is active. Whenever you create, edit, fix, refactor or review source code, follow these mandatory rules from {path} and read that file in full before you write comments.'.format(path=p)+chr(10)*2+k+chr(10)*2+'Chat replies, reasoning, executable code, identifiers, commit messages, READMEs and other standalone docs stay in normal English.')\nprint(json.dumps({'hookSpecificOutput':{'hookEventName':e,'additionalContext':x}}))\" UserPromptSubmit \"${CLAUDE_PLUGIN_ROOT}\"",
+                "timeout": 10
+              }
+            ]
+          }
+        ]
+      },
       "strict": false
     }
   ]
