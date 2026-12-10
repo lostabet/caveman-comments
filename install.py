@@ -4,6 +4,18 @@
 # Plan all first, then write. One "no" means no file gets touched.
 # Main way in is `npx skills add`. This file is the spare way: no net, no Node, rule that is
 # on all the time, and text for an Ollama `Modelfile`.
+#
+# Context hooks (`--hooks`, Claude Code only, off unless asked): copy
+# `hooks/caveman_comments_context.py` next to Claude settings and add three hook entries
+# (SessionStart, SubagentStart, UserPromptSubmit) to Claude `settings.json`. Those hooks only
+# add the skill rules as context; they never block or check code. Owner approved just these
+# three (Option 1 in `docs/ENFORCEMENT_GATE.md`). Ug no add other events here.
+# Only our own entries get added or removed. Every other key and every other hook in
+# `settings.json` stay, in same order. Careful: file get written back with 2-space indent, so
+# its spacing may change even though its content does not.
+# Codex: this tool does NOT write Codex hook files. Codex CLI 0.166.0 make user trust each hook
+# with `/hooks` by hand, so writing one quietly would do nothing good. Install prints a note
+# that point to `docs/INSTALL.md` instead.
 import argparse
 import hashlib
 import json
@@ -33,6 +45,21 @@ _CAP = 16 * 1024 * 1024
 _AGENTS_MD_CAP = 32 * 1024
 _REPARSE = 0x400  # How `Windows` marks link.
 _NEW = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
+
+# Context hook script in the clone, and the name it get in Claude's `hooks/` folder. Ug rename
+# the file in the repo? Rename here too, or `--hooks` refuse with "the clone is not whole".
+HOOK_NAME = "caveman_comments_context.py"
+HOOK_SOURCE = os.path.join(HERE, "hooks", HOOK_NAME)
+# The only events `--hooks` may add. Same three as `hooks/hooks.json`. Owner approved no others.
+HOOK_EVENTS = ("SessionStart", "SubagentStart", "UserPromptSubmit")
+# Seconds Claude Code wait for one hook run. Script read one small file, so 10 s is lots.
+HOOK_TIMEOUT = 10
+# Key in `.install.json` (per agent) that list the hooks we added. NOT "hooks": that key mean
+# "made by old engine v1" and make install refuse (see `install`).
+HOOK_KEY = "context_hooks"
+# Chars that break a path put inside "..." in a shell command line. Path with one of these?
+# Refuse, do not guess at quoting.
+_SHELL_BAD = ('"', "$", "`", "\\", "\n", "\r")
 
 
 class Refused(Exception):
@@ -215,6 +242,8 @@ class Spot:
     stale: tuple = ()  # Files that may hold old marked part.
     notes: list = field(default_factory=list)
     usual: str = ""  # Stock skill path, when host home was moved.
+    settings: str = ""  # Claude `settings.json` that `--hooks` edit. Empty for other hosts.
+    hook_script: str = ""  # Where `--hooks` put the hook script. Empty for other hosts.
 
     def where(self):
         # Folder where rules go, if host has such file.
@@ -315,6 +344,10 @@ def spot_for(agent, scope, project=None):
                 note("`CLAUDE_CONFIG_DIR` is set: all files go there. Uninstall with the same value.")
         spot.skill = os.path.join(folder, "skills", NAME)
         rules(os.path.join(folder, "rules", NAME + ".md"))
+        # Claude read hooks from `settings.json` in this same folder (user: `~/.claude` or
+        # `CLAUDE_CONFIG_DIR`; project: `.claude`). Used only with `--hooks`.
+        spot.settings = os.path.join(folder, "settings.json")
+        spot.hook_script = os.path.join(folder, "hooks", HOOK_NAME)
     elif agent == "antigravity":
         top = (".gemini", "config") if user else (".agents",)
         skills(*top)
@@ -417,10 +450,24 @@ def _load_record(spot):
                 isinstance(b.get("digest"), str) and b.get("pad") in (0, 1, 2) and type(b.get("made")) is bool
                 for b in blocks.values()
             )
+            and _good_hooks(one.get(HOOK_KEY, {"commands": {}, "script": "", "created": [], "made": False}))
         )
     if not good:
         raise Refused(path + " is not a record this tool made")
     return doc
+
+
+def _good_hooks(entry):
+    # Shape check for the `context_hooks` part of a record. Wrong shape? Record is not ours
+    # (or was edited), so `_load_record` refuse, and nothing in `settings.json` get touched.
+    # commands: event name to exact command text we added. script: digest of the copied
+    # hook script. created: keys we made in `settings.json` ("hooks", "hooks/<event>").
+    # made: True when this tool made `settings.json` itself.
+    return (
+        isinstance(entry, dict) and set(entry) == {"commands", "script", "created", "made"}
+        and _table(entry["commands"], str) and set(entry["commands"]) <= set(HOOK_EVENTS)
+        and isinstance(entry["script"], str) and _texts(entry["created"]) and type(entry["made"]) is bool
+    )
 
 
 def _same_place(spot, one):
@@ -547,6 +594,202 @@ def _cut_part(plan, spot, path, body, known):
         plan.put(real, new.encode("utf-8"))
 
 
+# ---- context hooks (`--hooks`, Claude Code only) ----
+
+
+def _shell_path(path):
+    '''Give back `path` with `/` slashes, safe to put inside "..." in a hook command.
+
+    Claude Code run hook commands in a shell (`bash`, also Git Bash on Windows). Inside "...",
+    a `"`, `$`, backtick or backslash change what the shell do, and a line break end the
+    command. Path with one of those? Refuse, so no half-quoted command land in settings.
+
+    Raises:
+        Refused: path hold one of `_SHELL_BAD`. Nothing is written then.
+    '''
+    text = path.replace(os.sep, "/")
+    if any(bad in text for bad in _SHELL_BAD):
+        raise Refused("{} cannot go in a hook command: it holds a quote, `$`, backtick, backslash or line break"
+                      .format(path))
+    return text
+
+
+def hook_command(spot, event):
+    '''Make the command line Claude Code run for one context hook `event`.
+
+    Project scope use `$CLAUDE_PROJECT_DIR` (Claude Code set it to project root), so the
+    committed `.claude/settings.json` hold no path from one person's computer and work for
+    every teammate. User scope use full paths. `--skill` point the script at the installed
+    `SKILL.md`, because the copied script sit away from the repo layout it would guess.
+
+    Args:
+        spot: `Spot` for `claude`.
+        event: one of `HOOK_EVENTS`.
+
+    Returns:
+        str: `python3 -I "<script>" EVENT --skill "<skill folder>/SKILL.md"`.
+
+    Raises:
+        Refused: a path can not be quoted safely (see `_shell_path`).
+    '''
+    if spot.scope == "project":
+        script = "$CLAUDE_PROJECT_DIR/" + _shell_path(spot.rel(spot.hook_script))
+        skill = "$CLAUDE_PROJECT_DIR/" + _shell_path(spot.rel(spot.skill))
+    else:
+        script = _shell_path(spot.hook_script)
+        skill = _shell_path(spot.skill)
+    return 'python3 -I "{}" {} --skill "{}/SKILL.md"'.format(script, event, skill)
+
+
+def _hook_group(command):
+    # One matcher group with one command hook, the shape Claude `settings.json` want. Same
+    # dict is used to add and to find our entry again, so Ug change it in one place only.
+    return {"hooks": [{"type": "command", "command": command, "timeout": HOOK_TIMEOUT}]}
+
+
+def _settings_bytes(doc):
+    # Write settings back: 2-space indent, keys in the order they came, non-ASCII kept as is.
+    return (json.dumps(doc, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+
+
+def _load_settings(path):
+    # Give back (bytes, parsed dict). No file? (None, {}). Not one JSON object, a key twice,
+    # or a comment in it? `_parse` raise Refused, so the file is never rewritten from a guess.
+    data = _read(path)
+    if data is None:
+        return None, {}
+    return data, _parse(data, path)
+
+
+def _add_hooks(plan, spot, one):
+    '''Plan the `--hooks` install: copy hook script, add three entries to `settings.json`.
+
+    What change:
+        - `<claude folder>/hooks/caveman_comments_context.py` made, or updated when its bytes
+          still match what we put there last time.
+        - `settings.json`: under `hooks`, for each of `HOOK_EVENTS`, one group with our
+          command is added at the END of that event's list. Same group there already? Not
+          added twice. Earlier install left a group with an older command (other path)? That
+          old group of ours is taken out, so only one copy run.
+    What stays: every other key, every other event, every other group, in the same order.
+    File is written only when its content really change; then spacing become 2-space indent.
+
+    Args:
+        plan: `Plan` to add steps and notes to. Nothing is written here.
+        spot: `Spot` for `claude`.
+        one: this agent's part of `.install.json`. Its `context_hooks` entry get set.
+
+    Raises:
+        Refused: no hook script in the clone; script at target changed by hand or not ours;
+            `settings.json` not parseable; `hooks` or an event in it not the JSON type
+            Claude want; a path that can not be quoted. Any refusal mean NO file changes.
+    '''
+    source = _read(HOOK_SOURCE)
+    if source is None:
+        raise Refused("the clone is not whole: no hooks/" + HOOK_NAME)
+    known = one.get(HOOK_KEY)
+    script = spot.safe(spot.hook_script)
+    old = _read(script)
+    if old is None or _digest(old) != _digest(source):
+        # File there and not what we wrote last time? It is somebody else's. Hands off.
+        if old is not None and (not known or _digest(old) != known["script"]):
+            raise Refused(spot.hook_script + " was changed by hand or is not ours; move it first")
+        plan.put(script, source)
+
+    settings = spot.safe(spot.settings)
+    data, doc = _load_settings(settings)
+    start = _settings_bytes(doc)
+    created = set(known["created"]) if known else set()
+    hooks = doc.get("hooks")
+    if hooks is None:
+        hooks = doc["hooks"] = {}
+        created.add("hooks")
+    elif not isinstance(hooks, dict):
+        raise Refused(spot.settings + ": `hooks` is not a JSON object, so the file is left as it is")
+    commands = {}
+    for event in HOOK_EVENTS:
+        groups = hooks.get(event)
+        if groups is None:
+            groups = hooks[event] = []
+            created.add("hooks/" + event)
+        elif not isinstance(groups, list):
+            raise Refused("{}: `hooks.{}` is not a JSON list, so the file is left as it is".format(spot.settings, event))
+        command = hook_command(spot, event)
+        earlier = known["commands"].get(event) if known else None
+        if earlier and earlier != command:
+            groups[:] = [group for group in groups if group != _hook_group(earlier)]
+        if _hook_group(command) not in groups:
+            groups.append(_hook_group(command))
+        commands[event] = command
+    if _settings_bytes(doc) != start:
+        plan.put(settings, _settings_bytes(doc))
+    one[HOOK_KEY] = {"commands": commands, "script": _digest(source), "created": sorted(created),
+                     "made": bool(known and known["made"]) or data is None}
+    plan.notes.append(
+        "{}: caveman-comments context hooks for {} are in place. Other settings and hooks in that file are kept. "
+        "They need `python3` on PATH. If the Claude Code plugin is also enabled, the rules are injected twice; "
+        "keep one.".format(spot.settings, ", ".join(HOOK_EVENTS)))
+
+
+def _cut_hooks(plan, spot, one, targets):
+    '''Plan taking out what `_add_hooks` put in. Leave everything else.
+
+    What goes: the hook script, only when its bytes match the record; our groups in
+    `settings.json`, only where the command is exactly the one recorded; event lists and the
+    `hooks` key, only when we made them AND they are empty now; `settings.json` itself, only
+    when we made it AND it is `{}` now.
+    What stays: anything changed by hand (a note name it), and every other key and hook.
+
+    Args:
+        plan: `Plan` to add steps and notes to.
+        spot: `Spot` for `claude`.
+        one: this agent's part of `.install.json`. No `context_hooks`? Do nothing.
+        targets: list of paths; script and settings get added, so empty folders we made can go.
+
+    Failure: `settings.json` can not be parsed? Note say so and the file stay as it is; rest of
+    uninstall still run, so a broken settings file never trap the skill on disk.
+    '''
+    known = one.get(HOOK_KEY)
+    if not known:
+        return
+    targets.extend([spot.hook_script, spot.settings])
+    script = spot.safe(spot.hook_script)
+    old = _read(script)
+    if old is not None:
+        if _digest(old) == known["script"]:
+            plan.drop(script)
+        else:
+            plan.notes.append("left {}: changed by hand".format(spot.hook_script))
+    settings = spot.safe(spot.settings)
+    try:
+        data, doc = _load_settings(settings)
+    except Refused as error:
+        plan.notes.append("left the caveman-comments hooks in {}: {}".format(spot.settings, error))
+        return
+    if data is None:
+        return
+    start = _settings_bytes(doc)
+    hooks = doc.get("hooks")
+    missing = []
+    for event, command in sorted(known["commands"].items()):
+        groups = hooks.get(event) if isinstance(hooks, dict) else None
+        if not isinstance(groups, list) or _hook_group(command) not in groups:
+            missing.append(event)
+            continue
+        groups[:] = [group for group in groups if group != _hook_group(command)]
+        if not groups and "hooks/" + event in known["created"]:
+            del hooks[event]
+    if isinstance(hooks, dict) and not hooks and "hooks" in known["created"]:
+        del doc["hooks"]
+    if missing:
+        plan.notes.append("{}: no caveman-comments hook found for {}; nothing removed there"
+                          .format(spot.settings, ", ".join(missing)))
+    if known["made"] and not doc:
+        plan.drop(settings)
+    elif _settings_bytes(doc) != start:
+        plan.put(settings, _settings_bytes(doc))
+
+
 # ---- put it in ----
 
 
@@ -602,7 +845,9 @@ def _tell_of_twins(plan, spot):
             "An agent that reads both folders may load the skill twice; keep one copy.".format(path, NPX))
 
 
-def install(spot, rules=True):
+def install(spot, rules=True, hooks=False):
+    # hooks: True add the Claude Code context hooks (`--hooks`). An earlier `--hooks` install
+    # stays and get refreshed even when False, like a rule stays with `--no-rules`.
     plan = Plan()
     plan.notes.extend(spot.notes)
     _tell_of_usual(plan, spot)
@@ -668,13 +913,19 @@ def install(spot, rules=True):
         if spot.agent == "codex" and size > _AGENTS_MD_CAP:
             plan.notes.append("{} is over 32 KiB; Codex may cut off the end of it".format(spot.block))
 
+    with_hooks = hooks or HOOK_KEY in one
+    if with_hooks:
+        if not spot.settings:
+            raise Refused("--hooks works only with --agent claude")
+        _add_hooks(plan, spot, one)
 
     manifest = os.path.join(spot.skill, RECORD)
     made = set(record["folders"])
     paths = [manifest] + [path for path, _ in writes] + [step[0] for step in plan.steps]
     for path in paths:
         made.update(spot.rel(up) for up in _ups(path) if not os.path.lexists(up))
-    used = [*spot.own, *([spot.block] if spot.block else [])]
+    used = [*spot.own, *([spot.block] if spot.block else []),
+            *([spot.settings, spot.hook_script] if with_hooks else [])]
     made.update(_made_by_others(spot, paths + used))
     record["folders"] = sorted(made)
 
@@ -704,6 +955,12 @@ def _tell(plan, spot, rules):
     else:
         note("Active now in new {} sessions. To turn it off in one project, put {{\"enabled\": false}} in "
              ".caveman.json. See docs/COMPATIBILITY.md for what was tested.".format(spot.agent))
+    if spot.agent == "codex":
+        # Codex has no plugin hooks any more, and each hook needs the user's trust by hand,
+        # so this tool only point the way. It write NO Codex hook file.
+        note("Optional context hooks for Codex are not installed by this tool: Codex CLI 0.166.0 removed "
+             "`plugin_hooks`, so add the entries to `.codex/hooks.json` yourself and trust them with `/hooks`. "
+             "See docs/INSTALL.md, section \"Context hooks\".")
 
 
 # ---- take it out ----
@@ -734,6 +991,7 @@ def uninstall(spot):
             plan.notes.append("left {}: changed by hand or not ours".format(path))
     for path in ([spot.block] if spot.block else []) + list(spot.stale):
         _cut_part(plan, spot, path, spot.about(), one.get("block", {}).get(os.path.basename(path)))
+    _cut_hooks(plan, spot, one, targets)
 
     manifest = os.path.join(spot.skill, RECORD)
     rest = None
@@ -815,6 +1073,10 @@ def _parser():
     parser.add_argument("--scope", choices=("user", "project"), help="default: user")
     parser.add_argument("--project", metavar="DIR", help="project folder; implies --scope project")
     parser.add_argument("--no-rules", action="store_true", help="copy the skill but add no always-on rule")
+    parser.add_argument(
+        "--hooks", action="store_true",
+        help="claude only: also add the optional context hooks (SessionStart, SubagentStart, UserPromptSubmit) "
+             "to Claude's settings.json; other hooks there are kept")
     parser.add_argument("--dry-run", action="store_true", help="list what would change and change nothing")
     return parser
 
@@ -825,16 +1087,20 @@ def main(argv=None):
     if args.project is not None and args.scope == "user":
         parser.error("--project cannot be used with --scope user")
     scope = args.scope or ("project" if args.project is not None else "user")
-    if args.action == "uninstall" and args.no_rules:
+    if args.action == "uninstall" and (args.no_rules or args.hooks):
         parser.error("uninstall takes just --agent, --scope, --project and --dry-run")
+    agent = ALIASES.get(args.agent, args.agent)
+    if args.hooks and agent != "claude":
+        # Only Claude Code has a settings file this tool may safely add hooks to. Codex needs
+        # the user's own `/hooks` trust step, so it gets a doc pointer, not a write.
+        parser.error("--hooks works only with --agent claude; for Codex see docs/INSTALL.md")
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(errors="backslashreplace")
-    agent = ALIASES.get(args.agent, args.agent)
     plan = None
     try:
         spot = spot_for(agent, scope, args.project)
-        plan = install(spot, not args.no_rules) if args.action == "install" else uninstall(spot)
+        plan = install(spot, not args.no_rules, args.hooks) if args.action == "install" else uninstall(spot)
         if not args.dry_run:
             plan.run()
     except (Refused, OSError) as error:

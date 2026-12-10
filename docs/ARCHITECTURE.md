@@ -6,16 +6,22 @@ The product is a two-file skill and an installer.
       SKILL.md              what the agent is told: scope, how to write, examples, what to leave alone
       references/style.md   voice and accuracy detail
     install.py              puts the skill and an always-on rule where an agent looks; takes them out again
+    hooks/
+      hooks.json            optional context hooks (SessionStart, SubagentStart, UserPromptSubmit)
+      caveman_comments_context.py   prints the rules from SKILL.md as context for those hooks
     .claude-plugin/
       plugin.json           Claude Code plugin manifest; points at skills/caveman-comments
-      marketplace.json      Claude Code marketplace listing this repository as one plugin
+      marketplace.json      Claude Code marketplace listing this repository as one plugin, with the hooks inline
     site/                   the website: index.html, style.css, app.js, and CNAME for the custom domain
 
-There is no runtime. After installation, your agent reads the text and writes comments itself. Nothing parses,
-checks or rewrites source files.
+After installation, your agent reads the text and writes comments itself. Nothing parses, checks or rewrites source
+files.
 
-No host hook is shipped or installed. Adding an optional native enforcement hook, a dependency or a new permission
-requirement needs an explicit owner decision first: see [ENFORCEMENT_GATE.md](ENFORCEMENT_GATE.md).
+The only program that runs is the optional context hook: on `SessionStart`, `SubagentStart` and `UserPromptSubmit`
+it reads `SKILL.md` and hands the mandatory rules to the agent as extra context. It never blocks or checks anything.
+The owner approved exactly this (Option 1); a checker hook, any other hook event, a dependency or a new permission
+requirement still needs an explicit owner decision first: see [ENFORCEMENT_GATE.md](ENFORCEMENT_GATE.md). Setup and
+limits: [INSTALL.md](INSTALL.md#context-hooks).
 
 ## Portability
 
@@ -79,7 +85,9 @@ files, so the whole skill text is written into `SYSTEM.txt` and `Modelfile.syste
 
 ## Installer
 
-Python 3.9+ standard library only. No dependencies, no network, and it starts no other program.
+Python 3.9+ standard library only. No dependencies, no network, and it starts no other program. With `--hooks`
+(Claude Code only) it also copies the context hook script and adds its three entries to Claude Code's
+`settings.json`, recorded in `.install.json` so uninstall removes only those entries.
 
 - **Plan, then write.** All changes are worked out first. A refusal means no file is touched. Each file is replaced
   in one step, and a failed write rolls back the earlier ones.

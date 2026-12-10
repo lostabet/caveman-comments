@@ -1,0 +1,38 @@
+{
+  "description": "Caveman Comments context injection (owner-approved Option 1): re-states the mandatory documentation and caveman-voice rules from skills/caveman-comments/SKILL.md at SessionStart, SubagentStart and UserPromptSubmit. Adds context only; never blocks, checks or edits files. Off where .caveman.json says \"enabled\": false.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"${CLAUDE_PLUGIN_ROOT}/hooks/caveman_comments_context.py\" SessionStart",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"${CLAUDE_PLUGIN_ROOT}/hooks/caveman_comments_context.py\" SubagentStart",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"${CLAUDE_PLUGIN_ROOT}/hooks/caveman_comments_context.py\" UserPromptSubmit",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
