@@ -59,8 +59,8 @@ Notes:
 | Method | Status |
 |---|---|
 | `install.py` | Automated tests on Linux; CI set up for Linux, macOS and Windows; live use with Claude Code at project scope |
-| `npx skills add lostabet/caveman-comments` | Verified from a local clone (`npx skills add <path>`): `add`, `list` and `remove` in project and user (`-g`) scope; live use with Claude Code and Codex. `update` does not update a local-path install (it prints the re-add command). `npx skills add lostabet/caveman-comments` from GitHub not yet tested |
-| Claude Code plugin | Verified from a local marketplace: validate, install, live use, uninstall. `/plugin marketplace add lostabet/caveman-comments` from GitHub not yet tested |
+| `npx skills add lostabet/caveman-comments` | Verified from a local clone (`npx skills add <path>`): `add`, `list` and `remove` in project and user (`-g`) scope; live use with Claude Code and Codex. `update` does not update a local-path install (it prints the re-add command). From GitHub: `add`, `list`, `update`, `remove` verified in project scope |
+| Claude Code plugin | Verified from a local marketplace: validate, install, live use, uninstall. From GitHub (`claude plugin marketplace add lostabet/caveman-comments`): install, list, uninstall verified; cloned over SSH |
 | `install.py` together with `npx skills add` | Verified: no duplicate skill; each tool removes only what it put there (details below) |
 | Manual copy of `skills/caveman-comments/` | Expected: the same files `install.py` copies |
 | Release archive | Expected: the same files. No release has been installed in a recorded test |
@@ -380,8 +380,9 @@ by `<uat>` and `<home>`. Full session transcripts are kept outside the repositor
   `~/.claude/skills/`.
   - `list` and `remove` work.
   - `skills update -g` says a local path "cannot be checked automatically" and prints the `add` command to run again.
-  - Installing from GitHub (`npx skills add lostabet/caveman-comments`) and updating from there are not tested, because
-    the skill folder is not yet on the published branch.
+  - Installing from GitHub was not possible yet, because the skill folder was not on the published branch. It was
+    tested after the merge; see the next item.
+- **From GitHub:** After merge to `main` (`2c30c00`), from GitHub in an empty `HOME` ([log](qa/standard-distribution/from-github-log.txt)): `npx skills add lostabet/caveman-comments` installed the skill and recorded the commit in `skills-lock.json`; `list`, `update` ("All project skills are up to date") and `remove` worked. `claude plugin marketplace add lostabet/caveman-comments`, `install`, `list`, `uninstall` and `marketplace remove` worked. The marketplace was cloned over SSH, which used this machine's GitHub SSH setup; a machine without one was not tested. No live session ran on the GitHub installs.
 - **`install.py` together with `npx skills add`** ([log](qa/standard-distribution/coexistence-log.txt)):
   - `install.py` first, then `npx skills add`: npx reports "overwrites: Claude Code" and replaces the folder, which drops
     `install.py`'s `.install.json` record.

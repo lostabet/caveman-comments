@@ -247,8 +247,9 @@ then run `npx skills add`:
 
 ## Known limitations
 
-- `npx skills add` and the Claude Code plugin have live results only from a local clone. Installing or updating from
-  GitHub and release downloads have not yet been tried. `skills update` does not update an install from a local path.
+- `npx skills add` and the Claude Code plugin had live agent sessions only from a local clone. Installing, updating
+  and removing from GitHub were tested without a session. Release downloads have not yet been tried. `skills update`
+  does not update an install from a local path. The plugin marketplace was cloned over SSH in the test.
   `install.py` is covered by automated tests, and Claude Code with a project-scope `install.py` install has live
   results.
 - Gemini CLI asks you to allow a skill before it activates it, and its consumer service has ended.

@@ -292,9 +292,9 @@ Known limitations of this release:
 - **No claim of universal compatibility.** Only Claude Code and Codex have live tests, on Linux under WSL. For the
   other agents only installing and uninstalling is tested; see [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
 
-Install methods not yet tried live: installing or updating straight from GitHub (`npx skills add
-lostabet/caveman-comments`, `/plugin marketplace add lostabet/caveman-comments`), release downloads, and installs on
-macOS and native Windows. `npx skills add` and the Claude Code plugin were tried live from a local clone. Automated
+Install methods not yet tried live: release downloads, and installs on macOS and native Windows. `npx skills add`
+and the Claude Code plugin were tried live from a local clone, and installing, updating and removing them from GitHub
+worked without a live session. Automated
 tests cover `install.py` on Linux, and CI is set up to run them on macOS and Windows.
 
 ## Feedback and security
