@@ -11,7 +11,7 @@ Version `0.1.0-alpha.1`, an early alpha.
 | Skill for code bots. Bot writes code notes like blunt cave man. | A skill that asks your coding agent to write source-code comments in short, blunt, funny caveman English. |
 | Notes and docstrings talk funny. Bot talk, code, read-me stay plain. | Comments, docstrings and the prose of doc comments use the caveman voice. Chat replies, code, identifiers, doc tags, types, commit messages, READMEs, error messages and UI text stay in normal English. |
 | Tell all. Use small words. Be funny too. | The agent is asked to document code thoroughly, in simple words, and in the caveman voice. Both are mandatory; neither is traded away for the other. |
-| No app. No word cop. Bot does work. | Two text files and an installer. Nothing checks or rewrites what your agent writes. |
+| No app. No word cop. Bot does work. | One skill folder, an optional installer, Claude Code plugin files, and optional hooks that only remind the agent of the rules. Nothing checks, blocks or rewrites what your agent writes. |
 
 "Code stays the same" is the aim: the skill is about how comments are worded, not what the code does. It is an
 instruction to a model, and nothing enforces it, so read the diff.
@@ -34,13 +34,28 @@ whole product. It is not reached yet.
 
 **Both requirements are mandatory.** Thorough, accurate documentation is required, and the caveman voice is required.
 Documentation in plain English fails the voice requirement, however good it is. Funny caveman comments that leave out
-what a maintainer needs fail the documentation requirement, however funny they are. The
-[priority order](#documentation-first) says what gives way when the two pull against each other inside one comment; it
-does not make either requirement optional.
+what a maintainer needs fail the documentation requirement, however funny they are. The skill ranks neither above the
+other, and [Documentation first](#documentation-first) does not make either requirement optional.
 
-**What the alpha releases are.** The current alpha releases establish the foundation: the two-file skill, the install
-methods, the purpose-based scope, the `Ug` convention, and a recorded way of testing fresh sessions. Both requirements
-are under active development, and the skill text will keep changing until they hold.
+**What the alpha releases are.** The current alpha releases establish the foundation: the skill, the install
+methods, the purpose-based scope, the `Ug` convention, the optional context hooks, and a recorded way of testing fresh
+sessions. Both requirements are under active development, and the skill text will keep changing until they hold.
+
+**What the product is.** Four parts, one set of rules:
+
+- **The skill**, `skills/caveman-comments/` (`SKILL.md` and `references/style.md`). It is the one canonical copy of
+  the rules, written for any agent that reads Agent Skills folders.
+- **Optional context hooks**, `hooks/hooks.json` and `hooks/caveman_comments_context.py`. At `SessionStart`,
+  `SubagentStart` and `UserPromptSubmit` they read `SKILL.md` and repeat its mandatory rules to the agent. They only
+  add context: they never check, block or change anything. The owner approved exactly these three events (Option 1 in
+  [docs/ENFORCEMENT_GATE.md](docs/ENFORCEMENT_GATE.md)). Hooks that check the agent's output after it writes
+  (`PostToolUse` or `Stop`) are deferred: a possible future option, not part of the product.
+- **Claude Code plugin files**, [.claude-plugin/](.claude-plugin/plugin.json). They point at the same skill folder.
+- **`install.py`**, an optional installer for offline use, an always-on rule, Ollama, and (Claude Code only) the
+  context hooks.
+
+No live session has run the context hooks yet; automated tests cover them. See
+[docs/INSTALL.md](docs/INSTALL.md#context-hooks).
 
 **Behavior varies between agents.** The same skill does not give the same result everywhere. In the recorded test of
 the `0.1.0-alpha.2` candidate, three Claude Code sessions wrote thorough documentation in a strong caveman voice. Two
@@ -238,6 +253,11 @@ to write caveman comments. Two cases need one more step:
 
 Use one method per skills folder. `install.py` will not overwrite a copy that another tool put there.
 
+**Optional context hooks.** The Claude Code plugin already includes them. Without the plugin, add them for Claude
+Code with `python3 install.py --agent claude --hooks`; uninstall removes only the entries it added. Use one source of
+hooks per host, or the rules are injected twice. Codex has a manual, untested setup in
+[docs/INSTALL.md](docs/INSTALL.md#context-hooks).
+
 **A specific version.** Releases are listed on the
 [GitHub releases page](https://github.com/lostabet/caveman-comments/releases). Each release offers source archives of
 that exact version, for example
@@ -292,7 +312,7 @@ Comments your agent already wrote stay in your code.
 
 | Caveman | Plain English |
 |---|---|
-| Installer not call out. Your bot may. | The installer makes no network requests and sends no usage data. Your agent and its model provider handle your code under their own terms. |
+| Installer not call out. Hooks not call out. Your bot may. | The installer and the optional context hooks make no network requests and send no usage data. Your agent and its model provider handle your code under their own terms. |
 
 What is stored on your computer: [docs/PRIVACY.md](docs/PRIVACY.md).
 

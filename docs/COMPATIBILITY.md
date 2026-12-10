@@ -85,6 +85,24 @@ Notes:
 | Manual copy of `skills/caveman-comments/` | Expected | The same files `install.py` copies |
 | Release archive | Untested | The same files, but no release archive has been installed in a recorded test |
 
+### Optional context injection
+
+Besides the skill, the product ships an optional script that repeats the skill's mandatory rules to the agent when a
+session starts (`SessionStart`), when a subagent starts (`SubagentStart`) and on every prompt (`UserPromptSubmit`). It
+only adds context: it does not inspect, block or change anything the agent writes. The owner approved exactly these
+three events ([ENFORCEMENT_GATE.md](ENFORCEMENT_GATE.md)); anything that inspects or blocks the agent's output after
+it writes (`PostToolUse` or `Stop` events) is deferred as a possible future option and is not shipped. Setup:
+[INSTALL.md](INSTALL.md).
+
+| Host | Status | Details |
+|---|---|---|
+| Claude Code, plugin | Expected | Included in the plugin. Automated tests run the declared commands through a shell; no live session has run them |
+| Claude Code, `install.py` | Expected | Opt-in flag for `--agent claude` only. Automated tests cover adding and removing the entries; no live session has run them |
+| OpenAI Codex | Untested | Manual setup only. Codex CLI 0.166.0 gives plugins no way to add these entries, and the user must trust them in Codex first |
+| Other hosts | Not supported | Only the skill and the always-on rule |
+
+All live sessions recorded on this page ran before this script existed, so none of their results comes from it.
+
 ## Install methods from the public repository
 
 This table answers one question: can someone with no access to this repository beyond the public GitHub page
