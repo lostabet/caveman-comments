@@ -29,6 +29,8 @@ Do not add material from other projects unless its license allows it, and list i
   together. Mark a host or platform "verified" in the compatibility matrix only with a recorded live session.
 - Do not change `site/CNAME` (`caveman-comments.lostabet.dev`). DNS and the GitHub Pages domain setting belong to
   the owner.
+- Before proposing a website change, preview `site/` locally and go through the checklist in
+  [docs/PREVIEW.md](docs/PREVIEW.md).
 
 Design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Style rules: [docs/LANGUAGE.md](docs/LANGUAGE.md). How to
 install for testing: [docs/INSTALL.md](docs/INSTALL.md).
