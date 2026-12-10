@@ -23,3 +23,17 @@ No follow-up prompts were sent. Local paths are replaced with `<uat>` and `<home
 session's private home folder for the run, deleted afterwards, and are not in this folder. The compiled `ini_get`
 binary and the `.git` folders of the test projects are left out.
 Installed copies of the skill files are left out; LOG.txt records that they matched commit 3441a9e (diff -r exit 0).
+
+## Path redaction after publication
+
+The evidence was first published in commit `9689938` on `origin/alpha2-candidate`. In that commit, three Claude
+transcripts (`claude-npx-c`, `claude-npx-py` and `claude-plugin-js`) still held five paths that spelled out each
+session's private home folder: the session folder under `<uat>`, then a `home` folder, then `.claude`. A later commit
+replaced that whole prefix with `<home>`, so those paths now read `<home>/.claude/...`. Nothing else in the
+transcripts changed.
+
+The later commit does not erase the earlier public history. Commit `9689938`, and every clone or fork made from it,
+still holds the unredacted paths. Git history was deliberately not rewritten: a force push would break every existing
+clone and would still not remove copies that already exist. The paths name only the temporary test folder, not a real
+user's home folder. `tests/test_docs_token_redaction.py` now fails if any file under `docs/qa/` contains a path
+through a `home` folder, so the same leak cannot return unnoticed.

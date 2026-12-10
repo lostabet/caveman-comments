@@ -170,12 +170,14 @@ At the time of writing, `npx skills add` and the plugin install have not yet bee
    was a misreading, not a design choice.
 7. Ask how people already get software of this kind. Meet that standard first, and keep the alternatives as choices
    rather than replacing one custom path with another.
+8. Check evidence for local paths and other private details before it is published. A later redaction commit cleans
+   the current files, but it does not erase what earlier public commits already hold.
 
 ## The human in the loop: one owner, many hats
 
-This project was built by AI systems working for one human owner, Nate. Over the course of development he picked up 33
-titles: the 28 titles below, and five more when the work turned to distribution. None was assigned; each appeared the
-first time its absence cost something.
+This project was built by AI systems working for one human owner, Nate. Over the course of development he picked up 37
+titles: the 28 titles below, five more when the work turned to distribution, and four owner appointments while
+`0.1.0-alpha.2` was being prepared. None was assigned; each appeared the first time its absence cost something.
 
 | Role | Why it became necessary |
 |---|---|
@@ -240,6 +242,21 @@ the work could be trusted, and how people would actually get the skill. Five mor
 
 That makes 33 roles in all, every one held by Nate: the 28 above and these five.
 
+### Four more: owner appointments for `0.1.0-alpha.2`
+
+Work toward `0.1.0-alpha.2` raised questions that only the owner could settle: whether a task had really passed,
+whether a feature should be built at all, what the product is for, and what the public record may contain. Nate took
+on four more titles, numbers 34 to 37. Each one is tied to a record in this repository:
+
+| Role (34-37) | Why it became necessary |
+|---|---|
+| Acceptance Authority | Acceptance tasks were closed as passes while mandatory requirements had failed or were unverified. Someone had to rule that a task passes only when every mandatory requirement passes, and that only the owner decides acceptance ([QA history, Phase 12](docs/QA_HISTORY.md#phase-12-product-owner-qa-process-correction)). |
+| Change Control Board Chair | Optional native enforcement hooks would bring host-specific code, trust prompts and possibly dependencies into a two-file product. Someone had to hold that change behind an explicit owner decision before anything was built ([enforcement gate](docs/ENFORCEMENT_GATE.md)). |
+| Chief Product Purpose Officer | The `0.1.0-alpha.2` candidate test showed thorough plain-English documentation from Codex. Someone had to state the ultimate goal and that thorough documentation and the caveman voice are both mandatory, so that the alpha label could not excuse a failed requirement. |
+| Data Protection Officer | Published test evidence still held local session paths. Someone had to require that they be redacted, that a check stop them from returning, and that the record say plainly that a later commit does not erase what was already public ([alpha-2 evidence](docs/qa/alpha-2/README.md#path-redaction-after-publication)). |
+
+That makes 37 roles in all, every one held by Nate: the 33 above and these four.
+
 ### What Nate contributed
 
 The following ideas and corrections came from Nate, not from the AI team. The AI systems carried several of them out, but
@@ -292,7 +309,8 @@ See [The distribution requirements failure](#the-distribution-requirements-failu
 ### Three AIs and one human
 
 Work was split between three AI systems and the human owner. Nate held all 28 roles above, and the five distribution
-roles after them, 33 in all, and made every decision about
+roles after them, 33 in all, then the four owner appointments for `0.1.0-alpha.2`, 37 in all, and made every
+decision about
 direction, release and what counted as done. Antigravity is the agent through which Gemini did its work, so the
 Antigravity row and the Gemini row below describe the same party.
 

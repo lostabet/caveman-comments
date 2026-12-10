@@ -114,5 +114,25 @@ class KeptCase(unittest.TestCase):
                                         .split("###")[0], re.M)), 14)
 
 
+class HomePathCase(unittest.TestCase):
+    # Test proof under docs/qa go out to whole world. A path through a home folder tell world whose box made it,
+    # so no such path may sit in any proof file, of any kind. Ug: swap path for <home> before you save proof.
+    def test_no_home_paths_in_qa_proof(self):
+        top = os.path.join(REPO, "docs", "qa")
+        seen = 0
+        for root, _dirs, files in os.walk(top):
+            for leaf in files:
+                name = os.path.relpath(os.path.join(root, leaf), REPO).replace(os.sep, "/")
+                # Read bytes and turn bad ones to marks, so odd files still get looked at, not skipped.
+                with open(os.path.join(root, leaf), "rb") as handle:
+                    text = handle.read().decode("utf-8", errors="replace")
+                seen += 1
+                with self.subTest(doc=name):
+                    found = re.search(r"/home/", text)
+                    self.assertIsNone(found, found and text[max(0, found.start() - 40):found.end() + 40])
+        # No files seen mean walk look in wrong cave. That not count as clean.
+        self.assertGreater(seen, 0)
+
+
 if __name__ == "__main__":
     unittest.main()
