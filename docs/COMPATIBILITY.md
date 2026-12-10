@@ -9,6 +9,26 @@ Two hosts have recorded live tests of `0.1.0-alpha.1`: Claude Code and OpenAI Co
 (below). For every other agent, only the installer is tested: it writes and removes the right files. That does not show
 that the host reads those files or that a model follows the style, so treat those rows as "expected", not "proven".
 
+### Goal, requirements and maturity
+
+- **Ultimate goal:** consistently thorough, meaningful, technically accurate source-code documentation, written in an
+  entertaining cartoon caveman voice, from every agent in every session.
+- **Both requirements are mandatory.** A host passes only when its output meets the documentation requirement and the
+  voice requirement. Thorough documentation in plain English fails the voice requirement; a strong voice over thin
+  documentation fails the documentation requirement.
+- **The current alpha releases establish the foundation.** Both requirements are under active development.
+- **Current behavior varies between agents.** In the [acceptance test of the `0.1.0-alpha.2`
+  candidate](#fresh-session-acceptance-test-of-the-010-alpha2-candidate), Claude Code met both requirements in three
+  sessions, and OpenAI Codex documented every function but failed the voice requirement in two. Gemini CLI could not
+  be tested. A "Verified" cell below means a live session ran and is recorded; it does not mean that host's output
+  passed acceptance.
+- **Public claims reflect demonstrated capabilities.** This page records what was observed and labels everything else
+  "Expected" or "Untested".
+
+None of this weakens an acceptance criterion, waives a failure, authorizes the `0.1.0-alpha.2` release, or defers the
+work to fix what failed. The candidate's overall acceptance result is **FAIL**, and it stays that way until the
+failures are fixed and a new acceptance test passes.
+
 ## Host and operating system matrix
 
 Each cell uses one of four labels:

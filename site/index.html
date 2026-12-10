@@ -707,6 +707,20 @@ python3 install.py --agent generic</code></pre>
   <h2 id="alpha">Early alpha: what to expect</h2>
   <p class="plain"><code>0.1.0-alpha.1</code> is an early alpha. Community feedback shapes what the next versions change.</p>
   <p class="cave">This is the first try. It is not done. You tell us what is bad, and we make the next one good.</p>
+  <!--
+    Goal and maturity. Says where the project wants to go, that both musts are musts, and that alpha is not a
+    lower bar. Words here must match README.md "Purpose and maturity"; test_docs_alpha2_purpose_and_maturity.py
+    reads both. Ug no soften these lines to make a weak result look like a pass.
+  -->
+  <h3 id="goal">Goal and maturity</h3>
+  <p class="plain"><strong>The ultimate goal is consistently thorough, meaningful, technically accurate source-code documentation, written in an entertaining cartoon caveman voice.</strong> Every agent, every session.</p>
+  <p class="cave"><strong>Big goal: bot tells all about the code, tells it true, and talks like a funny cave man.</strong> Each bot. Each time.</p>
+  <p class="plain"><strong>Both requirements are mandatory.</strong> Thorough documentation in plain English fails the voice requirement. Funny comments that leave out what a maintainer needs fail the documentation requirement. The priority order only says what gives way inside one comment; it does not make either one optional.</p>
+  <p class="cave"><strong>Two musts, not one.</strong> Good notes in plain talk? Fail. Funny notes that skip what a dev needs? Fail too. The order of wants just says who wins in one note. It does not make one want go away.</p>
+  <p class="plain"><strong>The current alpha releases establish the foundation.</strong> Both requirements are under active development. Current behavior varies between agents: in the recorded test of the <code>0.1.0-alpha.2</code> candidate, Claude Code wrote thorough documentation in a strong voice, while OpenAI Codex documented every function in a weak or missing voice, which fails.</p>
+  <p class="cave"><strong>Alpha lays the first stones.</strong> Both musts are still being built. Each bot does it its own way. In the <code>0.1.0-alpha.2</code> try, <code>Claude Code</code> told all, in strong cave talk. <code>Codex</code> told all too, but talked plain. That is a fail.</p>
+  <p class="plain"><strong>Public claims reflect demonstrated capabilities.</strong> This page says only what a recorded test showed. Being an alpha does not lower any acceptance criterion, does not turn a failure into a pass, does not authorize the <code>0.1.0-alpha.2</code> release, and does not put off the fixes.</p>
+  <p class="cave"><strong>We say only what tests show.</strong> Alpha is no excuse. A fail stays a fail. <code>0.1.0-alpha.2</code> is not cleared to ship, and the fixes do not wait.</p>
   <h3>Known limitations</h3>
   <ul class="limits">
     <li>
