@@ -20,7 +20,8 @@ Commit ids can be checked with `git show ID` in a clone that has the history; th
 6. [Phase 5 and the verbatim comparisons](#phase-5-two-separate-tests-generation-and-translation)
 7. [Phase 9: the docstring exclusion was a requirements failure](#phase-9-the-docstring-exclusion-was-a-requirements-failure)
 8. [Who originated what, and who did what](#who-originated-what-and-who-did-what)
-9. [What this history does not show](#what-this-history-does-not-show)
+9. [Phase 12: Product Owner QA process correction](#phase-12-product-owner-qa-process-correction)
+10. [What this history does not show](#what-this-history-does-not-show)
 
 ## Phase 1: the v1 engine and the CI failures
 
@@ -771,6 +772,66 @@ During the backlog run, two workers could not finish their tasks: one could not 
 one could not write under `.github/`. Both steps were finished by hand and verified.
 
 This is a record of what was produced, not creative approval.
+
+## Phase 12: Product Owner QA process correction
+
+After reviewing the Phase 9, 10 and 11 records, the Product Owner (Nate) corrected how this project classifies and
+reports acceptance results. This applies from `0.1.0-alpha.2` on. The earlier sections above are left as they were
+written. This section says how to read them.
+
+### 1. False-positive acceptance classification
+
+The live acceptance tasks were closed as done although mandatory requirements had failed or were unverified:
+
+| Task | Recorded as | Mandatory requirement that failed or was not verified |
+|---|---|---|
+| `0.1.0-alpha.1` fresh-session test (Phase 10) | Release went ahead | `Ug` wrong on 4 of 21 lines; a prop (`rock`) in the Java header; voice uneven across files |
+| `skills-cli-live-acceptance` (Phase 11) | `implemented` | `Ug` wrong on 8 of 12 lines in `dupfind.js`; props (`cave`, `rock`); Codex documentation only partly met the documentation-first standard; Gemini CLI not verified; no live session on the GitHub installs |
+| `unfamiliar-live-acceptance` (Phase 8) | `implemented` | Go doc comments in normal English, which is a scope miss under the corrected requirement (Phase 9) |
+
+Each record listed its problems under "Problems kept in the record" and said "not creative approval". The failures were
+written down, but the tasks were still closed as passes with notes. That is a false positive.
+
+The corrected rule:
+
+- An acceptance task passes only when **every** mandatory requirement passes. If any one failed or was not verified,
+  the task fails, and the report says so first.
+- "Implemented" in the feature inventory means merged with passing offline unit tests. It is not acceptance, and it
+  is not to be read as acceptance.
+- Only the Product Owner decides acceptance. A development test, a live session or a passing unit test is evidence for
+  that decision.
+
+The generated inventory and release notes were not edited. This section is the correction.
+
+### 2. Activation is not product behaviour
+
+Several records led with "the skill switched on by itself", and that read as success. Activation shows only that the
+host loaded the skill. It does not show that the output meets the product's requirements: documentation depth,
+correct `Ug`, a consistent voice, no props, and purpose-based scope. Phase 11 shows the difference. Codex read
+`SKILL.md` on its own, so activation passed, but it still wrote thin documentation in `cron_next.py`.
+
+From now on, activation and product behaviour are reported and judged separately. A pass on activation is never
+reported as a pass on the product.
+
+### 3. Consistency is a requirement
+
+One good session is not a pass. The behaviour has to hold across sessions, files, languages and agents. A strong file
+next to a flat one, or a correct `Ug` count in one run and a wrong one in the next, is a fail of the consistency
+requirement. Uneven voice and returning props (Phases 9, 10 and 11) are failures of this kind, not stylistic notes.
+
+### Issues for `v0.1.0-alpha.2`
+
+The open defects are drafted as public GitHub issues for the `v0.1.0-alpha.2` milestone, each with steps to reproduce,
+the stored evidence and acceptance criteria: [docs/qa/alpha2-issues/](qa/alpha2-issues/README.md).
+
+1. Codex wrote thin source-code documentation (`cron_next.py`).
+2. `Ug` misuse: 8 of 12 in `dupfind.js`, 4 of 21 in the `0.1.0-alpha.1` acceptance test.
+3. The caveman voice is inconsistent across sessions and agents, and props keep returning.
+4. Installs with no GitHub credentials are not verified, and the plugin copies the whole repository into its cache.
+5. The website and the `caveman-comments.lostabet.dev` custom domain are not verified live.
+
+**The milestone and the issues are not yet filed on GitHub.** The drafts and the exact commands to file them are in
+that folder. Until they are filed, this page does not claim that they exist.
 
 ## What this history does not show
 
