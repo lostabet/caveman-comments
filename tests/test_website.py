@@ -8,6 +8,8 @@ from html.parser import HTMLParser
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = os.path.join(REPO, "site")
 HOME_URL = "https://github.com/lostabet/caveman-comments"
+# Just these three repo pages may be named too: where folk tell us things. No file backs them.
+TALK_URLS = {HOME_URL + "/issues/new/choose", HOME_URL + "/discussions", HOME_URL + "/security/advisories/new"}
 VOID = {"br", "hr", "img", "input", "link", "meta"}
 
 
@@ -101,7 +103,7 @@ class ShapeCase(unittest.TestCase):
         self.assertIn(HOME_URL, links)
         for link in links:
             with self.subTest(link=link):
-                if link == HOME_URL:
+                if link == HOME_URL or link in TALK_URLS:
                     continue
                 head = HOME_URL + "/blob/main/"
                 self.assertTrue(link.startswith(head))
