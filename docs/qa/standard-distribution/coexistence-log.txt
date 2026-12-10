@@ -1,0 +1,114 @@
+# Scenario A: install.py first, then npx skills add on top, then install.py uninstall. Source: snapshot 1cbb24e.
+$ python3 <uat>/standard-distribution/source/install.py install --agent claude --project .
+install claude (project scope: <uat>/standard-distribution/coexistence/p1)
+  create <uat>/standard-distribution/coexistence/p1/.claude/skills/caveman-comments/.install.json
+  create <uat>/standard-distribution/coexistence/p1/.claude/skills/caveman-comments/SKILL.md
+  create <uat>/standard-distribution/coexistence/p1/.claude/skills/caveman-comments/references/style.md
+  create <uat>/standard-distribution/coexistence/p1/.claude/rules/caveman-comments.md
+note: Active now in new claude sessions. To turn it off in one project, put {"enabled": false} in .caveman.json. See docs/COMPATIBILITY.md for what was tested.
+[exit 0]
+
+$ find p1 (files)
+p1/.claude/rules/caveman-comments.md
+p1/.claude/skills/caveman-comments/.install.json
+p1/.claude/skills/caveman-comments/SKILL.md
+p1/.claude/skills/caveman-comments/references/style.md
+
+$ npx --yes skills add <uat>/standard-distribution/source -a claude-code -y
+┌   skills 
+│  Tip: use the --yes (-y) and --global (-g) flags to install without prompts.
+◇  Source: <uat>/standard-distribution/source
+◇  Local path validated
+◇  Found 1 skill
+●  Skill: caveman-comments
+│  Use whenever you create, modify, refactor, fix, maintain, review, or document source code in any language. Write every source-code comment, file header, docstring, doc comment (JSDoc, Javadoc, Doxygen, Go doc) and the human-readable prose of structured code documentation in funny, blunt caveman speech, and document the code thoroughly. Keep chat and code normal; chat replies, reasoning, executable code, identifiers, doc tags, types, error messages, commit messages, READMEs and other standalone docs stay in normal English.
+◇  Installation Summary ──────────────╮
+│  Caveman Comments                   │
+│  ./.claude/skills/caveman-comments  │
+│    copy → Claude Code               │
+│    overwrites: Claude Code          │
+├─────────────────────────────────────╯
+◇  Installation complete
+◇  Installed 1 skill ─────────────────────╮
+│  Caveman Comments                       │
+│  ✓ caveman-comments (copied)            │
+│    → ./.claude/skills/caveman-comments  │
+├─────────────────────────────────────────╯
+└  Done!  Review skills before use; they run with full agent permissions.
+[exit 0]
+
+$ find p1 (files)
+p1/.claude/rules/caveman-comments.md
+p1/.claude/skills/caveman-comments/SKILL.md
+p1/.claude/skills/caveman-comments/references/style.md
+p1/skills-lock.json
+
+$ python3 <uat>/standard-distribution/source/install.py uninstall --agent claude --project .
+uninstall claude (project scope: <uat>/standard-distribution/coexistence/p1)
+  delete <uat>/standard-distribution/coexistence/p1/.claude/rules/caveman-comments.md
+note: left <uat>/standard-distribution/coexistence/p1/.claude/skills/caveman-comments: no record says this tool put it there. It may come from `npx skills add lostabet/caveman-comments`; remove it with the tool that put it there
+[exit 0]
+
+$ find p1 (files)
+p1/.claude/skills/caveman-comments/SKILL.md
+p1/.claude/skills/caveman-comments/references/style.md
+p1/skills-lock.json
+
+$ npx --yes skills list
+Project Skills
+caveman-comments ./.claude/skills/caveman-comments
+  Agents: Claude Code  Source: <uat>/standard-distribution/source
+[exit 0]
+
+# Scenario B: migrate. install.py install, install.py uninstall, then npx skills add.
+$ python3 <uat>/standard-distribution/source/install.py install --agent claude --project .
+install claude (project scope: <uat>/standard-distribution/coexistence/p2)
+  create <uat>/standard-distribution/coexistence/p2/.claude/skills/caveman-comments/.install.json
+  create <uat>/standard-distribution/coexistence/p2/.claude/skills/caveman-comments/SKILL.md
+  create <uat>/standard-distribution/coexistence/p2/.claude/skills/caveman-comments/references/style.md
+  create <uat>/standard-distribution/coexistence/p2/.claude/rules/caveman-comments.md
+note: Active now in new claude sessions. To turn it off in one project, put {"enabled": false} in .caveman.json. See docs/COMPATIBILITY.md for what was tested.
+[exit 0]
+
+$ python3 <uat>/standard-distribution/source/install.py uninstall --agent claude --project .
+uninstall claude (project scope: <uat>/standard-distribution/coexistence/p2)
+  delete <uat>/standard-distribution/coexistence/p2/.claude/rules/caveman-comments.md
+  delete <uat>/standard-distribution/coexistence/p2/.claude/skills/caveman-comments/SKILL.md
+  delete <uat>/standard-distribution/coexistence/p2/.claude/skills/caveman-comments/references/style.md
+  delete <uat>/standard-distribution/coexistence/p2/.claude/skills/caveman-comments/.install.json
+  remove folder <uat>/standard-distribution/coexistence/p2/.claude/skills/caveman-comments/references
+  remove folder <uat>/standard-distribution/coexistence/p2/.claude/skills/caveman-comments
+  remove folder <uat>/standard-distribution/coexistence/p2/.claude/skills
+  remove folder <uat>/standard-distribution/coexistence/p2/.claude/rules
+  remove folder <uat>/standard-distribution/coexistence/p2/.claude
+[exit 0]
+
+$ find p2 (files)
+
+$ npx --yes skills add <uat>/standard-distribution/source -a claude-code -y
+┌   skills 
+│  Tip: use the --yes (-y) and --global (-g) flags to install without prompts.
+◇  Source: <uat>/standard-distribution/source
+◇  Local path validated
+◇  Found 1 skill
+●  Skill: caveman-comments
+│  Use whenever you create, modify, refactor, fix, maintain, review, or document source code in any language. Write every source-code comment, file header, docstring, doc comment (JSDoc, Javadoc, Doxygen, Go doc) and the human-readable prose of structured code documentation in funny, blunt caveman speech, and document the code thoroughly. Keep chat and code normal; chat replies, reasoning, executable code, identifiers, doc tags, types, error messages, commit messages, READMEs and other standalone docs stay in normal English.
+◇  Installation Summary ──────────────╮
+│  Caveman Comments                   │
+│  ./.claude/skills/caveman-comments  │
+│    copy → Claude Code               │
+├─────────────────────────────────────╯
+◇  Installation complete
+◇  Installed 1 skill ─────────────────────╮
+│  Caveman Comments                       │
+│  ✓ caveman-comments (copied)            │
+│    → ./.claude/skills/caveman-comments  │
+├─────────────────────────────────────────╯
+└  Done!  Review skills before use; they run with full agent permissions.
+[exit 0]
+
+$ find p2 (files)
+p2/.claude/skills/caveman-comments/SKILL.md
+p2/.claude/skills/caveman-comments/references/style.md
+p2/skills-lock.json
+

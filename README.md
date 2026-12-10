@@ -261,7 +261,7 @@ What is stored on your computer: [docs/PRIVACY.md](docs/PRIVACY.md).
 
 | Caveman | Plain English |
 |---|---|
-| One live bot try: Claude Code, in one project. Rest: paths from maker docs, not tried live. | Claude Code passed a short live test at project scope. For the other agents only installing and uninstalling is tested. |
+| Two bots tried live: Claude Code and Codex. Rest: paths from maker docs, not tried live. | Claude Code and OpenAI Codex have live tests, on Linux under WSL. For the other agents only installing and uninstalling is tested. |
 
 The skill follows the Agent Skills standard, so these agents are expected to read it: Claude Code, OpenAI Codex,
 Google Antigravity, GitHub Copilot, Cursor and Windsurf (Devin Desktop). Gemini CLI asks you to allow a skill before it
@@ -289,11 +289,13 @@ Known limitations of this release:
   telling the reader what to do ([docs/COMPATIBILITY.md](docs/COMPATIBILITY.md)).
 - **No claim of perfect accuracy.** Nothing checks that a comment is true or complete. A caveman comment can drop or
   bend a fact, so review the diff as you would any generated text.
-- **No claim of universal compatibility.** Only Claude Code has a live test, at project scope. For the other agents
-  only installing and uninstalling is tested; see [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
+- **No claim of universal compatibility.** Only Claude Code and Codex have live tests, on Linux under WSL. For the
+  other agents only installing and uninstalling is tested; see [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
 
-Install methods not yet tried live: `npx skills add`, the Claude Code plugin, and installs on macOS and native
-Windows. Automated tests cover `install.py` on Linux, and CI is set up to run them on macOS and Windows.
+Install methods not yet tried live: installing or updating straight from GitHub (`npx skills add
+lostabet/caveman-comments`, `/plugin marketplace add lostabet/caveman-comments`), release downloads, and installs on
+macOS and native Windows. `npx skills add` and the Claude Code plugin were tried live from a local clone. Automated
+tests cover `install.py` on Linux, and CI is set up to run them on macOS and Windows.
 
 ## Feedback and security
 

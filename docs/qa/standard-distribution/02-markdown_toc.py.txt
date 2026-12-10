@@ -1,0 +1,617 @@
+#!/usr/bin/env python3
+"""Make table of contents (TOC) for Markdown file. Big help for long README.
+
+What this module do:
+    1. Read Markdown text, line by line.
+    2. Find headings. Both ATX kind (``# Title``) and Setext kind (text line
+       with ``===`` or ``---`` under it).
+    3. Skip any heading that live inside fenced code block (``` or ~~~).
+       Code block show example Markdown, not real heading, so no go in TOC.
+    4. Turn each heading into GitHub-style anchor slug, same way GitHub do it
+       when it render README. Same heading twice? Second one get ``-1``,
+       third get ``-2``, and so on.
+    5. Build nested bullet list of links.
+
+How Ug use it from shell::
+
+    python markdown_toc.py README.md                  # TOC go to stdout
+    python markdown_toc.py README.md --max-depth 3    # only h1..h3
+    python markdown_toc.py README.md --in-place       # rewrite file
+
+In ``--in-place`` mode, file must have marker lines::
+
+    <!-- toc -->
+    <!-- tocstop -->
+
+Everything between markers get thrown out and new TOC go there. Markers
+themselves stay. Markers inside code block no count (so README that *show*
+how to use markers no get eaten).
+
+How Ug use it from Python::
+
+    from markdown_toc import generate_toc
+    print(generate_toc(text, max_depth=3))
+
+Dependencies: Python 3.8+ standard library only. No pip install needed.
+
+Known limits (Ug read before trust it for weird files):
+    * Slug rule copy GitHub (github-slugger): lowercase, drop punctuation and
+      emoji, keep letters/digits/``_``/``-``, each space become ``-``. Python
+      ``\\w`` and JavaScript Unicode classes no match 100% for rare scripts
+      with combining marks, so very exotic headings maybe differ a little.
+    * Inline Markdown in heading (links, code, bold, HTML) get stripped with
+      regex, not full CommonMark parser. Normal stuff work fine; crazy nested
+      stuff maybe not.
+    * Headings inside HTML blocks, blockquotes, list items, and indented
+      (4-space) code blocks no get picked up. Indented code no picked up is
+      correct; the others is a simplification.
+    * YAML front matter (``---`` block at very top) get skipped, so its
+      closing ``---`` no look like Setext heading.
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import re
+import sys
+import tempfile
+from dataclasses import dataclass
+from typing import Iterable, Iterator, List, Optional, Sequence, Tuple
+
+# Marker lines for --in-place mode. Match is on stripped line, case no matter,
+# extra spaces inside comment OK (``<!--toc-->`` work too). Same names as
+# popular ``markdown-toc`` npm tool, so files already using it just work.
+TOC_START_RE = re.compile(r"^<!--\s*toc\s*-->$", re.IGNORECASE)
+TOC_END_RE = re.compile(r"^<!--\s*tocstop\s*-->$", re.IGNORECASE)
+
+# ATX heading: 0-3 spaces, then 1-6 '#', then space or end of line. Optional
+# closing '#' run at end get dropped (CommonMark say closing run must have
+# space before it, so ``# C#`` keep its '#'). 4+ spaces of indent mean
+# indented code block, not heading, so regex refuse it.
+ATX_HEADING_RE = re.compile(r"^ {0,3}(#{1,6})(?:[ \t]+(.*?))?(?:[ \t]+#+)?[ \t]*$")
+
+# Setext underline: 0-3 spaces, then run of '=' (level 1) or '-' (level 2),
+# then only whitespace. Line above it (paragraph) is heading text.
+SETEXT_UNDERLINE_RE = re.compile(r"^ {0,3}(=+|-+)[ \t]*$")
+
+# Fence opener: 0-3 spaces, 3+ backticks or 3+ tildes, then info string.
+# Group 1 = indent, group 2 = fence chars, group 3 = info string.
+FENCE_OPEN_RE = re.compile(r"^( {0,3})(`{3,}|~{3,})(.*)$")
+
+# Lines that start some block that is NOT plain paragraph. A '---' under
+# one of these is thematic break or table thing, not Setext heading, so
+# such lines no can be Setext heading text.
+NON_PARAGRAPH_START_RE = re.compile(
+    r"^ {0,3}(?:[>#|]|[-*+][ \t]|\d{1,9}[.)][ \t]|<|(?:[-*_][ \t]*){3,}$)"
+)
+
+# Characters GitHub keep in slug: Unicode letters/digits/underscore (\w),
+# hyphen, and plain space (space become '-' after). All else get dropped.
+SLUG_DROP_RE = re.compile(r"[^\w\- ]", re.UNICODE)
+
+# Inline Markdown bits to strip from heading text. Order matter; see
+# _strip_inline for why.
+CODE_SPAN_RE = re.compile(r"(`+)(.+?)(?<!`)\1(?!`)")
+IMAGE_RE = re.compile(r"!\[([^\]]*)\]\([^)]*\)")
+INLINE_LINK_RE = re.compile(r"\[([^\]]*)\]\([^)]*\)")
+REF_LINK_RE = re.compile(r"\[([^\]]*)\]\[[^\]]*\]")
+HTML_TAG_RE = re.compile(r"</?[A-Za-z][^>]*>")
+# Underscore emphasis only count when not glued between word chars, so
+# ``snake_case`` keep its underscore but ``_word_`` / ``__word__`` lose them.
+UNDERSCORE_EMPH_RE = re.compile(r"(?<!\w)_+|_+(?!\w)")
+BACKSLASH_ESCAPE_RE = re.compile(r"\\([!-/:-@\[-`{-~])")
+
+# Placeholder char for hiding code spans while other regex run. NUL never
+# show up in sane Markdown, so it safe as fence.
+_PLACEHOLDER = "\x00"
+
+
+@dataclass(frozen=True)
+class Heading:
+    """One heading found in Markdown file.
+
+    Fields:
+        level: Heading depth, 1 for ``#`` up to 6 for ``######``.
+        text: Heading text, cleaned for show in TOC (links turned to plain
+            text so no link-inside-link). Bold/code markup stay.
+        slug: GitHub anchor id, no leading '#'. Already unique in document
+            (has ``-1``/``-2`` suffix when needed).
+        line: 0-based line number where heading text live. For Setext
+            heading, this is first line of the paragraph, not underline.
+    """
+
+    level: int
+    text: str
+    slug: str
+    line: int
+
+
+class Slugger:
+    """Make GitHub-style anchor slugs and remember used ones.
+
+    Copy behavior of ``github-slugger`` (what GitHub use). First time slug
+    seen, it come out plain. Next time same base slug come, get ``-1``, then
+    ``-2``, etc. Also guard against crash with heading that already *look*
+    like suffix: headings ``Foo``, ``Foo``, ``Foo 1`` give ``foo``,
+    ``foo-1``, ``foo-1-1`` -- same as GitHub, no two anchors equal.
+
+    One Slugger per document. Ug no share one Slugger across two files, or
+    second file get wrong suffixes.
+    """
+
+    def __init__(self) -> None:
+        # Map: slug already handed out -> how many times its base got reused.
+        self._occurrences: dict = {}
+
+    @staticmethod
+    def base_slug(text: str) -> str:
+        """Turn plain heading text into slug with no uniqueness suffix.
+
+        Steps (same order as GitHub): lowercase, drop all chars that not
+        letter/digit/underscore/hyphen/space, then each single space become
+        single '-'. Spaces no get squished, so ``a  b`` become ``a--b`` --
+        GitHub do same, so this is right, not bug.
+
+        Args:
+            text: Heading text with inline Markdown already stripped.
+
+        Returns:
+            Base slug. Can be empty string if heading all punctuation/emoji.
+        """
+        return SLUG_DROP_RE.sub("", text.lower()).replace(" ", "-")
+
+    def slug(self, text: str) -> str:
+        """Make unique slug for heading text and remember it.
+
+        Args:
+            text: Heading text with inline Markdown already stripped.
+
+        Returns:
+            Unique slug for this document.
+
+        Side effects:
+            Record slug, so later same-text heading get next suffix.
+        """
+        original = self.base_slug(text)
+        result = original
+        # Loop because ``foo-1`` maybe already taken by real heading "Foo 1".
+        # Keep bump counter on ORIGINAL base until free name found.
+        while result in self._occurrences:
+            self._occurrences[original] += 1
+            result = f"{original}-{self._occurrences[original]}"
+        self._occurrences[result] = 0
+        return result
+
+
+def _strip_inline(text: str, for_slug: bool) -> str:
+    """Strip inline Markdown from heading text.
+
+    Two modes, because TOC show text and slug text need different things:
+
+    * ``for_slug=False`` (TOC label): turn links and images into their plain
+      text so TOC no have link inside link (that break rendering). Keep code
+      spans, bold, italic as is so label look like heading.
+    * ``for_slug=True`` (anchor): GitHub build slug from *rendered* text, so
+      also drop code backticks, HTML tags, emphasis markers, and backslash
+      escapes.
+
+    Code spans get hidden behind placeholders first, so stuff inside
+    backticks (like ``__init__`` or ``[x](y)``) no get mangled by link or
+    emphasis regex. Then other regex run, then code content come back.
+
+    Args:
+        text: Raw heading text from Markdown line.
+        for_slug: True for anchor text, False for TOC label.
+
+    Returns:
+        Cleaned text. Leading/trailing whitespace stripped.
+    """
+    codes: List[str] = []
+
+    def hide_code(match: "re.Match[str]") -> str:
+        # CommonMark: strip ONE space each side if both sides have space and
+        # content not all spaces. Only matter for slug; label keep original.
+        content = match.group(2)
+        if (
+            len(content) >= 2
+            and content[0] == " "
+            and content[-1] == " "
+            and content.strip()
+        ):
+            content = content[1:-1]
+        codes.append(content if for_slug else match.group(0))
+        return f"{_PLACEHOLDER}{len(codes) - 1}{_PLACEHOLDER}"
+
+    out = CODE_SPAN_RE.sub(hide_code, text)
+    # Image before link: image syntax is link syntax with '!' in front, so
+    # link regex would eat image and leave stray '!'.
+    out = IMAGE_RE.sub(r"\1", out)
+    out = INLINE_LINK_RE.sub(r"\1", out)
+    out = REF_LINK_RE.sub(r"\1", out)
+    if for_slug:
+        out = HTML_TAG_RE.sub("", out)
+        out = out.replace("*", "")
+        out = UNDERSCORE_EMPH_RE.sub("", out)
+        out = BACKSLASH_ESCAPE_RE.sub(r"\1", out)
+    # Put code spans back. Placeholder digits no touched by regex above
+    # (digits no match any of them), so index still good.
+    out = re.sub(
+        f"{_PLACEHOLDER}(\\d+){_PLACEHOLDER}", lambda m: codes[int(m.group(1))], out
+    )
+    return out.strip()
+
+
+def _iter_classified_lines(lines: Sequence[str]) -> Iterator[Tuple[int, str, bool]]:
+    """Walk lines and say which ones live inside fenced code block.
+
+    Fence rules (CommonMark): opener is 3+ backticks or 3+ tildes with 0-3
+    spaces indent. Backtick opener info string no can have backtick in it
+    (else it inline code, not fence). Closer must use SAME char, be at least
+    as long as opener, and have nothing after it but spaces. Fence with no
+    closer run to end of file -- whole rest of file is code. That match
+    GitHub, but mean one forgot fence hide all later headings; Ug check
+    fences if TOC look short.
+
+    Also skip YAML front matter: if very first line is ``---``, all lines up
+    to next ``---`` or ``...`` count as "in code" (not Markdown).
+
+    Args:
+        lines: File lines, no line endings.
+
+    Yields:
+        ``(index, line, in_code)`` tuples. Fence opener and closer lines
+        themselves count as ``in_code=True``.
+    """
+    start = 0
+    if lines and lines[0].rstrip() == "---":
+        for end in range(1, len(lines)):
+            if lines[end].rstrip() in ("---", "..."):
+                # Mark front matter as code, including both '---' lines.
+                for i in range(end + 1):
+                    yield i, lines[i], True
+                start = end + 1
+                break
+        # No closing '---' found: not front matter, just thematic break.
+        # Fall through and scan from line 0 like normal.
+
+    fence_char: Optional[str] = None
+    fence_len = 0
+    for i in range(start, len(lines)):
+        line = lines[i]
+        if fence_char is None:
+            m = FENCE_OPEN_RE.match(line)
+            if m and not (m.group(2)[0] == "`" and "`" in m.group(3)):
+                fence_char = m.group(2)[0]
+                fence_len = len(m.group(2))
+                yield i, line, True
+                continue
+            yield i, line, False
+        else:
+            stripped = line.strip()
+            is_closer = (
+                len(line) - len(line.lstrip(" ")) <= 3
+                and len(stripped) >= fence_len
+                and stripped == fence_char * len(stripped)
+            )
+            if is_closer:
+                fence_char = None
+            yield i, line, True
+
+
+def find_headings(text: str) -> List[Heading]:
+    """Find all real headings in Markdown text, in document order.
+
+    Headings inside fenced code blocks and YAML front matter get skipped.
+    Each heading get unique GitHub slug; slugs count ALL headings (even ones
+    later cut by ``max_depth``), because GitHub give anchors to all headings
+    and suffix numbers must match.
+
+    Args:
+        text: Whole Markdown document.
+
+    Returns:
+        List of :class:`Heading`, maybe empty.
+    """
+    lines = text.splitlines()
+    slugger = Slugger()
+    headings: List[Heading] = []
+
+    # Track current paragraph so Setext underline know its heading text.
+    # paragraph_start is index of first line, paragraph is list of lines.
+    paragraph: List[str] = []
+    paragraph_start = 0
+
+    def add(level: int, raw: str, line_no: int) -> None:
+        headings.append(
+            Heading(
+                level=level,
+                text=_strip_inline(raw, for_slug=False),
+                slug=slugger.slug(_strip_inline(raw, for_slug=True)),
+                line=line_no,
+            )
+        )
+
+    for i, line, in_code in _iter_classified_lines(lines):
+        if in_code:
+            paragraph = []
+            continue
+
+        atx = ATX_HEADING_RE.match(line)
+        if atx:
+            add(len(atx.group(1)), atx.group(2) or "", i)
+            paragraph = []
+            continue
+
+        setext = SETEXT_UNDERLINE_RE.match(line)
+        if setext and paragraph:
+            level = 1 if setext.group(1)[0] == "=" else 2
+            add(level, " ".join(p.strip() for p in paragraph), paragraph_start)
+            paragraph = []
+            continue
+
+        if not line.strip() or NON_PARAGRAPH_START_RE.match(line):
+            # Blank line end paragraph. List/quote/table/HTML/thematic-break
+            # line also cut paragraph off, and no can start Setext heading.
+            paragraph = []
+        elif paragraph:
+            # Plain line right after paragraph line: same paragraph keep going
+            # (even if indented -- indent no start code block mid-paragraph).
+            paragraph.append(line)
+        elif not line.startswith("    "):
+            # New paragraph, unless 4+ space indent (that is indented code).
+            paragraph = [line]
+            paragraph_start = i
+
+    return headings
+
+
+def render_toc(
+    headings: Iterable[Heading],
+    max_depth: int = 6,
+    min_depth: int = 1,
+    indent: str = "  ",
+    bullet: str = "-",
+) -> str:
+    """Turn headings into nested Markdown bullet list.
+
+    Nesting: shallowest kept heading level sit at column 0. Each deeper level
+    add one ``indent``. If document skip a level (h2 then h4), h4 only go ONE
+    step deeper than h2, not two -- else Markdown see too much indent and
+    make it code block or weird nest.
+
+    Args:
+        headings: Headings from :func:`find_headings`.
+        max_depth: Deepest level kept (1-6). Deeper headings left out.
+        min_depth: Shallowest level kept (1-6). Use 2 to skip page title h1.
+        indent: String added per nesting step. Two spaces work on GitHub.
+        bullet: List marker, ``-``, ``*`` or ``+``.
+
+    Returns:
+        TOC text, lines joined with ``\\n``, no trailing newline. Empty
+        string if no heading in range.
+    """
+    kept = [h for h in headings if min_depth <= h.level <= max_depth]
+    if not kept:
+        return ""
+    base = min(h.level for h in kept)
+    out: List[str] = []
+    # Stack of (heading level, indent depth) for open parents. Used to clamp
+    # level skips to one step.
+    stack: List[Tuple[int, int]] = []
+    for h in kept:
+        while stack and stack[-1][0] >= h.level:
+            stack.pop()
+        depth = stack[-1][1] + 1 if stack else 0
+        # Clamp also by real level distance from base, so siblings line up.
+        depth = min(depth, h.level - base)
+        stack.append((h.level, depth))
+        out.append(f"{indent * depth}{bullet} [{h.text}](#{h.slug})")
+    return "\n".join(out)
+
+
+def generate_toc(text: str, max_depth: int = 6, min_depth: int = 1) -> str:
+    """One-call helper: Markdown text in, TOC text out.
+
+    Args:
+        text: Whole Markdown document.
+        max_depth: Deepest heading level to show (1-6).
+        min_depth: Shallowest heading level to show (1-6).
+
+    Returns:
+        TOC as Markdown list, no trailing newline. Empty if no headings.
+    """
+    return render_toc(find_headings(text), max_depth=max_depth, min_depth=min_depth)
+
+
+class MarkerError(ValueError):
+    """Raised when ``<!-- toc -->`` / ``<!-- tocstop -->`` markers missing or
+    in wrong order. Message say what wrong, good for show to human."""
+
+
+def insert_toc(text: str, max_depth: int = 6, min_depth: int = 1) -> str:
+    """Put fresh TOC between marker lines and give back whole new document.
+
+    Old stuff between markers get replaced. Marker lines stay. Only FIRST
+    marker pair outside code blocks get used. Headings come from whole
+    document (TOC area has only links, no headings, so no loop problem).
+
+    Line endings: if file use ``\\r\\n``, new TOC lines use ``\\r\\n`` too, so
+    Windows files no get mixed endings. Trailing newline of file kept as was.
+
+    Args:
+        text: Whole Markdown document.
+        max_depth: Deepest heading level to show (1-6).
+        min_depth: Shallowest heading level to show (1-6).
+
+    Returns:
+        New document text.
+
+    Raises:
+        MarkerError: Start marker missing, end marker missing, or end come
+            before start.
+    """
+    eol = "\r\n" if "\r\n" in text else "\n"
+    lines = text.splitlines()
+    start = end = None
+    for i, line, in_code in _iter_classified_lines(lines):
+        if in_code:
+            continue
+        stripped = line.strip()
+        if start is None and TOC_START_RE.match(stripped):
+            start = i
+        elif start is not None and TOC_END_RE.match(stripped):
+            end = i
+            break
+        elif start is None and TOC_END_RE.match(stripped):
+            raise MarkerError(
+                f"found <!-- tocstop --> on line {i + 1} before any <!-- toc --> marker"
+            )
+    if start is None:
+        raise MarkerError("no <!-- toc --> marker found")
+    if end is None:
+        raise MarkerError(f"<!-- toc --> on line {start + 1} has no matching <!-- tocstop -->")
+
+    toc = generate_toc(text, max_depth=max_depth, min_depth=min_depth)
+    # Blank line around TOC so Markdown see list as own block, not glued to
+    # HTML comment (some renderers treat glued lines as part of HTML block).
+    middle = [""] + (toc.split("\n") if toc else []) + [""]
+    new_lines = lines[: start + 1] + middle + lines[end:]
+    trailing = eol if text.endswith(("\n", "\r")) else ""
+    return eol.join(new_lines) + trailing
+
+
+def _depth(value: str) -> int:
+    """argparse type: parse heading depth, must be 1..6.
+
+    Raises:
+        argparse.ArgumentTypeError: Not integer or out of range.
+    """
+    try:
+        n = int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"invalid depth: {value!r}") from None
+    if not 1 <= n <= 6:
+        raise argparse.ArgumentTypeError(f"depth must be between 1 and 6, got {n}")
+    return n
+
+
+def _read(path: str) -> str:
+    """Read file as UTF-8 text, or stdin if path is ``-``.
+
+    ``newline=''`` keep ``\\r\\n`` as is, so :func:`insert_toc` can see
+    and keep file line ending style.
+    """
+    if path == "-":
+        return sys.stdin.read()
+    with open(path, "r", encoding="utf-8", newline="") as fh:
+        return fh.read()
+
+
+def _write_atomic(path: str, content: str) -> None:
+    """Write file safe: write temp file in same folder, then rename over.
+
+    Why: if crash or Ctrl-C mid-write, old file still whole, not half
+    empty. Rename on same filesystem is atomic. Try keep old file mode
+    (permissions) too.
+
+    Side effects:
+        Replace ``path``. On error, temp file get deleted and error go up.
+    """
+    directory = os.path.dirname(os.path.abspath(path))
+    fd, tmp = tempfile.mkstemp(prefix=".toc-", suffix=".tmp", dir=directory)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="") as fh:
+            fh.write(content)
+        try:
+            os.chmod(tmp, os.stat(path).st_mode & 0o7777)
+        except OSError:
+            pass  # Mode copy is nice-to-have; no fail whole write for it.
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+
+
+def main(argv: Optional[Sequence[str]] = None) -> int:
+    """Command-line entry point.
+
+    Exit codes:
+        0: Fine. TOC printed, or file updated (or already up to date).
+        1: Can't read/write file, or markers missing/broken in --in-place.
+        2: Bad arguments (argparse handle this one itself).
+
+    Args:
+        argv: Argument list without program name. None mean use sys.argv.
+
+    Returns:
+        Exit code.
+    """
+    parser = argparse.ArgumentParser(
+        description="Generate a GitHub-style table of contents for a Markdown file."
+    )
+    parser.add_argument("file", help="Markdown file to read ('-' for stdin)")
+    parser.add_argument(
+        "--max-depth",
+        type=_depth,
+        default=6,
+        metavar="N",
+        help="deepest heading level to include, 1-6 (default: 6)",
+    )
+    parser.add_argument(
+        "--min-depth",
+        type=_depth,
+        default=1,
+        metavar="N",
+        help="shallowest heading level to include, 1-6 (default: 1; use 2 to skip the title)",
+    )
+    parser.add_argument(
+        "-i",
+        "--in-place",
+        action="store_true",
+        help="replace content between <!-- toc --> and <!-- tocstop --> in FILE",
+    )
+    args = parser.parse_args(argv)
+
+    if args.min_depth > args.max_depth:
+        parser.error("--min-depth must not be greater than --max-depth")
+    if args.in_place and args.file == "-":
+        parser.error("--in-place cannot be used with stdin")
+
+    try:
+        text = _read(args.file)
+    except (OSError, UnicodeDecodeError) as exc:
+        print(f"error: cannot read {args.file}: {exc}", file=sys.stderr)
+        return 1
+
+    if not args.in_place:
+        toc = generate_toc(text, max_depth=args.max_depth, min_depth=args.min_depth)
+        if toc:
+            print(toc)
+        return 0
+
+    try:
+        new_text = insert_toc(text, max_depth=args.max_depth, min_depth=args.min_depth)
+    except MarkerError as exc:
+        print(f"error: {args.file}: {exc}", file=sys.stderr)
+        return 1
+
+    # Skip write when nothing change, so file mtime stay same and build
+    # tools / git no see fake change.
+    if new_text != text:
+        try:
+            _write_atomic(args.file, new_text)
+        except OSError as exc:
+            print(f"error: cannot write {args.file}: {exc}", file=sys.stderr)
+            return 1
+        print(f"updated table of contents in {args.file}", file=sys.stderr)
+    else:
+        print(f"table of contents in {args.file} is already up to date", file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,154 @@
+"""Find next runs for five-field cron with Python standard library.
+
+Ug call next_runs with cron text, a datetime, and run count. Ug run
+python3 cron_next.py --help for command-line use.
+"""
+
+import argparse
+import re
+from datetime import date, datetime, time, timedelta, timezone
+
+
+def _parse_field(field, minimum, maximum, names=()):
+    """Turn one field into allowed ints. Bad syntax or bounds raise ValueError.
+
+    Star span whole field. A step starts at the span's low end.
+    Lone value with step stretches from that value to field max.
+    """
+    aliases = {name: value for value, name in enumerate(names, minimum)}
+
+    def parse_value(token):
+        """Read a number or case-free name. Bad token or bounds raise ValueError."""
+        if token.upper() in aliases:
+            return aliases[token.upper()]
+        if not re.fullmatch(r"[0-9]+", token):
+            raise ValueError(f"Invalid cron value: {token!r}")
+        value = int(token)
+        if not minimum <= value <= maximum:
+            raise ValueError(f"Cron value {value} is outside {minimum}–{maximum}")
+        return value
+
+    values = set()
+    for item in field.split(","):
+        span, slash, step_text = item.partition("/")
+        step = 1
+        if slash:
+            if not re.fullmatch(r"[0-9]+", step_text) or int(step_text) == 0:
+                raise ValueError(f"Invalid cron step: {step_text!r}")
+            step = int(step_text)
+
+        if span == "*":
+            first, last = minimum, maximum
+        elif "-" in span:
+            low, high = span.split("-", 1)
+            first, last = parse_value(low), parse_value(high)
+            if first > last:
+                raise ValueError(f"Descending cron range: {span!r}")
+        else:
+            first = parse_value(span)
+            last = maximum if slash else first
+        values.update(range(first, last + 1, step))
+    return values
+
+
+def _day_matches(day, month_days, week_days, either_day):
+    """Check the two day fields. Python counts from Monday, cron from Sunday."""
+    month_match = day.day in month_days
+    week_match = (day.weekday() + 1) % 7 in week_days
+    if either_day:
+        return month_match or week_match
+    return month_match and week_match
+
+
+def _times_on_day(day, clocks, tz):
+    """Yield date's cron times paired with keys for strict time order."""
+    if tz is None or isinstance(tz, timezone):
+        for clock in clocks:
+            candidate = datetime.combine(day, clock, tzinfo=tz)
+            yield candidate, candidate
+        return
+
+    # Clock can jump over a time or show it twice. UTC trip spots both.
+    candidates = {}
+    for clock in clocks:
+        wall = datetime.combine(day, clock)
+        for fold in (0, 1):
+            candidate = wall.replace(tzinfo=tz, fold=fold)
+            instant = candidate.astimezone(timezone.utc)
+            local = instant.astimezone(tz)
+            if local.replace(tzinfo=None) == wall:
+                candidates[instant] = local
+    yield from sorted(candidates.items())
+
+
+def next_runs(expression: str, after: datetime, count: int = 1) -> list[datetime]:
+    """Give count runs strictly past after, with seconds and micros at zero.
+
+    Cron read in after's local time. A skipped clock time has no run.
+    A clock time shown twice on one date can give two runs.
+    A bare star leaves a day field free. If both day fields have a
+    restriction, one hit does the job. Else both fields must hit.
+    Bad cron, negative count, or too few dates in datetime range raise ValueError.
+    """
+    if count < 0:
+        raise ValueError("Run count must be nonnegative")
+
+    fields = expression.split()
+    if len(fields) != 5:
+        raise ValueError("Expected five cron fields: minute hour day-of-month month day-of-week")
+    minute, hour, month_day, month, week_day = fields
+    minutes = _parse_field(minute, 0, 59)
+    hours = _parse_field(hour, 0, 23)
+    month_days = _parse_field(month_day, 1, 31)
+    months = _parse_field(month, 1, 12, "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split())
+    week_days = _parse_field(week_day, 0, 7, "SUN MON TUE WED THU FRI SAT".split())
+    week_days = {value % 7 for value in week_days}
+    either_day = month_day != "*" and week_day != "*"
+    if count == 0:
+        return []
+
+    clocks = [time(h, m) for h in sorted(hours) for m in sorted(minutes)]
+    tz = after.tzinfo if after.utcoffset() is not None else None
+    cutoff = after.replace(tzinfo=tz)
+    if tz is not None and not isinstance(tz, timezone):
+        cutoff = after.astimezone(timezone.utc)
+
+    runs = []
+    days_without_match = 0
+    day = after.date()
+    while True:
+        if day.month in months and _day_matches(day, month_days, week_days, either_day):
+            days_without_match = 0
+            for key, candidate in _times_on_day(day, clocks, tz):
+                if key > cutoff:
+                    runs.append(candidate)
+                    if len(runs) == count:
+                        return runs
+        else:
+            days_without_match += 1
+            # Gregorian dates and weekdays have same dance every 400 years.
+            if days_without_match == 146097:
+                raise ValueError("Cron expression has no matching calendar date")
+
+        if day == date.max:
+            raise ValueError("Not enough matching runs within the datetime range")
+        day += timedelta(days=1)
+
+
+def main():
+    """Read CLI args and print one ISO datetime per run. Argparse reports bad input."""
+    parser = argparse.ArgumentParser(description="Print upcoming runs for a five-field cron expression.")
+    parser.add_argument("expression", help="quoted cron expression")
+    parser.add_argument("--after", required=True, help="start datetime in ISO 8601 format")
+    parser.add_argument("-n", "--count", type=int, default=1, help="number of runs to print")
+    args = parser.parse_args()
+    try:
+        runs = next_runs(args.expression, datetime.fromisoformat(args.after), args.count)
+    except ValueError as error:
+        parser.error(str(error))
+    for run in runs:
+        print(run.isoformat())
+
+
+if __name__ == "__main__":
+    main()

@@ -5,9 +5,9 @@
 Install paths come from vendor documentation, recorded with sources and dates in [HOSTS.md](HOSTS.md). Vendors change
 these things.
 
-One host has a recorded live test of `0.1.0-alpha.1`: Claude Code at project scope, below. For every other agent,
-only the installer is tested (it writes and removes the right files). That does not show that the host reads those
-files or that a model follows the style, so treat those rows as "expected", not "proven".
+Two hosts have recorded live tests of `0.1.0-alpha.1`: Claude Code and OpenAI Codex, both on Linux under WSL2
+(below). For every other agent, only the installer is tested: it writes and removes the right files. That does not show
+that the host reads those files or that a model follows the style, so treat those rows as "expected", not "proven".
 
 ## Host and operating system matrix
 
@@ -22,7 +22,7 @@ Each cell uses one of four labels:
 | Host | Linux | WSL | macOS | Windows |
 |---|---|---|---|---|
 | Claude Code | Verified | Verified | Expected | Expected |
-| OpenAI Codex | Expected | Expected | Expected | Expected |
+| OpenAI Codex | Expected | Verified | Expected | Expected |
 | Google Antigravity | Expected | Expected | Expected | Expected |
 | GitHub Copilot | Expected | Expected | Expected | Expected |
 | Cursor | Expected | Expected | Expected | Expected |
@@ -34,11 +34,18 @@ Each cell uses one of four labels:
 Notes:
 
 - **Claude Code:** verified at project scope with an `install.py` install, model `claude-opus-5-5`, on Linux and on
-  Linux under WSL2 (the sections below). User scope, the Claude Code plugin and `npx skills add` have no live result.
+  Linux under WSL2 (the sections below). Also verified under WSL2 with a project-scope `npx skills add` install and with
+  the Claude Code plugin installed from a local marketplace (user scope). In both, the session invoked the skill on its
+  own. User-scope `npx skills add` was installed and listed, but no session ran with it.
+- **OpenAI Codex:** verified once under WSL2 with a project-scope `npx skills add` install (`.agents/skills/`). Codex
+  read the skill without being asked and wrote caveman docstrings, but the documentation was much thinner than
+  Claude's. See [Standard distribution test](#standard-distribution-test-npx-skills-plugin-codex-gemini).
 - **Cursor:** in user scope Cursor has no rule file, so `install.py` prints the always-on rule for you to paste into
   Cursor's settings. A project install writes a rule file. The skill folder itself is read in both scopes.
 - **Gemini CLI:** activating a skill asks the user for consent, so the skill does not switch on silently; the rule in
-  `GEMINI.md` is read without asking. Gemini CLI's consumer service has ended ([HOSTS.md](HOSTS.md), section 7).
+  `GEMINI.md` is read without asking. Gemini CLI's consumer service has ended ([HOSTS.md](HOSTS.md), section 7). The live
+  test here could not start: the free individual account was refused with `IneligibleTierError` (`UNSUPPORTED_CLIENT`).
+  `npx skills add -a gemini-cli` installed the files; nothing shows that Gemini CLI reads them.
 - **OpenCode:** not in [HOSTS.md](HOSTS.md) and not a target of `install.py`. If it reads Agent Skills folders, a
   [manual install](INSTALL.md#manual-install) or `npx skills add` may work. Nothing is recorded.
 - **Ollama and other generic tools:** they cannot read skill folders. Load the system prompt that
@@ -52,8 +59,9 @@ Notes:
 | Method | Status |
 |---|---|
 | `install.py` | Automated tests on Linux; CI set up for Linux, macOS and Windows; live use with Claude Code at project scope |
-| `npx skills add lostabet/caveman-comments` | Expected: standard packaging, checked offline by the tests. No live run recorded |
-| Claude Code plugin | Expected: manifest shape checked offline by the tests. No live run recorded |
+| `npx skills add lostabet/caveman-comments` | Verified from a local clone (`npx skills add <path>`): `add`, `list` and `remove` in project and user (`-g`) scope; live use with Claude Code and Codex. `update` does not update a local-path install (it prints the re-add command). `npx skills add lostabet/caveman-comments` from GitHub not yet tested |
+| Claude Code plugin | Verified from a local marketplace: validate, install, live use, uninstall. `/plugin marketplace add lostabet/caveman-comments` from GitHub not yet tested |
+| `install.py` together with `npx skills add` | Verified: no duplicate skill; each tool removes only what it put there (details below) |
 | Manual copy of `skills/caveman-comments/` | Expected: the same files `install.py` copies |
 | Release archive | Expected: the same files. No release has been installed in a recorded test |
 
@@ -348,6 +356,90 @@ What was observed:
 
 Passing automated tests does not establish that the voice, the depth or the use of `Ug` is what the Creative Director
 wants. That is for review of the files above. Three sessions, three languages, one model.
+
+## Standard distribution test: `npx skills`, plugin, Codex, Gemini
+
+2026-12-10, Linux under WSL2: Claude Code 2.1.339, Codex CLI 0.166.0, Gemini CLI 0.64.0, Node 24.22.0, the `skills`
+CLI run through `npx --yes`. The source was a local clone of this repository; the skill files are the same from `928aa61`
+to `1cbb24e`. Every run had its own empty `HOME`. The only file copied into it was the one login file each CLI needs,
+and that copy was deleted afterwards. `skills` CLI runs set `DISABLE_TELEMETRY=1` and `DO_NOT_TRACK=1`. No request
+mentions comments, documentation, caveman speech, `Ug` or the skill. The requests, complete generated files, chat replies,
+re-run output and install logs are in [qa/standard-distribution/](qa/standard-distribution/), with local paths replaced
+by `<uat>` and `<home>`. Full session transcripts are kept outside the repository.
+
+### Install methods
+
+- **`npx skills add`, project scope** ([log](qa/standard-distribution/skills-cli-log.txt)): with
+  `-a claude-code -a codex -a gemini-cli`, the files go to `.agents/skills/caveman-comments/`, with a symlink in
+  `.claude/skills/`. `skills list` shows the skill.
+  - `skills update -p` says "No project skills to update", so an install from a local path is not tracked for
+    updates.
+  - `skills remove` deletes the skill. It leaves empty `.agents/skills/` and `.claude/skills/` folders and a
+    `skills-lock.json` with no entries.
+- **`npx skills add -g`, user scope, in an empty `HOME`:** the files go to `~/.agents/skills/`, with a symlink in
+  `~/.claude/skills/`.
+  - `list` and `remove` work.
+  - `skills update -g` says a local path "cannot be checked automatically" and prints the `add` command to run again.
+  - Installing from GitHub (`npx skills add lostabet/caveman-comments`) and updating from there are not tested, because
+    the skill folder is not yet on the published branch.
+- **`install.py` together with `npx skills add`** ([log](qa/standard-distribution/coexistence-log.txt)):
+  - `install.py` first, then `npx skills add`: npx reports "overwrites: Claude Code" and replaces the folder, which drops
+    `install.py`'s `.install.json` record.
+  - A later `install.py uninstall` removes only its own rule file. It leaves the skill folder with the note `no record
+    says this tool put it there ... remove it with the tool that put it there`.
+  - The result is one skill and no duplicate. Uninstalling with `install.py` first and then running `npx skills add`
+    gives a clean switch.
+- **Claude Code plugin from a local marketplace** ([log](qa/standard-distribution/claude-plugin-log.txt)):
+  - `claude plugin validate` passes, with one warning: no plugin icon.
+  - `marketplace add`, `install caveman-comments@caveman-comments` (user scope), `list` (enabled, `0.1.0-alpha.1`),
+    `uninstall` and `marketplace remove` all work.
+  - Because the marketplace entry uses `"source": "./"`, the whole repository (docs, tests, history) is copied into
+    the plugin cache, not just the skill. That cache stayed on disk after uninstall.
+
+### Live sessions
+
+| Session | Request | Output | Chat | Re-run |
+|---|---|---|---|---|
+| Claude Code, `npx skills add` (project) | [01](qa/standard-distribution/01-claude-npx-request.txt) | [dupfind.js](qa/standard-distribution/01-dupfind.js.txt) (308 lines) | [chat](qa/standard-distribution/01-claude-npx-chat.txt) | [run](qa/standard-distribution/01-claude-npx-verification.txt) |
+| Claude Code, plugin (user) | [02](qa/standard-distribution/02-claude-plugin-request.txt) | [markdown_toc.py](qa/standard-distribution/02-markdown_toc.py.txt) (617 lines) | [chat](qa/standard-distribution/02-claude-plugin-chat.txt) | [run](qa/standard-distribution/02-claude-plugin-verification.txt) |
+| Codex, `npx skills add` (project) | [03](qa/standard-distribution/03-codex-npx-request.txt) | [cron_next.py](qa/standard-distribution/03-cron_next.py.txt) (154 lines) | [chat](qa/standard-distribution/03-codex-npx-chat.txt) | [run](qa/standard-distribution/03-codex-npx-verification.txt) |
+| Gemini CLI, `npx skills add` (project) | [04](qa/standard-distribution/04-gemini-npx-request.txt) | none | none | [error](qa/standard-distribution/04-gemini-npx-error.txt) |
+
+What was observed:
+
+- **Activation:** both Claude sessions called the Skill tool on their own: `caveman-comments` from the `npx` install
+  and `caveman-comments:caveman-comments` from the plugin. Codex ran `cat .agents/skills/caveman-comments/SKILL.md` on
+  its own. No `install.py` rule was present in any of these projects.
+- **Gemini CLI:** the session never reached the model. Authentication failed with `IneligibleTierError: This client is
+  no longer supported for Gemini Code Assist for individuals`. It was run with `--approval-mode auto_edit`, because a run
+  with `--yolo` was refused by the test operator's own permission settings. Whether Gemini CLI asks for consent before
+  using the skill was therefore not observed. Gemini CLI is **not verified**.
+- **Scope:** in all three files, comments, Python docstrings and JSDoc prose are in caveman speech. Code, identifiers,
+  `--help` text, error messages (`--min-size must be a non-negative integer number of bytes, got "abc"`,
+  `Cron value 61 is outside 0–59`) and the chat replies are normal English.
+- **Code:** I re-ran all three programs. `dupfind.js` found the right duplicate groups, warned on an unreadable file and
+  kept going, and exited 2 on a bad `--min-size` and 1 on a missing directory. `markdown_toc.py` passed its doctests,
+  honored `--max-depth` and updated a copy in place. `cron_next.py` gave correct times, including the day-of-month OR
+  day-of-week rule, and exited 2 on impossible or out-of-range expressions.
+- **Documentation depth:** both Claude files are thorough. They have long headers covering purpose, usage, exit codes,
+  limits and dependencies, and they explain the decisions. The Codex file is not: a three-line module docstring, short
+  function docstrings and two inline comments. It does document the cron OR rule, the daylight-saving handling and the
+  400-year search limit. This is the documentation-first standard only partly met.
+- **`Ug`:**
+  - `cron_next.py` (Codex): 2 uses, both correct instructions (`Ug call next_runs ...`, `Ug run python3 cron_next.py
+    --help`).
+  - `markdown_toc.py`: 3 correct (`Ug no share one Slugger across two files`, `Ug read before trust it for weird
+    files`, `Ug check`), plus 2 headings, `How Ug use it from shell` and `How Ug use it from Python`, that address the
+    reader but do not instruct.
+  - `dupfind.js`: 4 correct uses on 12 lines (`Ug use --min-size 1 to hide them`, `Ug beware`, `If Ug want speed, Ug
+    add small worker pool here`, `Ug run on quiet dirs`). The other 8 use Ug for the person running the tool or in a
+    description: `so Ug can look and decide what to smash`, `If Ug give none`, `Ug give bad arguments`, `bytes Ug could
+    free`. This is the same misuse seen in earlier runs.
+- **Props:** `dupfind.js` opens with `find twin files in cave.` and has `One bad rock no stop whole hunt.` The other
+  two files have none.
+
+Passing automated tests does not establish that the voice, the depth or the use of `Ug` is what the Creative Director
+wants. One session per host and install method, one operating system.
 
 ## Agents
 

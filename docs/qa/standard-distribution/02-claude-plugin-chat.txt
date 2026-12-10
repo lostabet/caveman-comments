@@ -1,0 +1,44 @@
+I wrote `markdown_toc.py` and ran it on a new `sample.md`. Everything I tried worked: printing to stdout, `--max-depth`, `--in-place`, a second in-place run, and the error cases.
+
+**Run on `sample.md`:**
+```
+- [My Project](#my-project)
+  - [Installation](#installation)
+    - [Requirements](#requirements)
+    - [Usage](#usage)
+  - [Usage](#usage-1)
+  - [Usage](#usage-2)
+  - [Usage 1](#usage-1-1)
+  - [API: `parse_file()` & **friends**!](#api-parse_file--friends)
+    - [The link heading](#the-link-heading)
+      - [Deep heading](#deep-heading)
+        - [Deeper heading](#deeper-heading)
+  - [Setext Title](#setext-title)
+  - [Café & naïve — Unicode 🚀](#café--naïve--unicode-)
+```
+
+**What the sample showed:**
+- **Repeated headings:** four "Usage" headings got `usage`, `usage-1` and `usage-2`. A heading actually named "Usage 1" then got `usage-1-1` so it doesn't take the same anchor, which is what GitHub does.
+- **Code blocks:** headings inside both ``` and `~~~` fences were skipped. So was a `` ``` `` line inside a `~~~` block, which doesn't end it. A `<!-- toc -->` marker inside a fence is also ignored in `--in-place` mode.
+- **Anchors:** links, code backticks, bold, `&`, emoji and the dash are stripped from anchors. Accented letters stay, and each space becomes `-`, so you get doubled hyphens like `parse_file--friends`, as on GitHub.
+- **Other headings:** headings underlined with `---` are picked up. Trailing `##` closers are removed, 4-space indented lines aren't treated as headings, and YAML front matter is skipped.
+
+**`--in-place`:**
+- It replaced the old entry between the markers in `sample.md` and left the markers in place.
+- Running it again reports "already up to date" and doesn't rewrite the file.
+- Windows line endings are kept.
+- If a heading skips a level (h1 straight to h4), it's indented only one step deeper, so the list still displays correctly.
+- With no markers in the file it exits with code 1; an out-of-range `--max-depth` exits with code 2.
+
+**Extras I added:**
+- `--min-depth` (for example `2` to leave out the page title)
+- `-` to read from stdin
+- Writes go through a temporary file that's then swapped in, so a crash mid-write can't leave a half-written file.
+- You can call `generate_toc()`, `find_headings()` and `insert_toc()` from other Python code.
+
+**Limitations:**
+- Formatting inside headings is removed with regexes, not a full Markdown parser, so unusual nested formatting could come out slightly wrong.
+- Headings inside blockquotes or list items aren't picked up.
+- A code fence that's never closed hides every heading after it, which is also how GitHub renders it.
+
+I followed the caveman-comments skill: the comments and docstrings are in caveman speech, while the code, CLI help and error messages are in normal English. `sample.md` is left in its updated state. Nothing is committed.

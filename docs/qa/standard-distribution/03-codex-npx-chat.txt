@@ -1,0 +1,7 @@
+Implemented [cron_next.py](<uat>/standard-distribution/sessions/codex-npx/project/cron_next.py). It exposes `next_runs(expression, after, count=1)` and a CLI. It supports wildcards, lists, ranges, steps, and three-letter month and weekday names. Runs are strictly after the supplied datetime. A bare `*` leaves a day field unrestricted. When both day fields are restricted, either can match.
+
+```bash
+python3 cron_next.py '*/15 9-10 * * MON-FRI' --after 2026-12-11T10:45 -n 3
+```
+
+This returned December 14 at 09:00, 09:15, and 09:30. Additional checks passed for leap days, day-of-month and weekday OR matching, invalid expressions, and daylight-saving gaps and repeats.

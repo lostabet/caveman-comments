@@ -247,9 +247,10 @@ then run `npx skills add`:
 
 ## Known limitations
 
-- `npx skills add`, the Claude Code plugin and release downloads have not yet been tried in a live session by this
-  project. `install.py` is covered by automated tests, and Claude Code with a project-scope `install.py` install has
-  live results.
+- `npx skills add` and the Claude Code plugin have live results only from a local clone. Installing or updating from
+  GitHub and release downloads have not yet been tried. `skills update` does not update an install from a local path.
+  `install.py` is covered by automated tests, and Claude Code with a project-scope `install.py` install has live
+  results.
 - Gemini CLI asks you to allow a skill before it activates it, and its consumer service has ended.
 - Cursor has no file for user rules, so a user-scope `install.py` install prints the rule for you to paste.
 - Ollama and other tools that cannot read skill folders need the prompt loaded by hand.

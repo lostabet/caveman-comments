@@ -1,0 +1,32 @@
+$ node --check dupfind.js
+ok
+$ node dupfind.js sample
+dupfind: warning: cannot read sample/b/locked.txt: EACCES: permission denied, open 'sample/b/locked.txt'
+2 files, 5000 bytes each, sha256 7ca5bd879f393d9dd05b14f38add9c0fc6b67928f7f2d261b2e47a32ee8219e3
+  sample/a/big.bin
+  sample/b/big-copy.bin
+
+3 files, 12 bytes each, sha256 a948904f2f0f479b8f8197694b30184b0d2ed1c1cd2a1ec0fb85d299a192a447
+  sample/a/deep/hello-again.txt
+  sample/a/hello.txt
+  sample/b/hello-copy.txt
+
+2 files, 2 bytes each, sha256 8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4
+  sample/a/tiny1.txt
+  sample/b/tiny2.txt
+
+3 duplicate group(s); 5026 bytes reclaimable.
+[exit 0]
+$ node dupfind.js --min-size 100 sample
+2 files, 5000 bytes each, sha256 7ca5bd879f393d9dd05b14f38add9c0fc6b67928f7f2d261b2e47a32ee8219e3
+  sample/a/big.bin
+  sample/b/big-copy.bin
+
+1 duplicate group(s); 5000 bytes reclaimable.
+[exit 0]
+$ node dupfind.js --min-size abc sample
+dupfind: --min-size must be a non-negative integer number of bytes, got "abc"
+[exit 2]
+$ node dupfind.js nope
+dupfind: cannot access nope: ENOENT: no such file or directory, stat 'nope'
+[exit 1]

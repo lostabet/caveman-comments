@@ -1,0 +1,1 @@
+Write a Node.js command-line tool `json-diff.js` that compares two JSON files and prints every added, removed and changed value with its path (for example `users[2].email`). Exit with code 0 when the files are equal, 1 when they differ, and 2 on errors such as a missing file or invalid JSON. Use only built-in modules. Create two sample files and run it on them.

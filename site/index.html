@@ -208,8 +208,8 @@ cd caveman-comments</code></pre>
   <p class="cave">A spare way, still good. Use it with no net, no <code>Node.js</code>, when you want a rule that is on all the time, or for <code>Ollama</code>. Need the files and <code>Python</code> 3.9 or up. Put-in tool grabs no more from the net. Your box may call it <code>python</code> or <code>py</code>.</p>
   <p class="plain">Run the lines for your agent from inside the clone or unpacked folder. <code>--dry-run</code> lists what would change and changes nothing.</p>
   <p class="cave">Then run the lines for your bot, from where the files sit. <code>--dry-run</code> shows what it would do, and does not do it.</p>
-  <p class="plain"><strong>Only Claude Code has a live test, at project scope.</strong> For the other agents, automated tests cover installing and uninstalling. They do not show that an agent reads the files or that a model follows the style.</p>
-  <p class="cave"><strong>Just <code>Claude Code</code> was tried live, in one code base.</strong> For the rest, tests show files go in and come out. They do not show a bot reads them, or does what they ask.</p>
+  <p class="plain"><strong>Only Claude Code and Codex have live tests, on Linux under WSL.</strong> For the other agents, automated tests cover installing and uninstalling. They do not show that an agent reads the files or that a model follows the style.</p>
+  <p class="cave"><strong>Just <code>Claude Code</code> and <code>Codex</code> were tried live, on <code>Linux</code> under <code>WSL</code>.</strong> For the rest, tests show files go in and come out. They do not show a bot reads them, or does what they ask.</p>
   <p class="plain">The paths below are the defaults for your user account; <code>~</code> is your home folder. The variables <code>CLAUDE_CONFIG_DIR</code>, <code>CODEX_HOME</code> and <code>COPILOT_HOME</code> can move some of them (see <a href="https://github.com/lostabet/caveman-comments/blob/main/docs/INSTALL.md"><code>INSTALL.md</code></a>). To install into one project only, add <code>--project DIR</code>, and give it again when you uninstall.</p>
   <p class="cave">Paths here are for you, in your home, shown as <code>~</code>. <code>CLAUDE_CONFIG_DIR</code>, <code>CODEX_HOME</code> and <code>COPILOT_HOME</code> can move some (see <a href="https://github.com/lostabet/caveman-comments/blob/main/docs/INSTALL.md"><code>INSTALL.md</code></a>). Want it in just one code base? Add <code>--project DIR</code>, and add it once more to take it out.</p>
 
@@ -358,8 +358,8 @@ python3 install.py --agent generic</code></pre>
 
 <section aria-labelledby="compat">
   <h2 id="compat">Compatibility</h2>
-  <p class="plain">The skill follows the Agent Skills standard. Only Claude Code on Linux, including WSL, has a recorded live result. “Expected” means the host documents the skills folders the skill is put in, but no live session is recorded. “Host-limited” means the host needs an extra step or has a limit of its own.</p>
-  <p class="cave">Skill follows the shared skill rules. Just <code>Claude Code</code> on <code>Linux</code> and <code>WSL</code> was tried live. “Expected” means the bot says it reads that spot, but no one tried it live. “Host-limited” means the bot needs one more step, or has its own catch.</p>
+  <p class="plain">The skill follows the Agent Skills standard. Only Claude Code on Linux, including WSL, and OpenAI Codex under WSL have recorded live results. “Expected” means the host documents the skills folders the skill is put in, but no live session is recorded. “Host-limited” means the host needs an extra step or has a limit of its own.</p>
+  <p class="cave">Skill follows the shared skill rules. Just <code>Claude Code</code> on <code>Linux</code> and <code>WSL</code>, and <code>Codex</code> on <code>WSL</code>, were tried live. “Expected” means the bot says it reads that spot, but no one tried it live. “Host-limited” means the bot needs one more step, or has its own catch.</p>
   <div class="table">
     <table>
       <caption>Hosts and operating systems</caption>
@@ -368,7 +368,7 @@ python3 install.py --agent generic</code></pre>
       </thead>
       <tbody>
         <tr><th scope="row">Claude Code</th><td>Verified</td><td>Verified</td><td>Expected</td><td>Expected</td></tr>
-        <tr><th scope="row">OpenAI Codex</th><td>Expected</td><td>Expected</td><td>Expected</td><td>Expected</td></tr>
+        <tr><th scope="row">OpenAI Codex</th><td>Expected</td><td>Verified</td><td>Expected</td><td>Expected</td></tr>
         <tr><th scope="row">Google Antigravity</th><td>Expected</td><td>Expected</td><td>Expected</td><td>Expected</td></tr>
         <tr><th scope="row">GitHub Copilot</th><td>Expected</td><td>Expected</td><td>Expected</td><td>Expected</td></tr>
         <tr><th scope="row">Cursor</th><td>Expected</td><td>Expected</td><td>Expected</td><td>Expected</td></tr>
@@ -468,8 +468,8 @@ python3 install.py --agent generic</code></pre>
       <p class="cave"><strong>We do not say it is always right.</strong> No one checks the notes. A cave note can lose a fact or bend it. Read the diff.</p>
     </li>
     <li>
-      <p class="plain"><strong>No claim of universal compatibility.</strong> Only Claude Code has a live test, at project scope. For the other agents only installing and uninstalling is tested.</p>
-      <p class="cave"><strong>We do not say it works on all bots.</strong> Just one bot was tried live. For the rest, we only know the files go in and come out.</p>
+      <p class="plain"><strong>No claim of universal compatibility.</strong> Only Claude Code and Codex have live tests, on Linux under WSL. For the other agents only installing and uninstalling is tested.</p>
+      <p class="cave"><strong>We do not say it works on all bots.</strong> Just two bots were tried live. For the rest, we only know the files go in and come out.</p>
     </li>
   </ul>
   <p class="plain">Install methods not yet tried live: <code>npx skills add</code>, the Claude Code plugin, and installs on macOS and native Windows. See <a href="#compat">Compatibility</a>.</p>

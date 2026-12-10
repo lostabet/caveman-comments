@@ -177,8 +177,10 @@ class GridCase(unittest.TestCase):
     def test_claims_stay_small(self):
         grid = {row[0]: row[1:] for row in self.rows[1:]}
         self.assertEqual(grid["Claude Code"], ["Verified", "Verified", "Expected", "Expected"])
+        # Codex has one live run, under WSL only. Nothing else may say Verified.
+        self.assertEqual(grid["OpenAI Codex"], ["Expected", "Verified", "Expected", "Expected"])
         for host, cells in grid.items():
-            if host != "Claude Code":
+            if host not in ("Claude Code", "OpenAI Codex"):
                 with self.subTest(host=host):
                     self.assertNotIn("Verified", cells)
         self.assertEqual(set(grid["Gemini CLI"]), {"Host-limited"})
@@ -195,7 +197,7 @@ class GridCase(unittest.TestCase):
 
     def test_methods_have_status(self):
         rows = [row[0] for row in table(self.body, "Method")[1:]]
-        self.assertEqual(len(rows), 5)
+        self.assertEqual(len(rows), 6)
         self.assertIn("`" + NPX + "`", rows)
 
 
