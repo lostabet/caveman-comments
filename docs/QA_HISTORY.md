@@ -821,8 +821,10 @@ requirement. Uneven voice and returning props (Phases 9, 10 and 11) are failures
 
 ### Issues for `v0.1.0-alpha.2`
 
-The open defects are drafted as public GitHub issues for the `v0.1.0-alpha.2` milestone, each with steps to reproduce,
-the stored evidence and acceptance criteria: [docs/qa/alpha2-issues/](qa/alpha2-issues/README.md).
+The open defects are filed as public GitHub issues #4 to #8 on the
+[`v0.1.0-alpha.2` milestone](https://github.com/lostabet/caveman-comments/milestone/1). Each has steps to reproduce,
+the stored evidence and what has to be true before it is done. The drafts are kept in
+[docs/qa/alpha2-issues/](qa/alpha2-issues/README.md).
 
 1. Codex wrote thin source-code documentation (`cron_next.py`).
 2. `Ug` misuse: 8 of 12 in `dupfind.js`, 4 of 21 in the `0.1.0-alpha.1` acceptance test.
@@ -830,8 +832,9 @@ the stored evidence and acceptance criteria: [docs/qa/alpha2-issues/](qa/alpha2-
 4. Installs with no GitHub credentials are not verified, and the plugin copies the whole repository into its cache.
 5. The website and the `caveman-comments.lostabet.dev` custom domain are not verified live.
 
-**The milestone and the issues are not yet filed on GitHub.** The drafts and the exact commands to file them are in
-that folder. Until they are filed, this page does not claim that they exist.
+The acceptance task in Phase 11 was marked as passing by Claude, the development AI, after installs and activation
+had worked. The Product Owner reclassified it as a failed acceptance. `0.1.0-alpha.1` was published under an explicit
+owner waiver as an experimental alpha, and the waiver does not turn that failure into a pass.
 
 ## What this history does not show
 
