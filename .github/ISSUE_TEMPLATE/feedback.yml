@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: MIT
+name: General feedback
+description: Tell us how the alpha worked for you.
+labels: [feedback]
+body:
+  - type: textarea
+    attributes:
+      label: Feedback
+      description: What worked, what did not, what you would change.
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Agent and model (optional)

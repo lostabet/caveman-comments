@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: MIT
+name: Caveman language quality
+description: A comment was wrong, unclear, lost meaning, misused Ug, or just was not funny.
+labels: [language-quality]
+body:
+  - type: markdown
+    attributes:
+      value: "Do not paste secrets or private code. A few lines of made-up source are enough."
+  - type: dropdown
+    attributes:
+      label: Kind of problem
+      options:
+        - Meaning lost or changed
+        - Technically wrong
+        - Hard to read
+        - Ug used wrong
+        - Voice or humor
+        - Caveman speech outside comments (chat, code, error messages, docs)
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Code and comment
+      description: The code and the comment the agent wrote, as written.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What it should say
+  - type: input
+    attributes:
+      label: Agent, model, skill version
+    validations:
+      required: true

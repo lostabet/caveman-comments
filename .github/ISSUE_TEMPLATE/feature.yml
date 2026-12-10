@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: MIT
+name: Feature request
+description: Suggest a new behavior or an improvement.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: "The product is a two-file skill and an installer, and it stays small. Questions go to Discussions."
+  - type: textarea
+    attributes:
+      label: What you want
+      description: The change you would like, and the problem it solves.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Example
+      description: A small made-up example of the result you expect.

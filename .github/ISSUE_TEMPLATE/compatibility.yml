@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: MIT
+name: Compatibility or install problem
+description: The installer failed, or an agent did not pick up the skill.
+labels: [compatibility]
+body:
+  - type: input
+    attributes:
+      label: Command you ran
+      description: For example python3 install.py --agent cursor --project .
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What happened
+      description: The installer output, and what the agent did or did not do.
+      render: text
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Agent and version, model, OS, Python version, skill version
+    validations:
+      required: true

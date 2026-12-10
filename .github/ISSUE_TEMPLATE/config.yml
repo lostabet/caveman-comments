@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: MIT
+blank_issues_enabled: false
+contact_links:
+  - name: Questions & Community Discussions
+    url: https://github.com/lostabet/caveman-comments/discussions
+    about: Ask questions and talk about the project here, not in issues.
+  - name: Private Vulnerability Reporting
+    url: https://github.com/lostabet/caveman-comments/security/advisories/new
+    about: Report security problems privately. Do not open a public issue. See SECURITY.md.

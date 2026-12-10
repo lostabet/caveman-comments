@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: MIT
+name: Documentation problem
+description: Something in the README, docs/ or the website is wrong, unclear or missing.
+labels: [documentation]
+body:
+  - type: input
+    attributes:
+      label: Page or file
+      description: For example README.md, docs/INSTALL.md or the website.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What is wrong
+      description: Quote the text, and say what is wrong or missing.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Suggested fix

@@ -28,10 +28,27 @@ Design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Style rules: [docs/LANGUAG
 
     python3 -m unittest discover -s tests -p "test_*.py"
 
-## Reporting
+## Reporting and feedback
 
-- Bugs: open an issue with a small made-up example. Never paste secrets or private code.
-- Security problems: do not open an issue; see [SECURITY.md](SECURITY.md).
+`0.1.0-alpha.1` is an early alpha, and feedback shapes what comes next. Open an issue from the
+[issue chooser](https://github.com/lostabet/caveman-comments/issues/new/choose). Each form adds its label:
+
+| Form | Label | Use it for |
+|---|---|---|
+| Bug or unsafe edit | `bug` | Something broke, or a change touched more than a comment |
+| Feature request | `enhancement` | A new behavior or an improvement |
+| Documentation problem | `documentation` | Wrong, unclear or missing text in the README, `docs/` or the website |
+| Caveman language quality | `language-quality` | Lost meaning, wrong facts, hard reading, `Ug` misuse, voice or humor |
+| Compatibility or install problem | `compatibility` | The installer failed, or an agent did not pick up the skill |
+| QA finding | `qa` | A reproducible test case or result, passing or failing |
+| General feedback | `feedback` | How the alpha worked for you |
+
+- Questions and open-ended talk: [GitHub Discussions](https://github.com/lostabet/caveman-comments/discussions), not
+  issues.
+- Never paste secrets or private code. A small made-up example is enough.
+- Security problems: do not open an issue. Use
+  [private vulnerability reporting](https://github.com/lostabet/caveman-comments/security/advisories/new); see
+  [SECURITY.md](SECURITY.md).
 
 Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md). A contribution may be declined, and there is
 no promise of review or of a timeline ([docs/GOVERNANCE.md](docs/GOVERNANCE.md)).
