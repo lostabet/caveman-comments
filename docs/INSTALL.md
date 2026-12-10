@@ -4,14 +4,18 @@ The skill is one standard [Agent Skills](https://agentskills.io/specification) f
 holding `SKILL.md` and `references/style.md`. Every method below puts that same folder where your agent looks for
 skills. Pick the one that suits you; the choice is yours.
 
-| Method | Good for | Needs | Live-tested by this project |
+| Method | Good for | Needs | Status in this project's tests |
 |---|---|---|---|
-| [`npx skills add`](#quick-install) | Most people, any supported agent | Node.js, network | not yet |
-| [Claude Code plugin](#claude-code-plugin) | Claude Code users who manage plugins in Claude Code | Claude Code, network | not yet |
-| [Manual install](#manual-install) | Any agent that reads skill folders, no tools at all | a copy of the files | not as a separate method |
-| [`install.py`](#installpy) | Offline use, no Node.js, an always-on rule, Ollama | Python 3.9+ | yes, Claude Code at project scope |
-| [Release download](#a-specific-version) | One exact version | a browser or the archive | not yet |
-| [`git clone`](#git-clone) | Following the latest changes, contributing | `git` | used for every test run |
+| [`npx skills add`](#quick-install) | Most people, any supported agent | Node.js, network | Verified: from GitHub over HTTPS (project scope) and from a local clone, with live Claude Code and Codex sessions from a local clone |
+| [Claude Code plugin](#claude-code-plugin) | Claude Code users who manage plugins in Claude Code | Claude Code, network | Verified from GitHub over SSH and from a local marketplace; the HTTPS form for machines without SSH keys is untested |
+| [Manual install](#manual-install) | Any agent that reads skill folders, no tools at all | a copy of the files | Expected: the same files `install.py` copies; not tried live as a separate method |
+| [`install.py`](#installpy) | Offline use, no Node.js, an always-on rule, Ollama | Python 3.9+ | Verified: automated tests, and live with Claude Code at project scope |
+| [Release download](#a-specific-version) | One exact version | a browser or the archive | Untested: no release archive has been installed in a recorded test |
+| [`git clone`](#git-clone) | Following the latest changes, contributing | `git` | Expected over public HTTPS without credentials; the project's own clones are used for every test run |
+
+The labels mean the same as in [COMPATIBILITY.md](COMPATIBILITY.md#install-methods-from-the-public-repository):
+**Verified** has a recorded run, **Failed** was tried and did not work, **Expected** should work but has no recorded
+run, and **Untested** has nothing recorded.
 
 Whatever the method, use one per skills folder. Two copies in folders that the same agent reads may load the skill
 twice. See [Next to `npx skills add`](#next-to-npx-skills-add).
@@ -24,7 +28,9 @@ The recommended way to install the skill is the Agent Skills tool:
 
 It needs Node.js and network access. It finds `skills/caveman-comments/` in this repository and copies it into the
 skills folders of the agents you choose; the tool's own prompts and `npx skills --help` describe its choices, such as
-user or project scope. This project has not yet recorded a live run of it.
+user or project scope. It fetches this public repository over HTTPS, so it needs no GitHub account, SSH key or token.
+A run from GitHub in an empty home folder is recorded in
+[qa/standard-distribution/from-github-log.txt](qa/standard-distribution/from-github-log.txt).
 
 Skills load on demand: the agent reads the skill's description and loads it when the work fits, which for this skill is
 whenever it creates or changes source code. If you want an explicit rule that is read in every session, use
@@ -39,7 +45,23 @@ Code:
     /plugin install caveman-comments@caveman-comments
 
 The plugin lists `./skills/caveman-comments` as its only skill; it holds no second copy. Update or remove it from the
-`/plugin` menu. Installing through the plugin has not yet been tried in a live session.
+`/plugin` menu.
+
+With the `owner/repo` form above, Claude Code cloned the marketplace over SSH in our test, using that machine's
+GitHub SSH key. On a machine with no GitHub SSH key, give the public HTTPS address instead, which needs no
+credentials:
+
+    /plugin marketplace add https://github.com/lostabet/caveman-comments.git
+    /plugin install caveman-comments@caveman-comments
+
+The HTTPS form is expected to work, because Claude Code accepts a git URL as a marketplace source, but it has not yet
+been tried in a recorded test. See [Public install without credentials](#public-install-without-credentials).
+
+What gets copied: the marketplace entry uses `"source": "./"`, so Claude Code copies the whole repository (documents,
+tests and history files) into its plugin cache, although the plugin itself only uses
+`skills/caveman-comments/`. The source stays the repository root on purpose: pointing it at the skill folder would
+need a second plugin manifest inside `skills/caveman-comments/`, and that folder must stay a plain, host-neutral Agent
+Skills folder for `npx skills add`, `install.py` and manual installs. The cache can stay on disk after uninstall.
 
 ## Manual install
 
@@ -78,6 +100,22 @@ clone, `git checkout v0.1.0-alpha.1` selects the same version.
 Neither the manual install nor `install.py` uses the network. On a machine with network access, download a release
 archive or make a clone, and carry it to the offline machine. Then copy `skills/caveman-comments/` by hand, or run
 `install.py` from that folder. `install.py` needs only Python 3.9 or newer and its standard library.
+
+## Public install without credentials
+
+The repository is public. Every method below reads it without a GitHub account, SSH key or token, as long as it uses
+an HTTPS address:
+
+| Method | Command or address | Status |
+|---|---|---|
+| `npx skills add` | `npx skills add lostabet/caveman-comments` (clones over HTTPS) | Verified: from GitHub, in an empty home folder, so no user git credential settings |
+| Claude Code plugin, short form | `/plugin marketplace add lostabet/caveman-comments` | Verified with an SSH key present (it cloned over SSH); untested on a machine without one |
+| Claude Code plugin, HTTPS form | `/plugin marketplace add https://github.com/lostabet/caveman-comments.git` | Expected; untested |
+| Release download | `https://github.com/lostabet/caveman-comments/releases` | Expected (a browser download); untested |
+| `git clone` | `git clone https://github.com/lostabet/caveman-comments` | Expected; untested on a machine without credentials |
+
+If a command asks for a password or reports `Permission denied (publickey)`, it is using SSH or a private address.
+Use the HTTPS form from the table instead.
 
 ## git clone
 
@@ -249,7 +287,9 @@ then run `npx skills add`:
 
 - `npx skills add` and the Claude Code plugin had live agent sessions only from a local clone. Installing, updating
   and removing from GitHub were tested without a session. Release downloads have not yet been tried. `skills update`
-  does not update an install from a local path. The plugin marketplace was cloned over SSH in the test.
+  does not update an install from a local path. The plugin marketplace was cloned over SSH in the test; the HTTPS
+  form for machines without SSH keys has not yet been tried. The plugin cache holds the whole repository, not just
+  the skill.
   `install.py` is covered by automated tests, and Claude Code with a project-scope `install.py` install has live
   results.
 - Gemini CLI asks you to allow a skill before it activates it, and its consumer service has ended.
