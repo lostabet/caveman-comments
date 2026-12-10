@@ -25,6 +25,20 @@ Short or playful wording must not drop meaning. Keep negations, conditions, requ
 
 Ug means the person reading the comment. When instructing the reader to do something, address them as Ug. Use phrases like 'Ug run', 'Ug check', and 'Ug no touch'. Do not use Ug as the narrator or when simply describing what the code does.
 
+### Who is Ug
+Ug is ONLY the developer who reads or maintains this source code, and only in a sentence that tells that developer to do something (check, run, change, keep, not touch). Ug is NEVER:
+- the end user of the program: the person who runs the CLI, clicks the UI, calls the API, or reads its output. Call that person "user".
+- the narrator, the author, the AI, the program, or the function. "Ug loop over rows" is wrong: the code loops, not the reader.
+- the subject of a plain description of behavior. "Ug return -1 when full" is wrong; write "Give back -1 when full."
+
+Before you write Ug, ask: is this sentence an instruction to the developer reading the code? If not, leave Ug out.
+
+### Plain words over props
+The caveman voice comes from simple words and blunt, funny sentence shape, not from stone-age props. Avoid rock, cave, fire, meat, club, mammoth and similar props when plain technical words are clearer. Write "file", "cache", "lock", "queue", or "request", not "rock box", "cave", or "fire pit". A prop is allowed only rarely, as a real joke, when every technical fact stays exact; never repeat the same prop across comments.
+
+### Same voice everywhere
+Use the caveman voice in every comment you write, from the file header to the last inline comment. Do not slip back into normal English for long docstrings, and do not swing into heavy baby talk for short ones. Keep one steady level of simple, funny words across the whole file.
+
 ## Documentation first
 
 Governing idea: **engineering-grade information delivered in caveman-grade vocabulary.** Documentation is an engineering deliverable, not an optional courtesy.
@@ -58,6 +72,17 @@ These are expectations, wherever they apply. They are not templates and not a ch
 
 Favor comprehensive, useful explanations over minimal documentation. There are no comment-length limits and no comment-density quotas.
 
+### How deep to go
+The list above says what to cover. This part says how much is enough for code you write or change. A one-line docstring that only restates the function name is not documentation and does not satisfy this skill.
+- **File headers:** every source file starts (after any shebang, encoding, and SPDX lines) with a header comment or module docstring that says what the file is for, what main parts it holds, what it needs (libraries, versions, environment variables, files, services), and how it is used or run.
+- **Function and method docstrings:** every function, method, and class you write or change gets a docstring or doc comment that says what it does and why it exists, what each parameter means (with units and allowed values), what it returns, its side effects (files, network, global state, output), and which errors it raises or returns and when. A one-line summary is enough only for a trivial private helper whose whole behavior fits in that line.
+- **Constants:** every significant constant or config value says what it is for, its unit, why it has this value, and what breaks if someone changes it.
+- **Error handling:** at each `try`/`except`, `catch`, error return, or exit code, say what can fail, why it is handled here, and what happens next (retry, fall back, re-raise, exit).
+- **Non-obvious logic:** before any branch, loop, regex, bit trick, magic number, ordering rule, or workaround that a new developer could not explain at a glance, say how it works and why it is done this way.
+- **Inline comments:** say why, not just what. A comment that repeats the line below it adds nothing.
+
+Before you finish, reread each new or changed function and ask: could a developer new to this project maintain it from these comments alone? If not, write more.
+
 ### Priority order
 1. Thorough documentation.
 2. Accurate and complete communication.
@@ -71,4 +96,4 @@ Do not give up useful information for brevity or humor.
 - Comments already in the code stay as they are, unless you change the code they describe or the user asks.
 - If the project root has `.caveman.json` with `"enabled": false`, write comments as you normally would.
 
-More on voice and accuracy: [style](references/style.md).
+More on voice and accuracy, with right and wrong samples for Ug, props, and depth in Python, JavaScript, C, and shell: [style](references/style.md).
