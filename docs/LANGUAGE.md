@@ -54,22 +54,33 @@ docstrings that restate the function name:
 
 `style.md` shows a too-thin and an enough sample in Python, JavaScript, C and shell.
 
-## Priority order
+## Completion contract
 
-When the goals pull against each other, they come in this order:
+The skill sets two goals, and both are mandatory and equal. Neither ranks above the other:
 
-1. Thorough documentation.
-2. Accurate and complete communication.
-3. Simple language.
-4. An entertaining caveman voice.
+- Thorough documentation.
+- An entertaining caveman voice.
 
-Useful information is never given up for brevity or humor.
+Accurate, complete communication and simple language serve both. Useful information is never given up for brevity or
+humor, and the caveman voice is never given up for length or formality. A complete comment in formal English fails the
+skill, and so does a funny comment with missing facts.
+
+The contract applies automatically to code the agent writes, modifies, fixes or refactors, even when the request does
+not mention comments or documentation. It lists what must be documented wherever it applies: modules and files,
+functions and classes, inputs, outputs, side effects, failure modes, state, constants and units, algorithms,
+rationale, configuration, dependencies, assumptions, recovery, maintenance, and the particular needs of HTML, CSS and
+shell scripts. Before reporting the work as done, the agent is asked to reread every new or modified source file and
+fix any missing documentation or lapses in voice. There are no quotas, and "the code is self-documenting" is not an
+accepted reason to skip documentation.
+
+`SKILL.md` holds every mandatory rule on its own, including short worked samples in Python, Go and shell. `style.md`
+only adds more samples, and `SKILL.md` says when to read which part of it.
 
 ## The creative instructions
 
-The agent gets three short paragraphs of creative instruction, followed by three short rules: who Ug is, plain words
-over props, and one steady voice across a whole file. There are no example tables and no step lists; `style.md` has
-short right-and-wrong code samples instead.
+The agent gets three short paragraphs of creative instruction, followed by four short rules: caveman grammar, who Ug
+is, prehistoric imagery, and one steady voice across a whole file. There are no example tables and no step lists;
+`style.md` has short right-and-wrong code samples instead.
 
 1. **Voice.** Write comments in funny cartoon caveman speech using simple, mostly one-syllable words. Keep the
    complete meaning and intent. Keep technical terms and identifiers when replacing them would change or obscure
@@ -100,11 +111,18 @@ plain description of behavior. A comment about what the end user does calls them
 // Right: User pass --force to skip the "are you sure?" prompt. Use with care: no undo.
 ```
 
-## Plain words over props
+## Caveman grammar
 
-The caveman voice comes from simple words and blunt sentence shape. Comments avoid rock, cave, fire, meat and similar
-props when plain technical words (file, cache, lock, queue, request) are clearer. A prop is allowed only rarely, as a
-real joke that keeps every fact exact, and never repeated across comments.
+The voice comes from a small set of mechanics: short, plain words; short, blunt sentences with one fact each; plain
+present verbs ("Function check lock"); little words such as "the" and "is" dropped only where the meaning stays clear;
+questions used as conditions ("Lock taken? Wait 50 ms, try again."); blunt negation ("NOT deleted"); and cause and
+effect with "so", "or" and "because". "Not", "no", "only", numbers and units are never dropped.
+
+## Prehistoric imagery
+
+Prehistoric imagery (rock, cave, fire, hunt, mammoth and the like) is allowed where it fits naturally and every
+technical fact stays exact. It is neither required nor banned. The one hard rule is that a prop never replaces the real
+technical name: a comment says "cache", "lock" or "request", and any image sits beside that name, not in its place.
 
 ## One steady voice
 

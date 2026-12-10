@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-# Check the skill says: document thoroughly, scope by purpose, priority order, and the rule text matches.
+# Check the skill says: document thoroughly, scope by purpose, two equal goals (no rank), and the rule text matches.
 import os
 import re
 import unittest
@@ -17,8 +17,10 @@ TRIVIAL = "Documentation must be meaningful and sufficiently detailed. Do not su
 AREAS = ("**Files:**", "**Functions:**", "**Classes and modules:**", "**Variables and constants:**", "**Logic:**",
          "**HTML:**", "**CSS:**", "**Shell scripts:**", "**Configuration:**", "**Error handling:**",
          "**Workarounds:**", "**Maintenance:**")
+# Old ranked list put cave voice 4th, so agents dropped it. Now docs and voice tie; ranked lines must stay gone.
 ORDER = ("1. Thorough documentation.", "2. Accurate and complete communication.", "3. Simple language.",
          "4. Entertaining caveman personality.")
+EQUAL = "Thorough documentation and an entertaining caveman voice are equal, mandatory goals. There is no ranking between them."
 
 
 def read(*parts):
@@ -45,10 +47,17 @@ class DocFirstCase(unittest.TestCase):
             self.assertIn("not templates and not a checklist", text)
             self.assertIn("no comment-length limits and no comment-density quotas", text)
 
-    def test_priority_order_in_sequence(self):
+    def test_goals_are_equal_not_ranked(self):
         for text in self.files():
-            spots = [text.index(item) for item in ORDER]
-            self.assertEqual(spots, sorted(spots))
+            flat = " ".join(text.split())
+            self.assertIn("### Two equal goals", text)
+            self.assertIn(EQUAL, flat)
+            self.assertIn("Do not give up useful information for brevity or humor.", flat)
+            self.assertIn("Do not give up the caveman voice for length, formality, or a hard topic.", flat)
+            self.assertNotIn("Priority order", text)
+            for item in ORDER:
+                with self.subTest(gone=item):
+                    self.assertNotIn(item, text)
 
     def test_purpose_based_scope(self):
         skill, style = self.files()

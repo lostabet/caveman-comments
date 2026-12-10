@@ -10,7 +10,7 @@ Version `0.1.0-alpha.1`, an early alpha.
 |---|---|
 | Skill for code bots. Bot writes code notes like blunt cave man. | A skill that asks your coding agent to write source-code comments in short, blunt, funny caveman English. |
 | Notes and docstrings talk funny. Bot talk, code, read-me stay plain. | Comments, docstrings and the prose of doc comments use the caveman voice. Chat replies, code, identifiers, doc tags, types, commit messages, READMEs, error messages and UI text stay in normal English. |
-| Tell all. Use small words. | The agent is asked to document code thoroughly, in simple words. Humor comes last. |
+| Tell all. Use small words. Be funny too. | The agent is asked to document code thoroughly, in simple words, and in the caveman voice. Both are mandatory; neither is traded away for the other. |
 | No app. No word cop. Bot does work. | Two text files and an installer. Nothing checks or rewrites what your agent writes. |
 
 "Code stays the same" is the aim: the skill is about how comments are worded, not what the code does. It is an
@@ -65,14 +65,15 @@ source code thoroughly as it writes it: what the code does, why it exists, how i
 happens when things go wrong, with limitations, assumptions, warnings and maintenance notes where they apply. Only the
 vocabulary is caveman. The information is not cut down to fit the joke.
 
-When these goals pull against each other, the skill puts them in this order:
+The skill sets two goals, and both are mandatory and equal; neither ranks above the other:
 
-1. Thorough documentation.
-2. Accurate and complete communication.
-3. Simple language.
-4. Entertaining caveman personality.
+- Thorough documentation.
+- Entertaining caveman personality.
 
-There are no comment-length limits and no comment-density quotas.
+Useful information is never given up for brevity or humor, and the caveman voice is never given up for length or
+formality. The skill applies to any code the agent writes, modifies or refactors, even when the request does not
+mention comments, and asks the agent to reread its new or changed code and fill any documentation gaps before it
+reports the work as done. There are no comment-length limits and no comment-density quotas.
 
 ### What gets the caveman voice
 

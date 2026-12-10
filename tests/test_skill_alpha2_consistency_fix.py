@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Check skill text fixes four alpha.1 flaws: thin docs, wrong Ug, voice swings, and props.
+"""Check skill text fixes four alpha.1 flaws: thin docs, wrong Ug, voice swings, and props hiding real names.
 
 Each test reads `SKILL.md` and `references/style.md` straight from repo and
 looks for rule words. Needs only standard library. Reads files, writes
@@ -13,7 +13,8 @@ import unittest
 
 SKILL = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "skills", "caveman-comments")
 
-# Stone-age props agents kept forcing into comments. Rule must name each one.
+# Stone-age props agents once forced in place of real names. Wrong samples use them; right samples and
+# depth samples must not lean on them.
 PROPS = ("rock", "cave", "fire", "meat")
 
 
@@ -49,14 +50,14 @@ class DepthCase(unittest.TestCase):
 
     def test_skill_has_depth_part_in_right_spot(self):
         text = read("SKILL.md")
-        # Depth part sits after the cover list and before priority order.
+        # Depth part sits after the cover list and before the two-equal-goals part.
         spots = [text.index(h) for h in ("### What good documentation covers", "### How deep to go",
-                                         "### Priority order")]
+                                         "### Two equal goals")]
         self.assertEqual(spots, sorted(spots))
 
     def test_each_depth_area_is_spelled_out(self):
         text = read("SKILL.md")
-        part = text.split("### How deep to go", 1)[1].split("### Priority order", 1)[0]
+        part = text.split("### How deep to go", 1)[1].split("### Two equal goals", 1)[0]
         for label in ("**File headers:**", "**Function and method docstrings:**", "**Constants:**",
                       "**Error handling:**", "**Non-obvious logic:**", "**Inline comments:**"):
             self.assertIn(label, part)
@@ -140,19 +141,29 @@ class UgCase(unittest.TestCase):
 
 
 class PropCase(unittest.TestCase):
-    """Props like rock and fire must be named as things to avoid, in both files."""
+    """Props like rock and fire are allowed, never forced, and never stand in for the real technical name.
+
+    Old rule said "avoid props, only rarely", which read as near-ban. Owner call for alpha.2: imagery is
+    neither required nor banned. What still must hold: prop never hide what the thing really is.
+    """
 
     def test_rule_in_both_files(self):
         for name in (("SKILL.md",), ("references", "style.md")):
             text = read(*name)
             with self.subTest(file=name[-1]):
-                self.assertIn("Plain words over props", text)
-                rule = flat(text.split("Plain words over props", 1)[1])
-                self.assertIn("Avoid rock, cave, fire, meat", rule)
-                self.assertIn("when plain technical words are clearer", rule)
+                self.assertIn("Prehistoric imagery: allowed, never forced", text)
+                rule = flat(text.split("Prehistoric imagery: allowed, never forced", 1)[1])
+                self.assertIn("rock, cave, fire", rule)
+                self.assertIn("It is not mandatory and not forbidden.", rule)
+                self.assertIn("every technical fact stays exact", rule)
+                self.assertRegex(rule, r"(never let a prop replace|a prop never replaces) the real technical name")
+                # Old near-ban wording must stay gone.
+                self.assertNotIn("Plain words over props", text)
+                self.assertNotIn("allowed only rarely", text)
 
     def test_style_prop_samples_fix_props(self):
-        part = read("references", "style.md").split("## Plain words over props", 1)[1].split("\n## ", 1)[0]
+        part = read("references", "style.md").split("## Prehistoric imagery: allowed, never forced", 1)[1]
+        part = part.split("\n## ", 1)[0]
         pairs = re.findall(r"Wrong: (.*)\n.*Right: (.*)", part)
         self.assertGreaterEqual(len(pairs), 2)
         for wrong, right in pairs:

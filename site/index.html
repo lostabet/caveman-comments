@@ -142,16 +142,14 @@
   <p class="motto"><strong>Engineering-grade information delivered in caveman-grade vocabulary.</strong></p>
   <p class="plain">Documentation is an engineering deliverable, not an optional courtesy. The skill asks the agent to document source code thoroughly as it writes it: what the code does, why it exists, how it works, what it depends on, and what happens when things go wrong, with limitations, warnings and maintenance notes where they apply. Only the vocabulary is caveman.</p>
   <p class="cave">Notes are part of the job, not a gift. Bot is asked to tell all as it writes code: what it does, why it is here, how it works, what it needs, and what breaks. Add the risks and how to fix things. Just the words are cave words. The facts stay whole.</p>
-  <p class="plain">When these goals pull against each other, they come in this order:</p>
-  <p class="cave">When two wants fight, this one wins first:</p>
-  <ol class="priority">
+  <p class="plain">The skill sets two goals. Both are mandatory and they are equal; neither ranks above the other:</p>
+  <p class="cave">Two musts. Both win. Neither one is boss:</p>
+  <ul class="goals">
     <li>Thorough documentation.</li>
-    <li>Accurate and complete communication.</li>
-    <li>Simple language.</li>
     <li>Entertaining caveman personality.</li>
-  </ol>
-  <p class="plain">There are no comment-length limits and no comment-density quotas. Useful information is never given up for brevity or humor.</p>
-  <p class="cave">No cap on how long a note can be. Never drop a fact to be short or to be funny.</p>
+  </ul>
+  <p class="plain">There are no comment-length limits and no comment-density quotas. Useful information is never given up for brevity or humor, and the caveman voice is never given up for length or formality. Before finishing, the agent is asked to reread the code it added or changed and fill any gaps.</p>
+  <p class="cave">No cap on how long a note can be. Never drop a fact to be short or to be funny. Never drop the cave talk to sound fancy. Before bot says done, bot reads its new code again and fills holes.</p>
 </section>
 
 <section aria-labelledby="examples">
@@ -342,10 +340,10 @@ def get(key, fetch, max_tries=5):
         <figure class="side" data-side="cave">
           <figcaption>Caveman</figcaption>
           <pre tabindex="0"><code data-source="style">def load_settings(path):
-    '''Read settings file at `path` and give back dict with every key set.
+    '''Read settings file at `path`. Give back dict with every key set.
 
-    Keys the file skips get their value from `DEFAULTS`. File is only read,
-    never written.
+    File value win over default. Key file skip get value from `DEFAULTS`.
+    File only read, never written.
     '''</code></pre>
         </figure>
       </div>
@@ -369,7 +367,7 @@ def get(key, fetch, max_tries=5):
           <pre tabindex="0"><code data-source="style">/**
  * Turn raw argv into options object for `runSync()`.
  *
- * @param {string[]} argv - Words after the command name, as from `process.argv.slice(3)`.
+ * @param {string[]} argv - Words after command name, like `process.argv.slice(3)` give.
  */</code></pre>
         </figure>
       </div>
