@@ -44,10 +44,10 @@ Implemented means merged with passing offline unit tests.
 | `alpha2-live-acceptance` | test | failed QA (FAIL) | Run fresh-session multi-agent acceptance verification for v0.1.0-alpha.2 on ordinary programming tasks and record per-requirement verdicts |  |
 | `skill-alpha2-codex-voice-fix` | feature | planned | Establish mandatory documentation completion contract and self-sufficient caveman voice, Ug, and substantive multi-language examples in SKILL.md and style.md |  |
 | `host-enforcement-design-gate` | operational | implemented | Owner decision gate: review verified host hook capabilities (Claude Stop hook, Codex hooks.json vs removed plugin_hooks, Gemini AfterAgent) before any optional native enforcement implementation | [change](../changes/host-enforcement-design-gate.md) |
-| `docs-alpha2-purpose-and-maturity` | documentation | planned | Clarify project purpose, dual mandatory goals (thorough docs + caveman voice), agent variance, and alpha maturity in README, website, docs, and release notes |  |
+| `docs-alpha2-purpose-and-maturity` | documentation | implemented | Clarify project purpose, dual mandatory goals (thorough docs + caveman voice), agent variance, and alpha maturity in README, website, docs, and release notes | [change](../changes/docs-alpha2-purpose-and-maturity.md) |
 | `docs-history-roles-34-to-37` | documentation | planned | Preserve development history, add owner appointments roles 34-37 in DEVELOPMENT_HISTORY.md, and redact /home paths from docs/qa/alpha-2 transcripts without rewriting public history |  |
 | `website-alpha2-preview` | operational | planned | Provide an accessible local preview of the redesigned site/ so Nate can personally experience and evaluate it before deployment |  |
 | `alpha2-codex-and-consistency-retest` | test | unverified | Independent fresh-session acceptance verification for documentation enforcement, depth, semantic correctness, caveman voice, Ug usage, auto-activation, and cross-session consistency with negative controls |  |
 | `alpha2-release-prep` | operational | planned | Finalize v0.1.0-alpha.2 docs, close resolved GitHub issues, verify green CI, and prepare prerelease subject to owner authorization |  |
 
-35 implemented, 9 planned.
+36 implemented, 8 planned.
