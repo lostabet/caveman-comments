@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Check read-me, LANGUAGE.md, web page and safe page tell same scope as skill: purpose, not syntax.
-# Docstrings get cave talk now. Docs must say so, say big idea, and list what wins first.
+# Docstrings get cave talk now. Docs must say so, say big idea, and list two equal goals with no rank.
 # Check both history pages say old docstring skip was AI misread, not new ask.
 # Needs only the repo files. Reads, no writes. Fail means a doc drifts from SKILL.md.
 import os
@@ -15,9 +15,13 @@ sys.dont_write_bytecode = True
 from tests.test_website import page  # noqa: E402
 
 MOTTO = "Engineering-grade information delivered in caveman-grade vocabulary."
-# Top three must match skill word for word. Last one may say "voice" where skill says "personality",
-# since an old test bans that word in LANGUAGE.md.
-ORDER = ("Thorough documentation.", "Accurate and complete communication.", "Simple language.")
+# Two equal goals. Old ranked list (docs first, voice last) is gone: voice was not a goal to drop.
+# LANGUAGE.md say "An entertaining caveman voice." where others say "personality", since an old
+# test ban that word on that page.
+GOALS = ("Thorough documentation.", "Entertaining caveman personality.")
+# Old ranked lines. Must not come back anywhere, or docs tell agent voice can lose.
+RANKED = ("2. Accurate and complete communication.", "3. Simple language.", "4. Entertaining caveman personality.",
+          "4. An entertaining caveman voice.", "Humor comes last")
 FAIL = "AI requirements interpretation failure"
 NOT_NEW = "not a newly requested feature"
 # Shapes that must not leak into pages all can read: mail, home path, keys, private run talk.
@@ -47,13 +51,23 @@ def in_order(test, text, items):
     test.assertEqual(spots, sorted(spots))
 
 
+def no_rank(test, text):
+    # Two goals tie. Any old ranked line back? Fail, because rank tell agent voice can be dropped.
+    for line in RANKED:
+        with test.subTest(gone=line):
+            test.assertNotIn(line, text)
+
+
 class SkillAnchorCase(unittest.TestCase):
     # Docs lean on these skill words. Skill lose them? Docs tests mean less, so fail here first.
     def test_skill_still_says_it(self):
         skill = flat(read("skills/caveman-comments/SKILL.md"))
         self.assertIn(MOTTO.rstrip(".").lower(), skill.lower())
         self.assertIn("Scope follows purpose, not syntax", skill.replace("**", ""))
-        in_order(self, skill, ORDER + ("Entertaining caveman personality.",))
+        self.assertIn("Thorough documentation", skill)
+        self.assertIn("Entertaining caveman voice", skill)
+        self.assertIn("equally mandatory", skill)
+        no_rank(self, skill)
 
 
 class ReadMeCase(unittest.TestCase):
@@ -61,10 +75,12 @@ class ReadMeCase(unittest.TestCase):
         self.text = read("README.md")
         self.flat = flat(self.text)
 
-    def test_motto_and_order(self):
+    def test_motto_and_goals(self):
         self.assertIn(MOTTO, self.flat)
         self.assertIn("## Documentation first", self.text)
-        in_order(self, self.flat, ORDER + ("Entertaining caveman personality.",))
+        in_order(self, self.flat, GOALS)
+        self.assertIn("mandatory and equal", self.flat)
+        no_rank(self, self.flat)
         self.assertIn("no comment-length limits and no comment-density quotas", self.flat)
 
     def test_purpose_scope(self):
@@ -93,12 +109,15 @@ class LanguageCase(unittest.TestCase):
         self.text = read("docs/LANGUAGE.md")
         self.flat = flat(self.text)
 
-    def test_motto_and_order(self):
+    def test_motto_and_goals(self):
         self.assertIn(MOTTO.rstrip("."), self.flat)
         self.assertIn("## Documentation first", self.text)
-        self.assertIn("## Priority order", self.text)
-        order = self.text.split("## Priority order", 1)[1]
-        in_order(self, order, ORDER + ("An entertaining caveman voice.",))
+        self.assertNotIn("## Priority order", self.text)
+        self.assertIn("## Completion contract", self.text)
+        part = self.text.split("## Completion contract", 1)[1]
+        in_order(self, part, (GOALS[0], "An entertaining caveman voice."))
+        self.assertIn("mandatory and equal", flat(part))
+        no_rank(self, self.flat)
 
     def test_purpose_scope(self):
         self.assertIn("Scope follows **purpose**, not syntax.", self.flat)
@@ -120,16 +139,19 @@ class LanguageCase(unittest.TestCase):
 
 
 class SiteCase(unittest.TestCase):
-    def test_motto_order_and_jump(self):
+    def test_motto_goals_and_jump(self):
         root = page()
         section = [s for s in root.find("section") if s.attrs.get("aria-labelledby") == "docs-first"]
         self.assertEqual(len(section), 1)
         self.assertIn(MOTTO, words(section[0]))
         self.assertIn("#docs-first", [a.attrs.get("href") for a in root.find("a")])
-        lists = section[0].find("ol", "priority")
+        # Bullets, not numbers: numbered list would say one goal beat the other.
+        self.assertEqual(section[0].find("ol"), [])
+        lists = section[0].find("ul", "goals")
         self.assertEqual(len(lists), 1)
         items = [words(li) for li in lists[0].find("li")]
-        self.assertEqual(items, list(ORDER) + ["Entertaining caveman personality."])
+        self.assertEqual(items, list(GOALS))
+        no_rank(self, words(section[0]))
 
     def test_scope_lists(self):
         root = page()

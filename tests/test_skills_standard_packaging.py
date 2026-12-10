@@ -134,9 +134,11 @@ class FrontMatterCase(unittest.TestCase):
 
     def test_body_kept_whole(self):
         # New head must not eat old body. Each big part still here, in same order.
-        parts = ("# Caveman Comments", "## Scope (strict)", "## Voice", "Ug means the person reading the comment",
-                 "## Documentation first", "### What good documentation covers", "### Priority order",
-                 "## Leave alone", "[style](references/style.md)")
+        # Old "### Priority order" part became "### Two equal goals": cave voice no longer ranked last.
+        parts = ("# Caveman Comments", "## Completion contract (mandatory)", "## Scope (strict)", "## Voice",
+                 "Ug means the person reading the comment", "## Documentation first",
+                 "### What good documentation covers", "### Two equal goals", "## Leave alone",
+                 "[style](references/style.md)")
         spots = [self.text.index(part) for part in parts]
         self.assertEqual(spots, sorted(spots))
         body = self.text.split("\n---\n", 1)[1]
