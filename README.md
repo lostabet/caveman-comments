@@ -201,6 +201,42 @@ What is stored on your computer: [docs/PRIVACY.md](docs/PRIVACY.md).
 How well a model follows the style depends on the agent and model. Details:
 [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
 
+## Early alpha: what to expect
+
+| Caveman | Plain English |
+|---|---|
+| This is first try. Not done. You tell us what bad, we make next one good. | `0.1.0-alpha.1` is an early alpha. Community feedback shapes what the next versions change. |
+| Bot not same each time. Some notes great. Some notes meh. | Creative quality is inconsistent: the same agent and model can write lively comments one time and flat ones the next. |
+| Bot sometimes use Ug wrong. | The agent sometimes uses Ug incorrectly, for example as its own name or as a narrator, instead of only for the reader. |
+| No say "always right". No say "works on all bots". | There is no claim of perfect accuracy or of universal compatibility with every agent, model or language. |
+
+Known limitations of this release:
+
+- **Inconsistent creative quality.** The skill is an instruction to a model, so results vary between agents, models
+  and sessions. Some comments will be funny and clear, some will be plain, and some may be awkward.
+- **Occasional incorrect Ug usage.** [Ug means the reader](#who-is-ug). Models do not always follow that, and may use
+  Ug as a name for the AI or as a narrator.
+- **No claim of perfect accuracy.** Nothing checks that a comment is true or complete. A caveman comment can drop or
+  bend a fact, so review the diff as you would any generated text.
+- **No claim of universal compatibility.** Only Claude Code has a live test, at project scope. For the other agents
+  only installing and uninstalling is tested; see [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
+
+## Feedback and security
+
+| Caveman | Plain English |
+|---|---|
+| See bad note? Tell us. Want talk? Come talk. Find hole? Tell us quiet, not loud. | Report problems in Issues, ask and share in Discussions, and report vulnerabilities privately. |
+
+- **Bugs, wrong Ug usage, weak comments, install problems:** open a
+  [GitHub issue](https://github.com/lostabet/caveman-comments/issues/new/choose) and pick the form that fits. Each form
+  adds its own label; see [CONTRIBUTING.md](CONTRIBUTING.md).
+- **Questions, ideas and examples of what your agent wrote:**
+  [GitHub Discussions](https://github.com/lostabet/caveman-comments/discussions).
+- **Security vulnerabilities:** do not open a public issue. Use
+  [private vulnerability reporting](https://github.com/lostabet/caveman-comments/security/advisories/new) (the
+  repository's **Security** tab, then **Report a vulnerability**). What counts and what to include:
+  [SECURITY.md](SECURITY.md).
+
 ## More
 
 - What the agent is told: [SKILL.md](skill/caveman-comments/SKILL.md) and
