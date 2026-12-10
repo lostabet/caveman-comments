@@ -9,6 +9,54 @@ One host has a recorded live test of `0.1.0-alpha.1`: Claude Code at project sco
 only the installer is tested (it writes and removes the right files). That does not show that the host reads those
 files or that a model follows the style, so treat those rows as "expected", not "proven".
 
+## Host and operating system matrix
+
+Each cell uses one of four labels:
+
+- **Verified:** a live session with this skill is recorded on this page.
+- **Expected:** the host documents Agent Skills folders, and the files go where it reads them (for `install.py`, the
+  automated tests check this). The skill follows the standard, so it should work, but no live session is recorded.
+- **Host-limited:** the host can use the skill only with an extra step or with a limit of its own, given in the notes.
+- **Untested:** nothing is recorded, and the host's skill folders have not been researched for this project.
+
+| Host | Linux | WSL | macOS | Windows |
+|---|---|---|---|---|
+| Claude Code | Verified | Verified | Expected | Expected |
+| OpenAI Codex | Expected | Expected | Expected | Expected |
+| Google Antigravity | Expected | Expected | Expected | Expected |
+| GitHub Copilot | Expected | Expected | Expected | Expected |
+| Cursor | Expected | Expected | Expected | Expected |
+| Windsurf (Devin Desktop) | Expected | Expected | Expected | Expected |
+| Gemini CLI | Host-limited | Host-limited | Host-limited | Host-limited |
+| OpenCode | Untested | Untested | Untested | Untested |
+| Ollama and other generic tools | Host-limited | Host-limited | Host-limited | Host-limited |
+
+Notes:
+
+- **Claude Code:** verified at project scope with an `install.py` install, model `claude-opus-5-5`, on Linux and on
+  Linux under WSL2 (the sections below). User scope, the Claude Code plugin and `npx skills add` have no live result.
+- **Cursor:** in user scope Cursor has no rule file, so `install.py` prints the always-on rule for you to paste into
+  Cursor's settings. A project install writes a rule file. The skill folder itself is read in both scopes.
+- **Gemini CLI:** activating a skill asks the user for consent, so the skill does not switch on silently; the rule in
+  `GEMINI.md` is read without asking. Gemini CLI's consumer service has ended ([HOSTS.md](HOSTS.md), section 7).
+- **OpenCode:** not in [HOSTS.md](HOSTS.md) and not a target of `install.py`. If it reads Agent Skills folders, a
+  [manual install](INSTALL.md#manual-install) or `npx skills add` may work. Nothing is recorded.
+- **Ollama and other generic tools:** they cannot read skill folders. Load the system prompt that
+  `install.py --agent generic` writes. Small local models may ignore it (see [Models](#models)).
+- **Windows:** `install.py` is written to handle Windows paths and links, and CI is set up to run the tests on Windows.
+  No live agent session on native Windows is recorded. Use `py` or `python` if `python3` is not found.
+- **macOS:** CI is set up to run the tests on macOS. No live agent session on macOS is recorded.
+
+### By install method
+
+| Method | Status |
+|---|---|
+| `install.py` | Automated tests on Linux; CI set up for Linux, macOS and Windows; live use with Claude Code at project scope |
+| `npx skills add lostabet/caveman-comments` | Expected: standard packaging, checked offline by the tests. No live run recorded |
+| Claude Code plugin | Expected: manifest shape checked offline by the tests. No live run recorded |
+| Manual copy of `skills/caveman-comments/` | Expected: the same files `install.py` copies |
+| Release archive | Expected: the same files. No release has been installed in a recorded test |
+
 ## Live test: Claude Code
 
 2026-12-08, Claude Code 2.1.339, model `claude-opus-5-5`, Linux. Each session ran headless in a new project under the

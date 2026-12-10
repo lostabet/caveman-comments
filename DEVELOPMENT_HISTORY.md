@@ -137,6 +137,27 @@ The earlier live results that list "docstrings stayed normal" are kept as they w
 asked for at the time; under the corrected requirement that part of those results is not a pass. No live test of the
 corrected docstring behaviour is recorded in this repository yet.
 
+## The distribution requirements failure
+
+For most of the work toward `0.1.0-alpha.1`, the only documented way to get the skill was to clone this repository and
+run `install.py`. The installer was careful, but it was a project-specific tool where users expect a standard one. The
+skill sat in a `skill/` folder rather than the standard `skills/` layout, there was no plugin packaging, and the README
+presented the custom installer as the way in. Nobody had asked how people normally install a skill.
+
+**That was a distribution requirements failure.** Nate identified it, and required three things (see
+[Distribution: what Nate contributed](#distribution-what-nate-contributed)):
+
+- **Industry-standard installation.** The skill moved to `skills/caveman-comments/` with standard front matter, so
+  `npx skills add lostabet/caveman-comments` can install it, and Claude Code plugin manifests were added beside it.
+- **User choice.** `install.py` was kept as an optional alternative, not removed: it works offline, needs no Node.js,
+  can add an always-on rule and writes prompt files for Ollama. Manual copies, release downloads and `git clone` are
+  documented too.
+- **A broader distribution strategy.** The README, the install guide, the website (now meant for
+  `caveman-comments.lostabet.dev`) and a host and operating system compatibility matrix were brought into line, with
+  every method in one place and each host marked verified, expected, host-limited or untested.
+
+At the time of writing, `npx skills add` and the plugin install have not yet been tried in a recorded live session.
+
 ## Lessons
 
 1. Restate the goal as what the user does and sees, and test the design against that sentence first.
@@ -147,11 +168,14 @@ corrected docstring behaviour is recorded in this repository yet.
    anyone who builds a rewriting tool later.
 6. Read a requirement by what the thing is for, not by its syntax. A docstring is a comment in purpose, and excluding it
    was a misreading, not a design choice.
+7. Ask how people already get software of this kind. Meet that standard first, and keep the alternatives as choices
+   rather than replacing one custom path with another.
 
 ## The human in the loop: one owner, many hats
 
-This project was built by AI systems working for one human owner, Nate. Over the course of development he picked up the
-28 titles below. None was assigned; each appeared the first time its absence cost something.
+This project was built by AI systems working for one human owner, Nate. Over the course of development he picked up 33
+titles: the 28 titles below, and five more when the work turned to distribution. None was assigned; each appeared the
+first time its absence cost something.
 
 | Role | Why it became necessary |
 |---|---|
@@ -201,6 +225,21 @@ The last seven came when the question moved from how comments sound to what they
 
 That makes 28 roles in all, every one held by Nate.
 
+### Five more: evidence, community and distribution
+
+When the release was being prepared, the question moved again: from what the comments say to whether the record of
+the work could be trusted, and how people would actually get the skill. Five more titles followed, numbers 29 to 33:
+
+| Role (29-33) | Why it became necessary |
+|---|---|
+| Director of Evidence Preservation | Results were at risk of surviving only as summaries. The exact prompts, complete generated files and failures had to be kept as they were, so that anyone could check a finding later. |
+| Independent Verification and Accountability Officer | A claim of "done" or "passing" had to be checked by someone who had not done the work, and someone had to answer for what the project claimed in public. |
+| Director of Community Relations | An alpha is only useful if people can say what went wrong. Issue forms, Discussions and private vulnerability reporting had to exist and be easy to find. |
+| Director of Software Distribution | The skill reached users only through a custom installer. Someone had to require the standard ways people install skills, and keep the other ways as real choices. |
+| Standards and Interoperability Officer | The skill had to follow the Agent Skills specification so that any compatible agent can read it, and the compatibility claims had to say which hosts follow the standard and which do not. |
+
+That makes 33 roles in all, every one held by Nate: the 28 above and these five.
+
 ### What Nate contributed
 
 The following ideas and corrections came from Nate, not from the AI team. The AI systems carried several of them out, but
@@ -234,9 +273,26 @@ none of them originated these:
 Items 1, 2, 5, 6 and 7 can be followed in [docs/QA_HISTORY.md](docs/QA_HISTORY.md). Items 8 to 14 record who originated
 the ideas; this page does not claim results for work that is not recorded in this repository.
 
+### Distribution: what Nate contributed
+
+The distribution direction also came from Nate, not from the AI team:
+
+1. **The distribution requirements failure.** He identified that the project had failed a distribution requirement:
+   the skill was delivered through a project-specific installer instead of the way skills are normally installed.
+2. **Industry-standard installation.** He required standard packaging and installation: an Agent Skills folder that
+   `npx skills add lostabet/caveman-comments` can install, and a Claude Code plugin.
+3. **User choice.** He required that the other methods stay as real options: `install.py` for offline use, Python-only
+   setups, an always-on rule and Ollama, as well as manual copies, release downloads and `git clone`.
+4. **A broader software distribution strategy.** He set the wider plan: the website at `caveman-comments.lostabet.dev`
+   as a central place to start, version-specific release downloads, an honest host and operating system compatibility
+   matrix, and clear paths for feedback and security reports.
+
+See [The distribution requirements failure](#the-distribution-requirements-failure) for what went wrong.
+
 ### Three AIs and one human
 
-Work was split between three AI systems and the human owner. Nate held all 28 roles above and made every decision about
+Work was split between three AI systems and the human owner. Nate held all 28 roles above, and the five distribution
+roles after them, 33 in all, and made every decision about
 direction, release and what counted as done. Antigravity is the agent through which Gemini did its work, so the
 Antigravity row and the Gemini row below describe the same party.
 
