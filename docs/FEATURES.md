@@ -32,5 +32,9 @@ Implemented means merged with passing offline unit tests.
 | `docs-token-redaction` | docs | implemented | Redact numerical AI token consumption statistics from current documentation, change records, release materials, and tests | [change](../changes/docs-token-redaction.md) |
 | `community-feedback-setup` | repo | implemented | Add native GitHub issue templates, config.yml links to Discussions and Security, and update CONTRIBUTING.md for alpha feedback | [change](../changes/community-feedback-setup.md) |
 | `alpha-expectations-and-links` | docs | implemented | Document early-alpha limitations (including creative variance and occasional incorrect Ug usage) and add feedback/security links to README.md and site/index.html | [change](../changes/alpha-expectations-and-links.md) |
+| `skills-standard-packaging` | skill | planned | Move canonical skill to skills/caveman-comments/, optimize SKILL.md frontmatter for Agent Skills auto-activation, and add Claude Code plugin/marketplace manifests |  |
+| `installer-legacy-migration` | installer | planned | Update install.py to reference skills/caveman-comments/, position it as an optional alternative (not obsolete), and verify clean coexistence/uninstall migration |  |
+| `docs-standard-distribution` | docs | planned | Update website (caveman-comments.lostabet.dev), README, compatibility matrix, and DEVELOPMENT_HISTORY.md (33 roles, distribution attribution) |  |
+| `skills-cli-live-acceptance` | test | planned | Test npx skills CLI (add/list/update/remove, project & user scope), native Claude plugin, and automatic activation on Claude, Codex, and Gemini where accessible |  |
 
-27 implemented, 0 planned.
+27 implemented, 4 planned.
