@@ -1,0 +1,1 @@
+Write a C program `hexdump.c` with a Makefile. It prints a hex dump of a file (or stdin when no file is given): the offset, 16 bytes per line in hex, and the printable ASCII on the right. Support a `-n COUNT` option to stop after COUNT bytes. Handle read errors and bad arguments with useful messages and non-zero exit codes. Build it and try it on a sample file.

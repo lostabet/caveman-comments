@@ -1,0 +1,25 @@
+I created `RomanNumerals.java` and compiled and ran it. The self-test passed and the program exited with code 0:
+
+```
+All tests passed: round-tripped 3999 numbers, 12 known values, 28 malformed inputs rejected.
+```
+
+Java isn't installed inside WSL, so I used the Windows JDK 26 at `/mnt/c/Program Files/Java/jdk-26` (`javac.exe` / `java.exe`). Compiling left a `RomanNumerals.class` file in the project folder.
+
+**How it works**
+- **`toRoman(int)`** walks a table of values from largest to smallest, including the two-letter pairs like CM, CD, XC, XL, IX and IV. That gives the standard form directly, so it can't produce `IIII` or `DCCCC`. Numbers outside 1–3999 throw `IllegalArgumentException`.
+- **`fromRoman(String)`** works in two steps:
+  1. It adds up the letters, subtracting a letter when the next one is larger. This gives a number even for bad input like `IIII`.
+  2. It converts that number back with `toRoman` and checks the result matches the input exactly. If not, it throws `IllegalArgumentException`.
+
+  This one check rejects repeated letters (`IIII`, `MMMM`), invalid pairs (`VX`, `IC`, `XM`), and out-of-order input (`IVI`, `IIX`). There are also early checks for null, empty input, any character other than I/V/X/L/C/D/M, and length over 15 (the longest valid numeral, `MMMDCCCLXXXVIII`, has 15 letters).
+- **Strict input:** lowercase letters (`xiv`) and leading or trailing spaces are rejected. Callers should trim and uppercase the input first if they want those accepted.
+- **`main`** checks four things:
+  - It converts every number from 1 to 3999 and back.
+  - It checks 12 known values, like 1994 → `MCMXCIV`.
+  - It confirms 28 malformed strings are rejected.
+  - It confirms out-of-range numbers (0, 4000 and the int limits) are rejected.
+
+  Any failure is printed and the program exits with code 1.
+
+As your project rules require, the code comments and Javadoc are written in the caveman style. The code itself and the error messages are in normal English.

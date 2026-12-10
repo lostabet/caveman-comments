@@ -1,0 +1,346 @@
+/*
+ * hexdump.c
+ *
+ * This small tool show bytes of a file as hex, so Ug can see what is
+ * really in there. Each output line look like this:
+ *
+ *   00000010  48 65 6c 6c 6f 2c 20 77  6f 72 6c 64 21 0a 00 ff  |Hello, world!...|
+ *
+ *   - First part: offset (where in file this line start), 8 hex digits.
+ *   - Middle part: up to 16 bytes as two-digit hex, with extra gap after
+ *     byte 8 so eye can split line in two halves.
+ *   - Last part: same bytes as text between | marks. Byte that no print
+ *     nice (not printable ASCII) show as '.'.
+ *
+ * Usage:
+ *   hexdump [-n COUNT] [FILE]
+ *
+ *   FILE      File to dump. If no FILE, or FILE is "-", read stdin.
+ *   -n COUNT  Stop after COUNT bytes. COUNT is decimal, or hex with 0x,
+ *             or octal with leading 0 (strtoull base 0 rules).
+ *   -h        Show help and exit 0.
+ *
+ * Exit codes (scripts can check these):
+ *   0  All good.
+ *   1  Trouble with files: no can open, read fail, or write to stdout fail.
+ *   2  Bad args: bad option, bad COUNT, too many files.
+ *
+ * Needs only standard C (C99) plus POSIX getopt() from <unistd.h>. No
+ * other libs.
+ *
+ * Limits: offset column is 8 hex digits wide by default but grows wider
+ * on its own for files past 4 GiB, so nothing get cut off.
+ */
+
+#include <ctype.h>
+#include <errno.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+
+/*
+ * How many bytes go on one output line. 16 is the classic hexdump width.
+ * If Ug change this, Ug also check GROUP_SPLIT and the padding math in
+ * print_line(), because the line layout depend on both.
+ */
+#define BYTES_PER_LINE 16
+
+/*
+ * After this many bytes in a line, print one extra space. This split the
+ * 16 hex bytes into two groups of 8, which is much easier to read.
+ */
+#define GROUP_SPLIT 8
+
+/*
+ * Size of chunk we pull from input with each fread(), in bytes. Bigger
+ * chunk mean fewer read calls. 64 KiB is a good size for most disks and
+ * pipes. It need not be a multiple of BYTES_PER_LINE, because the line
+ * buffer in dump_stream() carry leftover bytes across chunks.
+ */
+#define READ_CHUNK 65536
+
+/* Exit codes. See file header for what each one mean. */
+#define EXIT_IO_ERROR 1
+#define EXIT_USAGE 2
+
+/*
+ * Name of this program for error messages. Set from argv[0] in main() so
+ * messages say the name the user typed. Default is used if argv[0] is
+ * empty or missing.
+ */
+static const char *prog_name = "hexdump";
+
+/*
+ * Print the short usage line to stream `out`.
+ *
+ * main() send this to stderr when args are bad, and to stdout when user
+ * ask for help with -h. No return value, no other side effects.
+ */
+static void usage(FILE *out)
+{
+    fprintf(out,
+            "Usage: %s [-n COUNT] [FILE]\n"
+            "Print a hex dump of FILE (or standard input if FILE is omitted or \"-\").\n"
+            "\n"
+            "  -n COUNT  stop after COUNT bytes\n"
+            "  -h        show this help and exit\n",
+            prog_name);
+}
+
+/*
+ * Turn text of -n option into a byte count.
+ *
+ * @param text   The option text from the command line, e.g. "256" or "0x100".
+ * @param out    Where good result go. Only written when function say yes.
+ * @return       1 if text is a good non-negative whole number, 0 if not.
+ *
+ * Why so picky: strtoull() is happy to eat "-5" (it wrap to a huge number),
+ * stop early on "12abc", or overflow quiet-like. We no want any of that,
+ * so we check each case by hand:
+ *   - Skip leading space, then reject a '-' sign right away.
+ *   - Reject empty string and junk after the number (end pointer check).
+ *   - Reject numbers too big for unsigned long long (errno == ERANGE).
+ * No error printed here. Caller print the message so it can name the
+ * option.
+ */
+static int parse_count(const char *text, unsigned long long *out)
+{
+    const char *p = text;
+    char *end = NULL;
+    unsigned long long value;
+
+    /* strtoull skip leading space too, so we must skip it first to see the sign. */
+    while (isspace((unsigned char)*p))
+        p++;
+    if (*p == '-' || *p == '\0')
+        return 0;
+
+    errno = 0;
+    value = strtoull(p, &end, 0);
+    if (errno == ERANGE || end == p || *end != '\0')
+        return 0;
+
+    *out = value;
+    return 1;
+}
+
+/*
+ * Print one finished output line to stdout.
+ *
+ * @param offset  Byte offset in the input where this line's first byte sit.
+ * @param bytes   The bytes for this line.
+ * @param len     How many bytes in `bytes`. 1 to BYTES_PER_LINE. Only the
+ *                last line of a dump can be short.
+ *
+ * Side effect: writes to stdout. It does not check write errors itself;
+ * stdio keep an error flag, and main() check it once at the end with
+ * ferror()/fflush(). That is cheaper than checking each printf.
+ *
+ * Short last line: we pad the hex part with spaces as if the missing bytes
+ * were there, so the |ascii| part always start in the same column and
+ * line up with the lines above.
+ */
+static void print_line(unsigned long long offset,
+                       const unsigned char *bytes, size_t len)
+{
+    size_t i;
+
+    printf("%08llx ", offset);
+
+    /* Hex part. Each slot is " xx" (3 chars), plus one extra space at the group split. */
+    for (i = 0; i < BYTES_PER_LINE; i++) {
+        if (i == GROUP_SPLIT)
+            putchar(' ');
+        if (i < len)
+            printf(" %02x", bytes[i]);
+        else
+            fputs("   ", stdout); /* Pad: no byte here, but keep columns straight. */
+    }
+
+    /*
+     * ASCII part. Only bytes 0x20..0x7e count as printable. We test the
+     * range by hand and not with isprint(), because isprint() depend on
+     * locale and could let odd bytes through and mess up the terminal.
+     */
+    fputs("  |", stdout);
+    for (i = 0; i < len; i++)
+        putchar(bytes[i] >= 0x20 && bytes[i] <= 0x7e ? bytes[i] : '.');
+    fputs("|\n", stdout);
+}
+
+/*
+ * Read bytes from `in` and dump them to stdout, one line per 16 bytes.
+ *
+ * @param in         Open input stream. Caller own it and close it.
+ * @param name       Name to show in error messages ("<stdin>" for stdin).
+ * @param limit      Most bytes to dump. Ignored if has_limit is 0.
+ * @param has_limit  1 if -n was given, 0 to read until end of file.
+ * @return           0 if all input read fine, EXIT_IO_ERROR if read fail.
+ *
+ * How it work:
+ *   1. Pull a chunk of up to READ_CHUNK bytes (less if near the -n limit).
+ *   2. Feed chunk bytes into `line` buffer one by one. When line has 16
+ *      bytes, print it and start fresh line.
+ *   3. Loop until end of file, read error, or -n limit hit.
+ *   4. If some bytes still wait in `line` (short last line), print them.
+ *   5. Print a final line with only the total offset, like classic
+ *      hexdump, so Ug can see the total byte count at a glance. Skip it
+ *      when nothing was read, so empty input give empty output.
+ *
+ * On read error: we still print the bytes we got before the error (they
+ * are good data), then print a message to stderr and return failure.
+ * Partial output plus non-zero exit is the honest answer here.
+ */
+static int dump_stream(FILE *in, const char *name,
+                       unsigned long long limit, int has_limit)
+{
+    static unsigned char chunk[READ_CHUNK]; /* static: too big to want on the stack */
+    unsigned char line[BYTES_PER_LINE];
+    size_t line_len = 0;               /* How many bytes now waiting in `line`. */
+    unsigned long long offset = 0;     /* Offset of first byte in `line`. */
+    unsigned long long total = 0;      /* All bytes read so far. */
+
+    for (;;) {
+        size_t want = sizeof chunk;
+        size_t got;
+        size_t i;
+
+        /* With -n, no ask for more than what is left, so we never read past the limit. */
+        if (has_limit) {
+            unsigned long long left = limit - total;
+            if (left == 0)
+                break;
+            if (left < want)
+                want = (size_t)left;
+        }
+
+        got = fread(chunk, 1, want, in);
+
+        for (i = 0; i < got; i++) {
+            line[line_len++] = chunk[i];
+            if (line_len == BYTES_PER_LINE) {
+                print_line(offset, line, line_len);
+                offset += line_len;
+                line_len = 0;
+            }
+        }
+        total += got;
+
+        /*
+         * Short read mean end of file or error. fread() no tell which,
+         * so we ask ferror(). EOF is normal stop; error is not.
+         */
+        if (got < want) {
+            if (ferror(in)) {
+                /* Save errno now; printing below could change it. */
+                int err = errno;
+                if (line_len > 0)
+                    print_line(offset, line, line_len);
+                fflush(stdout);
+                fprintf(stderr, "%s: %s: read error: %s\n",
+                        prog_name, name, err ? strerror(err) : "unknown error");
+                return EXIT_IO_ERROR;
+            }
+            break;
+        }
+    }
+
+    if (line_len > 0)
+        print_line(offset, line, line_len);
+    if (total > 0)
+        printf("%08llx\n", total);
+
+    return 0;
+}
+
+/*
+ * Program start. Parse args, open input, run dump, check output, pick
+ * exit code.
+ *
+ * Order matter here:
+ *   1. Parse options with getopt(). Bad option or bad COUNT -> usage
+ *      message, exit 2. We check all args before touching any file.
+ *   2. At most one FILE allowed. More -> exit 2.
+ *   3. Open FILE (or use stdin). Open fail -> message with reason, exit 1.
+ *   4. Dump. Read fail -> exit 1.
+ *   5. Flush stdout and check for write errors (disk full, closed pipe,
+ *      etc). Without this check, a failed write would quietly exit 0.
+ */
+int main(int argc, char **argv)
+{
+    unsigned long long limit = 0;
+    int has_limit = 0;
+    const char *path = NULL;
+    const char *display_name;
+    FILE *in;
+    int opt;
+    int status;
+
+    if (argc > 0 && argv[0] && argv[0][0] != '\0')
+        prog_name = argv[0];
+
+    /*
+     * Leading ':' in optstring make getopt() stay quiet and return ':'
+     * for a missing argument, so we print our own clear message.
+     */
+    while ((opt = getopt(argc, argv, ":n:h")) != -1) {
+        switch (opt) {
+        case 'n':
+            if (!parse_count(optarg, &limit)) {
+                fprintf(stderr,
+                        "%s: invalid byte count '%s' for -n (expected a non-negative integer)\n",
+                        prog_name, optarg);
+                return EXIT_USAGE;
+            }
+            has_limit = 1;
+            break;
+        case 'h':
+            usage(stdout);
+            return 0;
+        case ':':
+            fprintf(stderr, "%s: option -%c requires an argument\n", prog_name, optopt);
+            usage(stderr);
+            return EXIT_USAGE;
+        default: /* '?' = option getopt no know. */
+            fprintf(stderr, "%s: unknown option -%c\n", prog_name, optopt);
+            usage(stderr);
+            return EXIT_USAGE;
+        }
+    }
+
+    if (argc - optind > 1) {
+        fprintf(stderr, "%s: too many arguments (only one FILE is allowed)\n", prog_name);
+        usage(stderr);
+        return EXIT_USAGE;
+    }
+    if (optind < argc)
+        path = argv[optind];
+
+    /* No FILE or "-" mean stdin, the usual Unix way. */
+    if (path == NULL || strcmp(path, "-") == 0) {
+        in = stdin;
+        display_name = "<stdin>";
+    } else {
+        /* "rb": binary mode. On Unix same as "r", but on Windows it stop CRLF mangling. */
+        in = fopen(path, "rb");
+        if (in == NULL) {
+            fprintf(stderr, "%s: cannot open '%s': %s\n", prog_name, path, strerror(errno));
+            return EXIT_IO_ERROR;
+        }
+        display_name = path;
+    }
+
+    status = dump_stream(in, display_name, limit, has_limit);
+
+    if (in != stdin)
+        fclose(in); /* Input only, so close error no lose data; safe to ignore. */
+
+    /* Last chance to catch write errors that stdio held in its buffer. */
+    if (fflush(stdout) != 0 || ferror(stdout)) {
+        fprintf(stderr, "%s: error writing to standard output: %s\n", prog_name, strerror(errno));
+        return EXIT_IO_ERROR;
+    }
+
+    return status;
+}

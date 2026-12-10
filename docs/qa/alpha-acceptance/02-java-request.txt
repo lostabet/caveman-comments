@@ -1,0 +1,1 @@
+Create a Java class `RomanNumerals.java` with static methods to convert an int (1 to 3999) to a Roman numeral string and to parse a Roman numeral string back to an int, rejecting malformed input such as `IIII` or `VX` with an IllegalArgumentException. Add a `main` method that round-trips every number from 1 to 3999 as a self-test. Compile and run it.

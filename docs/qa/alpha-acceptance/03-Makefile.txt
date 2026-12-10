@@ -1,0 +1,48 @@
+# Makefile for hexdump.
+#
+# Ug run `make` to build the `hexdump` program from hexdump.c.
+# Ug run `make test` to build it and dump a small sample file, to see it work.
+# Ug run `make clean` to throw away the built program and sample file.
+#
+# Needs: a C99 compiler (cc, gcc or clang) and POSIX make. Nothing else.
+#
+# Ug can change the compiler or flags from the command line with no edit
+# to this file, like: make CC=clang CFLAGS="-O0 -g"
+
+# Compiler to use. Default `cc` is whatever the system call its C compiler.
+CC ?= cc
+
+# Compile flags. -std=c99 plus _POSIX_C_SOURCE so getopt() and optopt are
+# seen in <unistd.h>. -Wall -Wextra -pedantic make the compiler yell about
+# sloppy code; Ug fix the yelling, no turn it off.
+CFLAGS ?= -std=c99 -D_POSIX_C_SOURCE=200809L -O2 -Wall -Wextra -pedantic
+
+# Name of the program we build.
+TARGET = hexdump
+
+# These targets are not real files, so make must always run them.
+.PHONY: all test clean
+
+# Default target: just build the program.
+all: $(TARGET)
+
+# Build the program. Rebuild only when hexdump.c (or this Makefile, since
+# a flag change here should also rebuild) is newer than the program.
+$(TARGET): hexdump.c Makefile
+	$(CC) $(CFLAGS) -o $@ hexdump.c $(LDFLAGS)
+
+# Make a small sample file with text, a tab, a newline, and some
+# non-printable bytes (0x00, 0x7f, 0xff), so the dump show both the hex
+# side and the '.' stand-ins on the ASCII side. printf with octal escapes
+# is used because it work the same on every POSIX shell.
+sample.bin:
+	printf 'Hello, hexdump!\n\tTabs and \000\177\377 odd bytes.\n' > $@
+
+# Build, then dump the whole sample, then dump just the first 20 bytes with -n.
+test: $(TARGET) sample.bin
+	./$(TARGET) sample.bin
+	./$(TARGET) -n 20 sample.bin
+
+# Throw away build output and sample file. Source files no touched.
+clean:
+	rm -f $(TARGET) sample.bin

@@ -1,0 +1,21 @@
+I wrote `intervals.py`, which uses only the standard library. The doctests pass, and every command-line check below gave the expected result.
+
+**What's in it:**
+- `merge_intervals(intervals)` sorts the busy intervals and merges any that overlap or touch, so `09:00-10:00` and `10:00-11:00` become one block.
+- `free_gaps(busy, day_start, day_end, min_length=1)` merges the busy intervals and cuts off anything outside the working-day window. It returns the free gaps in order, and drops gaps shorter than `min_length`.
+- Helpers convert between text and times: `parse_time`, `format_time`, `parse_interval` and `format_interval`. Times are stored internally as minutes since midnight.
+- **Command line:** `python intervals.py 09:00-10:30 13:00-14:00 [--start 09:00] [--end 17:00] [--min MINUTES]`
+
+**Checks I ran:**
+- **Overlapping busy times:** `09:00-10:30 10:15-11:00 13:00-14:00 14:00-14:30` gives `11:00-13:00 (120 min)` and `14:30-17:00 (150 min)`.
+- **Custom window and minimum length:** busy times that run past both edges of the window are cut off correctly, and a 20-minute gap is dropped by `--min 30`.
+- **No busy times:** the whole window is printed as free.
+- **Day fully booked:** it prints `No free slots.`
+- **Bad input:** a backwards interval, `25:00`, `0900` and a start after the end each print a clear error and exit with code 2.
+
+**Behaviour you might not expect:**
+- An interval can't cross midnight. `23:00-01:00` is rejected.
+- `24:00` is accepted so the working day can run to the end of the day.
+- Touching busy intervals are merged into one block.
+
+Your project's rule asks for code comments in the caveman style, so the docstrings and comments are written that way and are detailed. The error messages and help text are in normal English.

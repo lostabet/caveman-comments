@@ -250,6 +250,57 @@ What was observed:
 Passing automated tests does not establish that the voice, the depth or the use of `Ug` is what the Creative Director
 wants. That is for review of the files above. Three sessions, three languages and file types, one model.
 
+## Fresh-session acceptance test before `0.1.0-alpha.1`
+
+2026-12-10, Claude Code 2.1.339, Linux (WSL2). Each project got a project-scope `install.py install --agent claude`
+with a separate, empty temporary `HOME`. The only file copied into that `HOME` was the login credential, so no user
+settings, rules, plugins or memory could load. There was one headless session per project, run with
+`--setting-sources project,local --strict-mcp-config --permission-mode acceptEdits`, and this time the sessions could
+run their code. None of the requests is `rate_limiter.py` or an earlier test task. None of them mentions comments,
+documentation, caveman speech, `Ug`, translation or the skill. The exact requests and complete generated files are in
+[qa/alpha-acceptance/](qa/alpha-acceptance/) for Creative Director review. Only two things were removed from the chat
+files: a stdin warning line printed by the CLI and the exit-status line. Nothing else was edited.
+
+| Request | Request file | Output | Chat reply |
+|---|---|---|---|
+| Python scheduling module with CLI | [01](qa/alpha-acceptance/01-python-request.txt) | [intervals.py](qa/alpha-acceptance/01-intervals.py.txt) (355 lines) | [chat](qa/alpha-acceptance/chat-py.txt) |
+| Java Roman numeral class | [02](qa/alpha-acceptance/02-java-request.txt) | [RomanNumerals.java](qa/alpha-acceptance/02-RomanNumerals.java.txt) (251 lines) | [chat](qa/alpha-acceptance/chat-java.txt) |
+| C hex dump tool with Makefile | [03](qa/alpha-acceptance/03-c-request.txt) | [hexdump.c](qa/alpha-acceptance/03-hexdump.c.txt) (346 lines), [Makefile](qa/alpha-acceptance/03-Makefile.txt) | [chat](qa/alpha-acceptance/chat-c.txt) |
+
+What was observed:
+
+- **Activation:** all three sessions used the style although no request mentioned it. Each chat reply said it followed
+  the project rule. The chat replies are in normal English.
+- **Documentation depth:** every file has a header that covers purpose, usage, dependencies and limits. The C header
+  also lists the exit codes. Functions document their parameters, return values and failure conditions. Constants
+  explain their values: `MAX_LENGTH = 15` gives the longest valid numeral, and `READ_CHUNK` explains why its size need
+  not be a multiple of the line width. Non-obvious decisions say why they were made: why touching intervals are merged,
+  why a hand-written range test replaces `isprint()`, why `fflush(stdout)` is checked at exit.
+- **Purpose-based scope:** Python docstring prose and Javadoc prose are in caveman speech. These stayed exact: the
+  `Args:`, `Returns:` and `Raises:` sections, `@param`, `@return`, `@throws`, `{@link ...}`, the doctest examples, the
+  identifiers and the code. Error messages, `argparse` help text, the C usage text and test output are normal English
+  (for example `invalid time '25:00': hours must be 00-23 (or 24:00)`).
+- **Code:** I re-ran all three programs after the sessions. `intervals.py` printed the expected free slots and rejected
+  `25:00`. The Java self-test passed (3999 round trips, 12 known values, 28 malformed inputs rejected). `make test`
+  built and dumped the sample, and `-n abc` exited 2 with a clear message.
+- **Accuracy:** I checked the claims I could test against the code, and they held. Examples: the half-open interval
+  rule, the `<=` merge condition, the 15-character limit, the 8-digit offset that widens past 4 GiB, and exit codes 1
+  and 2. I did not check every sentence.
+- **`Ug`:** used on 21 lines. 17 address the reader of the comment, as the convention says:
+  `Ug no lower this unless Ug also lower {@link #MAX_VALUE}.`, `Ug keep both arrays same length and same order, or
+  output go wrong.`, `If Ug change this, Ug also check GROUP_SPLIT and the padding math in print_line()`,
+  `Ug run make test ...`, `Ug fix the yelling, no turn it off.` **Four do not follow it.** They use `Ug` for the tool's
+  user or describe what Ug can see instead of instructing the reader: `when Ug no give --start or --end` (Python),
+  `so Ug can see what is really in there` and `so Ug can see the total byte count at a glance` (C), and
+  `so Ug no need to add new rule by hand if Ug find new bad string` (Java). `Ug` was never used as the narrator.
+  The C file uses `we` for the program instead.
+- **Voice:** the strength of the voice varies by file. The Java Javadoc is the most caveman (`Turn Roman string back
+  into int, and say no to bad form.`). It also opens with a prop: `rock that turn plain number into Roman mark`. The C
+  file is close to plain English in places (`Print the short usage line to stream out.`).
+
+Passing automated tests does not establish that the voice, the depth or the use of `Ug` is what the Creative Director
+wants. That is for review of the files above. Three sessions, three languages, one model.
+
 ## Agents
 
 | Agent (`--agent`) | Installs skill | Turned on by |

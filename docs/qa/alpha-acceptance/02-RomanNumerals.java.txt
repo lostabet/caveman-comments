@@ -1,0 +1,251 @@
+/**
+ * RomanNumerals: rock that turn plain number into Roman mark and Roman mark back into number.
+ *
+ * <p>What live here:
+ * <ul>
+ *   <li>{@link #toRoman(int)} take int from 1 to 3999 and give back Roman string, like 1994 give "MCMXCIV".</li>
+ *   <li>{@link #fromRoman(String)} take Roman string and give back int. Bad string (like "IIII", "VX",
+ *       "IC", empty, lower case, or junk letter) make it throw {@link IllegalArgumentException}.</li>
+ *   <li>{@link #main(String[])} run self-test: every number 1 to 3999 go to Roman and come back,
+ *       and some known-bad strings must get rejected. Any miss make program exit with code 1.</li>
+ * </ul>
+ *
+ * <p>Why only 1 to 3999: old Romans have no mark for zero and no plain way to write 4000 or more
+ * without bar-on-top marks. Biggest number with plain marks is 3999 = "MMMCMXCIX".
+ *
+ * <p>Need nothing but plain Java (no outside library). Ug build and run:
+ * <pre>
+ *   javac RomanNumerals.java
+ *   java RomanNumerals
+ * </pre>
+ *
+ * <p>Class have only static stuff and keep no state, so many threads can call it at same time with no harm.
+ */
+public final class RomanNumerals {
+
+    /** Small number Roman can write. Zero and below no allowed. */
+    public static final int MIN_VALUE = 1;
+
+    /** Big number Roman can write with plain marks. 4000 would need "MMMM", which is bad form. */
+    public static final int MAX_VALUE = 3999;
+
+    /**
+     * Longest good Roman string in range: "MMMDCCCLXXXVIII" (3888), 15 marks.
+     * Parse check this first so giant junk string get kicked out fast and sum can never overflow int.
+     * Ug no lower this unless Ug also lower {@link #MAX_VALUE}.
+     */
+    private static final int MAX_LENGTH = 15;
+
+    /**
+     * Number values, big to small, that match {@link #SYMBOLS} slot by slot.
+     * Pairs like 900 ("CM") and 4 ("IV") sit in list too, so greedy walk in {@link #toRoman(int)}
+     * make the right short form by itself and never make "DCCCC" or "IIII".
+     * Ug keep both arrays same length and same order, or output go wrong.
+     */
+    private static final int[] VALUES = {1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1};
+
+    /** Roman marks that go with {@link #VALUES}, same slot, same order. */
+    private static final String[] SYMBOLS = {"M", "CM", "D", "CD", "C", "XC", "L", "XL", "X", "IX", "V", "IV", "I"};
+
+    /** No make object. Class is only bag of static tools. */
+    private RomanNumerals() {
+    }
+
+    /**
+     * Turn int into Roman string.
+     *
+     * <p>How it work: walk {@link #VALUES} from big to small. While number still big enough for this
+     * value, stick on the mark and take value away. Because subtract pairs (CM, CD, XC, XL, IX, IV) live
+     * in table, this greedy walk always give the one true short form.
+     *
+     * @param number int to change, must be from 1 to 3999, both ends allowed
+     * @return Roman string in upper case, never null, never empty
+     * @throws IllegalArgumentException if number less than 1 or more than 3999
+     */
+    public static String toRoman(int number) {
+        if (number < MIN_VALUE || number > MAX_VALUE) {
+            throw new IllegalArgumentException(
+                    "Number out of range (" + MIN_VALUE + ".." + MAX_VALUE + "): " + number);
+        }
+        StringBuilder out = new StringBuilder(MAX_LENGTH);
+        int left = number;
+        for (int i = 0; i < VALUES.length; i++) {
+            // Same mark can stack (like "MMM" or "XX"); table make sure no mark stack more than 3.
+            while (left >= VALUES[i]) {
+                out.append(SYMBOLS[i]);
+                left -= VALUES[i];
+            }
+        }
+        return out.toString();
+    }
+
+    /**
+     * Turn Roman string back into int, and say no to bad form.
+     *
+     * <p>Only one true way exist to write each number 1 to 3999 (the form {@link #toRoman(int)} make).
+     * This method take only that form. Things it say no to:
+     * <ul>
+     *   <li>null, empty string, or string longer than 15 marks</li>
+     *   <li>any char that is not I, V, X, L, C, D, or M (lower case too: "xiv" is no good, Ug pass "XIV")</li>
+     *   <li>too many same mark in a row, like "IIII" or "MMMM"</li>
+     *   <li>bad subtract pairs, like "VX", "IL", "IC", "XM", or "IIX"</li>
+     *   <li>wrong order, like "IVI" or "XCX"</li>
+     *   <li>space before or after; Ug trim first if Ug want that</li>
+     * </ul>
+     *
+     * <p>How it work, two steps:
+     * <ol>
+     *   <li>Loose read: walk marks left to right. If mark is smaller than mark after it, take it away
+     *       from sum; else add it. This give a number even for bad strings (like "IIII" give 4).</li>
+     *   <li>Strict check: make the true form of that number with {@link #toRoman(int)}. If it does not
+     *       match input char for char, input was bad form, so throw.</li>
+     * </ol>
+     * This round-trip check catch every bad rule above with no big pile of special cases, so Ug no need
+     * to add new rule by hand if Ug find new bad string. It just work.
+     *
+     * @param roman Roman string to read, upper case only, no space
+     * @return int value from 1 to 3999
+     * @throws IllegalArgumentException if roman is null, empty, too long, has bad char, or is not
+     *         the one true form of its number
+     */
+    public static int fromRoman(String roman) {
+        if (roman == null || roman.isEmpty()) {
+            throw new IllegalArgumentException("Roman numeral must not be null or empty");
+        }
+        if (roman.length() > MAX_LENGTH) {
+            throw new IllegalArgumentException("Malformed Roman numeral (too long): " + roman);
+        }
+
+        // Step 1: loose read. Look at each mark and the one after it to pick add or take away.
+        int sum = 0;
+        for (int i = 0; i < roman.length(); i++) {
+            int here = symbolValue(roman.charAt(i), roman);
+            // Last mark have no next one, so give 0 and it always get added.
+            int next = (i + 1 < roman.length()) ? symbolValue(roman.charAt(i + 1), roman) : 0;
+            sum += (here < next) ? -here : here;
+        }
+
+        // Range check before step 2, since toRoman throw for out-of-range and that message would be
+        // confusing. With 15-mark cap and only good marks, sum stay small, so no overflow here.
+        if (sum < MIN_VALUE || sum > MAX_VALUE) {
+            throw new IllegalArgumentException("Malformed Roman numeral: " + roman);
+        }
+
+        // Step 2: strict check. Only the one true form pass.
+        if (!toRoman(sum).equals(roman)) {
+            throw new IllegalArgumentException("Malformed Roman numeral: " + roman);
+        }
+        return sum;
+    }
+
+    /**
+     * Give number value of one Roman mark.
+     *
+     * @param c     one char from input
+     * @param whole full input string, only used to make error message more clear
+     * @return value of mark: I=1, V=5, X=10, L=50, C=100, D=500, M=1000
+     * @throws IllegalArgumentException if c is not one of the seven upper-case Roman marks
+     */
+    private static int symbolValue(char c, String whole) {
+        switch (c) {
+            case 'I': return 1;
+            case 'V': return 5;
+            case 'X': return 10;
+            case 'L': return 50;
+            case 'C': return 100;
+            case 'D': return 500;
+            case 'M': return 1000;
+            default:
+                throw new IllegalArgumentException(
+                        "Invalid character '" + c + "' in Roman numeral: " + whole);
+        }
+    }
+
+    /**
+     * Self-test. No need argument; args get ignored.
+     *
+     * <p>Test 1, round trip: for every n from 1 to 3999, make Roman with {@link #toRoman(int)}, read it
+     * back with {@link #fromRoman(String)}, and check same n come back.
+     *
+     * <p>Test 2, known good: few hand-picked pairs (like 1994 = "MCMXCIV") to make sure output is right
+     * Roman and not just some form that round-trip with itself.
+     *
+     * <p>Test 3, known bad: list of bad strings that must each make {@link #fromRoman(String)} throw
+     * {@link IllegalArgumentException}. Also check {@link #toRoman(int)} throw for 0 and 4000.
+     *
+     * <p>Print each miss to stderr. If any miss, exit with code 1 so script or CI see fail. If all good,
+     * print summary to stdout and exit with code 0.
+     *
+     * @param args not used
+     */
+    public static void main(String[] args) {
+        int failures = 0;
+
+        // Test 1: round trip every number in range.
+        for (int n = MIN_VALUE; n <= MAX_VALUE; n++) {
+            String roman = toRoman(n);
+            int back;
+            try {
+                back = fromRoman(roman);
+            } catch (IllegalArgumentException e) {
+                System.err.println("FAIL round-trip: " + n + " -> " + roman + " rejected: " + e.getMessage());
+                failures++;
+                continue;
+            }
+            if (back != n) {
+                System.err.println("FAIL round-trip: " + n + " -> " + roman + " -> " + back);
+                failures++;
+            }
+        }
+
+        // Test 2: known good pairs. Each row is {number, Roman}.
+        Object[][] known = {
+            {1, "I"}, {4, "IV"}, {9, "IX"}, {14, "XIV"}, {40, "XL"}, {90, "XC"},
+            {400, "CD"}, {900, "CM"}, {1994, "MCMXCIV"}, {2024, "MMXXIV"},
+            {3888, "MMMDCCCLXXXVIII"}, {3999, "MMMCMXCIX"},
+        };
+        for (Object[] row : known) {
+            int n = (Integer) row[0];
+            String want = (String) row[1];
+            String got = toRoman(n);
+            if (!want.equals(got)) {
+                System.err.println("FAIL known: toRoman(" + n + ") = " + got + ", expected " + want);
+                failures++;
+            }
+        }
+
+        // Test 3a: bad strings that fromRoman must say no to.
+        String[] bad = {
+            null, "", "IIII", "VX", "VV", "LL", "DD", "MMMM", "IL", "IC", "ID", "IM", "XD", "XM",
+            "VIV", "IIX", "IXI", "XCX", "CMC", "IVI", "XXXX", "CCCC", "xiv", " XIV", "XIV ", "ABC",
+            "MMMCMXCIXI", "IIIIIIIIIIIIIIII",
+        };
+        for (String s : bad) {
+            try {
+                int v = fromRoman(s);
+                System.err.println("FAIL bad input accepted: \"" + s + "\" -> " + v);
+                failures++;
+            } catch (IllegalArgumentException expected) {
+                // Good: bad string got kicked out like it should.
+            }
+        }
+
+        // Test 3b: toRoman must say no to numbers out of range.
+        for (int n : new int[] {Integer.MIN_VALUE, -1, 0, 4000, Integer.MAX_VALUE}) {
+            try {
+                String r = toRoman(n);
+                System.err.println("FAIL out-of-range accepted: " + n + " -> " + r);
+                failures++;
+            } catch (IllegalArgumentException expected) {
+                // Good: no Roman form for this number.
+            }
+        }
+
+        if (failures > 0) {
+            System.err.println(failures + " failure(s)");
+            System.exit(1);
+        }
+        System.out.println("All tests passed: round-tripped " + (MAX_VALUE - MIN_VALUE + 1)
+                + " numbers, " + known.length + " known values, " + bad.length + " malformed inputs rejected.");
+    }
+}

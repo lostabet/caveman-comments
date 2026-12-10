@@ -718,6 +718,27 @@ Problems kept in the record:
 
 This is a record of what was produced, not creative approval.
 
+## Phase 10: fresh-session acceptance test before `0.1.0-alpha.1`
+
+Three more fresh sessions, each in a clean temporary `HOME` with only the installed skill: a Python scheduling module,
+a Java Roman numeral class and a C hex dump tool with a Makefile. The requests never mentioned comments. This time the
+sessions could run their code, and all three programs were re-run afterwards and worked. Full outputs:
+`docs/qa/alpha-acceptance/`; reading notes: [COMPATIBILITY.md](COMPATIBILITY.md). The skill switched on by itself. The
+documentation was thorough. Docstring and Javadoc prose was in the voice, while tags, doctests, error messages, help
+text and chat stayed normal.
+
+Problems kept in the record:
+
+- `Ug` was right on 17 of 21 lines. In the other four it stood for the tool's user, or it described rather than
+  instructed. Phase 9 found the same misuse.
+- A prop (`rock`) opened the Java class header again.
+- The strength of the voice was uneven: strong in the Javadoc, close to plain English in parts of the C file.
+
+During the backlog run before this test, the new token-redaction test also scanned git-ignored local files and failed
+on a local checkout. CI was not affected. The scan now skips files that git ignores.
+
+This is a record of what was produced, not creative approval.
+
 ## What this history does not show
 
 - No CI logs are stored. The Windows and macOS failures are inferred from the order and content of commits, not read

@@ -1,0 +1,355 @@
+#!/usr/bin/env python3
+"""Time interval tools for day plan stuff.
+
+This file do three jobs:
+
+1. ``merge_intervals`` take pile of busy time spans, smash the ones that
+   overlap (or touch end to start) into one big span, and give back a
+   clean sorted list.
+2. ``free_gaps`` take busy spans plus a work day window (like 09:00 to
+   17:00) and find the free holes left inside that window.
+3. ``main`` is a small command line tool. It read busy spans like
+   ``09:00-10:30`` from the args and print the free slots, one per line.
+
+Only the Python standard library is used (``argparse``, ``re``, ``sys``,
+``typing``). No extra package need install.
+
+How time is kept: every time is an ``int`` count of minutes since
+midnight. ``09:30`` become ``570``. An interval is a ``(start, end)``
+tuple of those ints, half open: start is in, end is out. So
+``(540, 600)`` mean 09:00 up to 10:00, and a span that start at 10:00
+touch it but no overlap it. Minutes is the only unit. No seconds, no
+dates, no time zones. Each span must live inside one day; a span that
+cross midnight (like ``23:00-01:00``) is not allowed and get an error.
+
+Usage from shell::
+
+    python intervals.py 09:00-10:30 13:00-14:00 --start 08:00 --end 18:00
+
+Usage from code::
+
+    >>> from intervals import merge_intervals, free_gaps
+    >>> merge_intervals([(540, 600), (570, 660)])
+    [(540, 660)]
+    >>> free_gaps([(600, 660)], 540, 720)
+    [(540, 600), (660, 720)]
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+from typing import Iterable, List, Sequence, Tuple
+
+# One span of time: (start minute, end minute), both counted from midnight.
+# Start is in, end is out (half open). Start must be smaller than end.
+Interval = Tuple[int, int]
+
+# Number of minutes in one whole day. Biggest time allowed is "24:00",
+# which is this many minutes, so a day window can run to the very end of
+# the day. Ug no change this; the clock is the clock.
+MINUTES_PER_DAY = 24 * 60
+
+# Pattern for one clock time: one or two digit hour, colon, two digit
+# minute. Range check (hour 0-24, minute 0-59) happen later in
+# parse_time, not here, so error text can say what is wrong.
+_TIME_RE = re.compile(r"^(\d{1,2}):(\d{2})$")
+
+# Default work day window used by the command line tool when Ug no give
+# --start or --end. Plain office hours, 09:00 to 17:00.
+DEFAULT_DAY_START = "09:00"
+DEFAULT_DAY_END = "17:00"
+
+
+def parse_time(text: str) -> int:
+    """Turn clock text like ``"09:30"`` into minutes since midnight.
+
+    Hour can be 0 to 23, minute 0 to 59. One extra special value,
+    ``"24:00"``, is let in so a day window can end at the very end of the
+    day. Stuff like ``"24:15"`` is still bad. Spaces at the front or back
+    get trimmed off first.
+
+    Args:
+        text: Clock time as ``H:MM`` or ``HH:MM``.
+
+    Returns:
+        Minutes since midnight, from 0 to 1440.
+
+    Raises:
+        ValueError: Text no look like a clock time, or hour or minute out
+            of range.
+    """
+    match = _TIME_RE.match(text.strip())
+    if not match:
+        raise ValueError(f"invalid time {text!r}: expected HH:MM")
+    hours, minutes = int(match.group(1)), int(match.group(2))
+    if minutes > 59:
+        raise ValueError(f"invalid time {text!r}: minutes must be 00-59")
+    # 24 only ok when minute is 00. Anything past 24:00 is next day, and
+    # this file no do next day.
+    if hours > 24 or (hours == 24 and minutes != 0):
+        raise ValueError(f"invalid time {text!r}: hours must be 00-23 (or 24:00)")
+    return hours * 60 + minutes
+
+
+def format_time(minutes: int) -> str:
+    """Turn minutes since midnight back into ``"HH:MM"`` text.
+
+    This is the flip side of ``parse_time``. Output always use two digit
+    hour and two digit minute, so ``570`` become ``"09:30"`` and
+    ``1440`` become ``"24:00"``.
+
+    Args:
+        minutes: Minutes since midnight, from 0 to 1440.
+
+    Returns:
+        Zero padded ``HH:MM`` text.
+
+    Raises:
+        ValueError: Number is below 0 or above 1440. Bad number here mean
+            bug up the stream, so it go boom loud, not print junk.
+    """
+    if not 0 <= minutes <= MINUTES_PER_DAY:
+        raise ValueError(f"minutes out of range 0-{MINUTES_PER_DAY}: {minutes}")
+    return f"{minutes // 60:02d}:{minutes % 60:02d}"
+
+
+def parse_interval(text: str) -> Interval:
+    """Turn text like ``"09:00-10:30"`` into a ``(start, end)`` tuple.
+
+    Text is split on the first ``-``. Each side go through
+    ``parse_time``, so spaces round each side are fine
+    (``"9:00 - 10:30"`` work too). Start must come strictly before end;
+    a span with zero length or a span that run backward (or cross
+    midnight) is turned away.
+
+    Args:
+        text: Span as ``START-END``, each part ``HH:MM``.
+
+    Returns:
+        ``(start, end)`` in minutes since midnight.
+
+    Raises:
+        ValueError: No ``-`` in text, either time is bad, or start is not
+            before end.
+    """
+    start_text, sep, end_text = text.partition("-")
+    if not sep:
+        raise ValueError(f"invalid interval {text!r}: expected START-END, e.g. 09:00-10:30")
+    start, end = parse_time(start_text), parse_time(end_text)
+    if start >= end:
+        raise ValueError(f"invalid interval {text!r}: start must be before end")
+    return (start, end)
+
+
+def format_interval(interval: Interval) -> str:
+    """Turn ``(start, end)`` minutes back into ``"HH:MM-HH:MM"`` text.
+
+    Args:
+        interval: ``(start, end)`` in minutes since midnight.
+
+    Returns:
+        Text like ``"09:00-10:30"``.
+    """
+    start, end = interval
+    return f"{format_time(start)}-{format_time(end)}"
+
+
+def merge_intervals(intervals: Iterable[Interval]) -> List[Interval]:
+    """Smash overlapping or touching spans into one, and sort them.
+
+    How it work: sort all spans by start (then end). Walk them in order
+    and keep a growing list of merged spans. If the next span start at or
+    before the end of the last merged span, the two overlap or touch, so
+    stretch the last merged span's end out to cover both. If not, there is
+    a real gap, so the next span start a new merged span. Sorting first is
+    the key trick: after sort, a span can only ever overlap the *last*
+    merged span, never one further back.
+
+    Touching spans (one end == next start, like ``09:00-10:00`` and
+    ``10:00-11:00``) get merged too. Reason: there is zero free time
+    between them, so for finding free gaps they act like one block. If Ug
+    ever need touching spans kept apart, Ug change ``<=`` to ``<`` below,
+    but then ``free_gaps`` can make zero length gaps, so Ug check that too.
+
+    Cost is O(n log n) from the sort. Input is not changed; a new list is
+    made.
+
+    Args:
+        intervals: Any number of ``(start, end)`` spans, any order. Each
+            must have ``start < end``; this function no check that, so
+            junk in mean junk out. ``parse_interval`` do the check for
+            text input.
+
+    Returns:
+        New list of spans, sorted by start, with no two spans overlapping
+        or touching. Empty input give empty list.
+    """
+    merged: List[Interval] = []
+    for start, end in sorted(intervals):
+        if merged and start <= merged[-1][1]:
+            # Overlap or touch with last block: grow last block. Use max,
+            # because a short span can sit fully inside a long one and
+            # must not shrink it.
+            last_start, last_end = merged[-1]
+            merged[-1] = (last_start, max(last_end, end))
+        else:
+            # Gap before this span (or first span): new block start here.
+            merged.append((start, end))
+    return merged
+
+
+def free_gaps(
+    busy: Iterable[Interval],
+    day_start: int,
+    day_end: int,
+    min_length: int = 1,
+) -> List[Interval]:
+    """Find free holes between busy spans inside the work day window.
+
+    Steps, in order:
+
+    1. Merge busy spans with ``merge_intervals`` so overlap no make fake
+       gaps or double count.
+    2. Clip each busy block to the window ``[day_start, day_end)``. Busy
+       time before the day start or after the day end is ignored; a block
+       that hang over an edge get cut at that edge. Blocks fully outside
+       get dropped.
+    3. Walk blocks left to right with a ``cursor`` that mark "free from
+       here". Space from cursor to next block start is a gap. Then cursor
+       jump to that block's end.
+    4. After last block, space from cursor to ``day_end`` is the last gap.
+
+    Any gap shorter than ``min_length`` minutes is thrown out. Default is
+    1, which only throw out zero length gaps. Ug set it higher (like 30)
+    to only see slots big enough for a meeting.
+
+    Args:
+        busy: Busy ``(start, end)`` spans in minutes since midnight, any
+            order, overlap ok.
+        day_start: Window start, minutes since midnight.
+        day_end: Window end, minutes since midnight. Must be bigger than
+            ``day_start``.
+        min_length: Smallest gap to keep, in minutes. Must be 1 or more.
+
+    Returns:
+        Sorted list of free ``(start, end)`` spans, all inside the window.
+        If busy time cover the whole window, list is empty. If nothing is
+        busy, list hold the whole window as one span.
+
+    Raises:
+        ValueError: ``day_start`` is not before ``day_end``, or
+            ``min_length`` is below 1.
+    """
+    if day_start >= day_end:
+        raise ValueError("day start must be before day end")
+    if min_length < 1:
+        raise ValueError("minimum slot length must be at least 1 minute")
+
+    gaps: List[Interval] = []
+    # cursor = first minute that is known free so far. Start at window
+    # left edge; it only ever move right.
+    cursor = day_start
+    for start, end in merge_intervals(busy):
+        # Clip block to the window. If clip leave nothing (block fully
+        # before or fully after window), skip it.
+        start, end = max(start, day_start), min(end, day_end)
+        if start >= end:
+            continue
+        if start - cursor >= min_length:
+            gaps.append((cursor, start))
+        # Blocks are merged and sorted, so end is always past cursor here;
+        # max is just a safe guard in case that ever stop being true.
+        cursor = max(cursor, end)
+    # Tail gap: from end of last busy block to end of day.
+    if day_end - cursor >= min_length:
+        gaps.append((cursor, day_end))
+    return gaps
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    """Make the ``argparse`` parser for the command line tool.
+
+    Kept apart from ``main`` so tests (or other code) can grab the parser
+    and poke it without running the whole tool.
+
+    Returns:
+        Ready parser. Positional ``busy`` args take zero or more spans, so
+        running with no busy spans is ok and print the whole window as
+        free.
+    """
+    parser = argparse.ArgumentParser(
+        description="Print the free time slots in a working day, given busy intervals.",
+        epilog="Example: %(prog)s 09:00-10:30 10:15-11:00 13:00-14:00 --start 08:30 --end 17:30",
+    )
+    parser.add_argument(
+        "busy",
+        nargs="*",
+        metavar="HH:MM-HH:MM",
+        help="busy interval(s); overlapping or touching intervals are merged",
+    )
+    parser.add_argument(
+        "--start",
+        default=DEFAULT_DAY_START,
+        help=f"start of the working day (default: {DEFAULT_DAY_START})",
+    )
+    parser.add_argument(
+        "--end",
+        default=DEFAULT_DAY_END,
+        help=f"end of the working day (default: {DEFAULT_DAY_END})",
+    )
+    parser.add_argument(
+        "--min",
+        dest="min_length",
+        type=int,
+        default=1,
+        metavar="MINUTES",
+        help="only show free slots at least this many minutes long (default: 1)",
+    )
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Run the command line tool: read busy spans, print free slots.
+
+    Each free slot print on its own line as ``HH:MM-HH:MM`` followed by
+    its length in minutes, like ``10:30-13:00  (150 min)``. If no free
+    slot is found, one line ``No free slots.`` print instead, so the
+    output is never just blank.
+
+    Error path: any bad time, bad span, or bad window go to
+    ``parser.error``, which print usage plus the message to stderr and
+    exit with code 2 (normal ``argparse`` way). Nothing print to stdout
+    in that case.
+
+    Args:
+        argv: Args to parse, without program name. ``None`` mean use
+            ``sys.argv[1:]``. Tests pass a list here.
+
+    Returns:
+        Exit code 0 when all went fine. (Error path exit from inside
+        ``parser.error`` and never return.)
+    """
+    parser = _build_parser()
+    args = parser.parse_args(argv)
+    try:
+        day_start = parse_time(args.start)
+        day_end = parse_time(args.end)
+        busy = [parse_interval(text) for text in args.busy]
+        slots = free_gaps(busy, day_start, day_end, args.min_length)
+    except ValueError as exc:
+        # All input checks raise ValueError with a human message; hand it
+        # to argparse so user get the same error style as bad flags.
+        parser.error(str(exc))
+
+    if not slots:
+        print("No free slots.")
+    for slot in slots:
+        print(f"{format_interval(slot)}  ({slot[1] - slot[0]} min)")
+    return 0
+
+
+# Only run the tool when file is run as a script, not when imported.
+if __name__ == "__main__":
+    sys.exit(main())

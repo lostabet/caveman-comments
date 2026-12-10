@@ -1,0 +1,1 @@
+Write a Python module `intervals.py` for scheduling. It should merge overlapping time intervals, find the free gaps between busy intervals inside a working-day window, and offer a small command-line interface that reads busy times like `09:00-10:30` from its arguments and prints the free slots. Use only the standard library. Run a quick check that it works.

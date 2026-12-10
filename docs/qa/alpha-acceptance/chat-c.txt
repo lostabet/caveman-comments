@@ -1,0 +1,38 @@
+I wrote `hexdump.c` and a `Makefile`, and both are in the project folder. It builds with `-Wall -Wextra -pedantic` and no warnings, and it gave the expected output on a sample file.
+
+**Sample run** (`make test` creates `sample.bin` with text, a tab, and the bytes `0x00`, `0x7f` and `0xff`):
+```
+00000000  48 65 6c 6c 6f 2c 20 68  65 78 64 75 6d 70 21 0a  |Hello, hexdump!.|
+00000010  09 54 61 62 73 20 61 6e  64 20 00 7f ff 20 6f 64  |.Tabs and ... od|
+00000020  64 20 62 79 74 65 73 2e  0a                       |d bytes..|
+00000029
+```
+With `-n 20` it stops after `09 54 61 62` (`|.Tab|`) and prints `00000014` as the last line.
+
+**Usage:** `hexdump [-n COUNT] [FILE]`
+- With no file, or `-` as the file, it reads stdin.
+- `COUNT` can be decimal, hex (`0x20`) or octal (leading `0`).
+- `-h` prints the help text.
+- The final line on its own is the total number of bytes, as in classic `hexdump`. Empty input prints nothing.
+- Bytes outside the printable range `0x20`–`0x7e` show as `.` in the text column on the right.
+
+**Errors and exit codes** (I ran each case below):
+
+| Case | Message | Exit |
+|---|---|---|
+| `-n` with no value, unknown option, more than one file | message plus the usage text | 2 |
+| `-n -5`, `-n 12abc` | `invalid byte count ...` | 2 |
+| File that doesn't exist | `cannot open '/nonexistent': No such file or directory` | 1 |
+| Read failure (e.g. passing a directory) | `/tmp: read error: Is a directory` | 1 |
+| Output write failure (`> /dev/full`) | `error writing to standard output: No space left on device` | 1 |
+
+If a read fails partway through, the bytes read before the error are still printed, then the program exits with code 1.
+
+**Makefile targets:**
+- `make` builds the program.
+- `make test` builds it and dumps the sample file twice: once in full, once with `-n 20`.
+- `make clean` removes the binary and `sample.bin`.
+
+You can override `CC` and `CFLAGS` on the command line.
+
+As the project's comment rule requires, all code comments are written in its "caveman" style. Messages the program prints are in normal English.
