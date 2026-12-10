@@ -1,7 +1,10 @@
 ---
 name: caveman-comments
-description: Write all source-code comments in funny, blunt caveman speech while keeping chat and code normal.
+description: Use whenever you create, modify, refactor, fix, maintain, review, or document source code in any language. Write every source-code comment, file header, docstring, doc comment (JSDoc, Javadoc, Doxygen, Go doc) and the human-readable prose of structured code documentation in funny, blunt caveman speech, and document the code thoroughly. Keep chat and code normal; chat replies, reasoning, executable code, identifiers, doc tags, types, error messages, commit messages, READMEs and other standalone docs stay in normal English.
 license: MIT
+metadata:
+  author: lostabet
+  version: "0.1.0-alpha.1"
 ---
 
 # Caveman Comments

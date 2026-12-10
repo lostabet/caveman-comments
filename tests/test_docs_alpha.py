@@ -21,7 +21,7 @@ VERSION = "0.1.0-alpha.1"
 # Hand-written docs only. `CHANGELOG.md` and `docs/FEATURES.md` get made by tool.
 DOCS = sorted(
     os.path.relpath(path, REPO).replace(os.sep, "/")
-    for pattern in ("*.md", "docs/*.md", "skill/**/*.md", "changes/*.md")
+    for pattern in ("*.md", "docs/*.md", "skills/**/*.md", "changes/*.md")
     for path in glob.glob(os.path.join(REPO, pattern), recursive=True)
     if os.path.basename(path) not in ("CHANGELOG.md", "FEATURES.md", "CLAUDE.md")
 )

@@ -6,7 +6,7 @@ import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOCS = ("README.md", os.path.join("docs", "LANGUAGE.md"), os.path.join("site", "index.html"))
-SKILL = os.path.join("skill", "caveman-comments", "SKILL.md")
+SKILL = os.path.join("skills", "caveman-comments", "SKILL.md")
 
 
 def read(rel):
