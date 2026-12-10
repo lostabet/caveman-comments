@@ -207,15 +207,16 @@ How well a model follows the style depends on the agent and model. Details:
 |---|---|
 | This is first try. Not done. You tell us what bad, we make next one good. | `0.1.0-alpha.1` is an early alpha. Community feedback shapes what the next versions change. |
 | Bot not same each time. Some notes great. Some notes meh. | Creative quality is inconsistent: the same agent and model can write lively comments one time and flat ones the next. |
-| Bot sometimes use Ug wrong. | The agent sometimes uses Ug incorrectly, for example as its own name or as a narrator, instead of only for the reader. |
+| Bot sometimes use Ug wrong. | The agent sometimes uses Ug incorrectly, for example for the program's user instead of the reader, or in a sentence that describes instead of instructs. |
 | No say "always right". No say "works on all bots". | There is no claim of perfect accuracy or of universal compatibility with every agent, model or language. |
 
 Known limitations of this release:
 
 - **Inconsistent creative quality.** The skill is an instruction to a model, so results vary between agents, models
   and sessions. Some comments will be funny and clear, some will be plain, and some may be awkward.
-- **Occasional incorrect Ug usage.** [Ug means the reader](#who-is-ug). Models do not always follow that, and may use
-  Ug as a name for the AI or as a narrator.
+- **Occasional incorrect Ug usage.** [Ug means the reader](#who-is-ug). Models do not always follow that. In the recorded
+  tests they sometimes used Ug for the user of the program, or in a sentence that describes what happens instead of
+  telling the reader what to do ([docs/COMPATIBILITY.md](docs/COMPATIBILITY.md)).
 - **No claim of perfect accuracy.** Nothing checks that a comment is true or complete. A caveman comment can drop or
   bend a fact, so review the diff as you would any generated text.
 - **No claim of universal compatibility.** Only Claude Code has a live test, at project scope. For the other agents
