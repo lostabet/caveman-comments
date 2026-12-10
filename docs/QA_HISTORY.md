@@ -757,8 +757,8 @@ from a local clone, each in an empty `HOME`. Full outputs are in `docs/qa/standa
 
 Problems kept in the record:
 
-- `skills update` does not update an install from a local path. Installing from GitHub and updating from there are
-  untested until the skill folder is published.
+- `skills update` does not update an install from a local path. After the merge, installing, updating and removing
+  from GitHub worked for both `npx skills` and the plugin marketplace, but no live session ran on those installs.
 - The plugin copies the whole repository into Claude Code's plugin cache, and the cache stayed after uninstall.
 - Codex's documentation was thin. The file had a three-line header, short docstrings and two inline comments, so the
   documentation-first standard was only partly met.
