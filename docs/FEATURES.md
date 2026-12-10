@@ -14,11 +14,11 @@ Implemented means merged with passing offline unit tests.
 | `skill-clarity-recalibration` | feature | implemented | Recalibrate SKILL.md and references/style.md: simplify language without changing the message | [change](../changes/skill-clarity-recalibration.md) |
 | `live-agent-recalibration-check` | test | implemented | Re-verify clean-env live-agent comments against the recalibrated clarity-first standard | [change](../changes/live-agent-recalibration-check.md) |
 | `qa-history` | docs | implemented | Publish public-safe QA and testing history in docs/QA_HISTORY.md | [change](../changes/qa-history.md) |
-| `token-history-update` | docs | implemented | Update DEVELOPMENT_HISTORY.md and docs/QA_HISTORY.md with QA recalibration, 50.5M token clarification, and AI Training and Development Manager role | [change](../changes/token-history-update.md) |
+| `token-history-update` | docs | implemented | Update DEVELOPMENT_HISTORY.md and docs/QA_HISTORY.md with QA recalibration, redacted cost note, and AI Training and Development Manager role | [change](../changes/token-history-update.md) |
 | `skill-preservation-polish` | feature | implemented | Strengthen SKILL.md and style.md so comments never drop why-explanations, caveats, or purpose for brevity | [change](../changes/skill-preservation-polish.md) |
 | `skill-example-fixes` | feature | implemented | Fix contradictory instructions and examples in SKILL.md without adding extra rules | [change](../changes/skill-example-fixes.md) |
 | `qa-methodology-and-controlled-test` | test | implemented | Run and document both automatic generation and controlled translation QA tests | [change](../changes/qa-methodology-and-controlled-test.md) |
-| `docs-history-complete` | docs | implemented | Complete DEVELOPMENT_HISTORY.md (18 roles, 3-AI structure, Antigravity tokens) and full verbatim docs/QA_HISTORY.md | [change](../changes/docs-history-complete.md) |
+| `docs-history-complete` | docs | implemented | Complete DEVELOPMENT_HISTORY.md (18 roles, 3-AI structure, editorial cost note) and full verbatim docs/QA_HISTORY.md | [change](../changes/docs-history-complete.md) |
 | `skill-voice-corrections` | feature | implemented | Replace SKILL.md instructions #2, #3, #5 and add Examples A-D; remove mechanical grammar stripping from style.md | [change](../changes/skill-voice-corrections.md) |
 | `qa-history-complete-table` | docs | implemented | Repair malformed table in docs/QA_HISTORY.md and add complete a0b21c2 verbatim comparisons and lesson | [change](../changes/qa-history-complete-table.md) |
 | `voice-reverify-live` | test | implemented | Repeat automatic-generation and controlled-translation tests after voice fixes and preserve complete outputs | [change](../changes/voice-reverify-live.md) |
@@ -29,5 +29,6 @@ Implemented means merged with passing offline unit tests.
 | `docs-roles-and-attribution` | docs | implemented | Update DEVELOPMENT_HISTORY.md and historical records with all 28 owner roles, Nate's explicit contributions, and accurate team separation of responsibilities | [change](../changes/docs-roles-and-attribution.md) |
 | `skill-documentation-first` | skill | implemented | Add documentation-first engineering standard, coverage expectations, priority order, and purpose-based scope (including docstrings and doc-comment prose) to skill and activation rule |  |
 | `docs-documentation-first` | docs | implemented | Align README.md, docs/LANGUAGE.md, site/index.html with documentation-first purpose-based scope and record prior docstring exclusion as an AI requirements interpretation failure | [change](../changes/docs-documentation-first.md) |
+| `docs-token-redaction` | docs | implemented | Redact numerical AI token consumption statistics from current documentation, change records, release materials, and tests | [change](../changes/docs-token-redaction.md) |
 
-24 implemented, 0 planned.
+25 implemented, 0 planned.
