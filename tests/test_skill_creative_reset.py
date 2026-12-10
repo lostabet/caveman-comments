@@ -3,7 +3,7 @@
 import os
 import unittest
 
-SKILL = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "skill", "caveman-comments")
+SKILL = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "skills", "caveman-comments")
 
 PARAGRAPHS = (
     "Write source-code comments in funny cartoon caveman speech using simple, mostly monosyllabic words. "

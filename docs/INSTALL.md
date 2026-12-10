@@ -1,5 +1,100 @@
 # Installing
 
+The skill is one standard [Agent Skills](https://agentskills.io/specification) folder, `skills/caveman-comments/`,
+holding `SKILL.md` and `references/style.md`. Every method below puts that same folder where your agent looks for
+skills. Pick the one that suits you; the choice is yours.
+
+| Method | Good for | Needs | Live-tested by this project |
+|---|---|---|---|
+| [`npx skills add`](#quick-install) | Most people, any supported agent | Node.js, network | not yet |
+| [Claude Code plugin](#claude-code-plugin) | Claude Code users who manage plugins in Claude Code | Claude Code, network | not yet |
+| [Manual install](#manual-install) | Any agent that reads skill folders, no tools at all | a copy of the files | not as a separate method |
+| [`install.py`](#installpy) | Offline use, no Node.js, an always-on rule, Ollama | Python 3.9+ | yes, Claude Code at project scope |
+| [Release download](#a-specific-version) | One exact version | a browser or the archive | not yet |
+| [`git clone`](#git-clone) | Following the latest changes, contributing | `git` | used for every test run |
+
+Whatever the method, use one per skills folder. Two copies in folders that the same agent reads may load the skill
+twice. See [Next to `npx skills add`](#next-to-npx-skills-add).
+
+## Quick install
+
+The recommended way to install the skill is the Agent Skills tool:
+
+    npx skills add lostabet/caveman-comments
+
+It needs Node.js and network access. It finds `skills/caveman-comments/` in this repository and copies it into the
+skills folders of the agents you choose; the tool's own prompts and `npx skills --help` describe its choices, such as
+user or project scope. This project has not yet recorded a live run of it.
+
+Skills load on demand: the agent reads the skill's description and loads it when the work fits, which for this skill is
+whenever it creates or changes source code. If you want an explicit rule that is read in every session, use
+`install.py`, which adds one.
+
+## Claude Code plugin
+
+`.claude-plugin/marketplace.json` makes this repository a Claude Code plugin marketplace with one plugin. In Claude
+Code:
+
+    /plugin marketplace add lostabet/caveman-comments
+    /plugin install caveman-comments@caveman-comments
+
+The plugin lists `./skills/caveman-comments` as its only skill; it holds no second copy. Update or remove it from the
+`/plugin` menu. Installing through the plugin has not yet been tried in a live session.
+
+## Manual install
+
+No tool is needed. Copy the folder `skills/caveman-comments/` (with both files) into your agent's skills folder, so that
+`SKILL.md` ends up at `<skills folder>/caveman-comments/SKILL.md`. `~` is your home folder.
+
+| Agent | User skills folder | Project skills folder |
+|---|---|---|
+| Claude Code | `~/.claude/skills` | `.claude/skills` |
+| OpenAI Codex | `~/.agents/skills` | `.agents/skills` |
+| Google Antigravity | `~/.gemini/config/skills` | `.agents/skills` |
+| GitHub Copilot | `~/.copilot/skills` | `.github/skills` |
+| Cursor | `~/.cursor/skills` | `.cursor/skills` |
+| Windsurf (Devin Desktop) | `~/.config/devin/skills` | `.devin/skills` |
+| Gemini CLI | `~/.gemini/skills` | `.gemini/skills` |
+
+These are the folders `install.py` uses, taken from vendor documentation in [HOSTS.md](HOSTS.md). Several hosts also
+read `.agents/skills` in a project. A manual copy adds no always-on rule; the agent loads the skill when its
+description fits. To update, replace the folder. To remove, delete it.
+
+For Ollama and other tools that cannot read skill folders, paste the text of `SKILL.md` and `references/style.md` into
+the system prompt, or let `install.py --agent generic` build the prompt files for you ([below](#generic-and-ollama)).
+
+## A specific version
+
+Releases are listed at <https://github.com/lostabet/caveman-comments/releases>. Each release page offers the source of
+that exact version as `.zip` and `.tar.gz` archives. Once the `v0.1.0-alpha.1` release is published, its archive is:
+
+    https://github.com/lostabet/caveman-comments/archive/refs/tags/v0.1.0-alpha.1.zip
+
+Unpack it, then use the [manual install](#manual-install) or [`install.py`](#installpy) from the unpacked folder. In a
+clone, `git checkout v0.1.0-alpha.1` selects the same version.
+
+## Offline
+
+Neither the manual install nor `install.py` uses the network. On a machine with network access, download a release
+archive or make a clone, and carry it to the offline machine. Then copy `skills/caveman-comments/` by hand, or run
+`install.py` from that folder. `install.py` needs only Python 3.9 or newer and its standard library.
+
+## git clone
+
+    git clone https://github.com/lostabet/caveman-comments
+    cd caveman-comments
+
+The clone holds the skill, `install.py`, the tests and the documents. It tracks the latest development state, which can
+be newer than the latest release. Run `git pull` to bring it up to date, then install again with your method.
+
+## install.py
+
+`install.py` is an optional alternative, not an obsolete one. Use it when you:
+
+- work offline, or without Node.js;
+- want an explicit always-on rule that tells your agent to use the skill in every session;
+- want a system prompt file for Ollama or another tool that cannot read skill folders (`--agent ollama`).
+
 From a clone of this repository, with Python 3.9 or newer (`python3`, `python` or `py`):
 
     python3 install.py --agent claude
@@ -114,3 +209,56 @@ the committed `.install.json` tells it what was installed. Committing that remov
 Use the same `--scope` or `--project` as at install. Uninstall removes the rule it added and, when no other agent
 shares the folder (`codex` and `antigravity` share `.agents/skills` in a project), the skill and the empty folders it
 made. Files you edited or added are left and named. Comments already written into your code are not changed back.
+
+Uninstall works from what `.install.json` lists, so it also removes an install made by an earlier version of
+`install.py`, including the earlier rule text and skill files that are no longer part of the skill. Installing again
+over such an install updates it in place.
+
+## Updates and removal
+
+Update and remove with the method you installed with.
+
+| Method | Update | Remove |
+|---|---|---|
+| `npx skills add` | run the same command again, or the tool's update command (`npx skills --help`) | the tool's remove command |
+| Claude Code plugin | the `/plugin` menu | the `/plugin` menu |
+| Manual install | replace the `caveman-comments` folder | delete the `caveman-comments` folder |
+| `install.py` | run the same install line from a newer clone or release | `install.py uninstall` with the same options |
+| Release download or clone | get the newer release or `git pull`, then reinstall | remove the folder you unpacked or cloned; the installed skill stays until removed as above |
+
+Removing the skill never changes comments your agent already wrote.
+
+## Next to `npx skills add`
+
+- `install.py` does not overwrite a `caveman-comments` skill folder that it did not create, such as one from
+  `npx skills add`. Install refuses and changes nothing. In user scope a linked skill folder is also refused.
+- `install.py uninstall` leaves such a folder in place and says so. Remove it with the tool that put it there.
+- When `install.py` installs and finds a `caveman-comments` skill that it did not create in another skills folder
+  from the tables above, it names that folder. An agent that reads both folders may load the skill twice, so keep
+  one copy.
+- Uninstall does not touch other skills, other rule files, settings files, or your text outside the
+  `caveman-comments` marks.
+
+To switch from `install.py` to `npx skills add`, uninstall first with the same `--agent` and `--scope` or `--project`,
+then run `npx skills add`:
+
+    python3 install.py uninstall --agent claude
+    npx skills add lostabet/caveman-comments
+
+## Known limitations
+
+- `npx skills add` and the Claude Code plugin have live results only from a local clone. Installing or updating from
+  GitHub and release downloads have not yet been tried. `skills update` does not update an install from a local path.
+  `install.py` is covered by automated tests, and Claude Code with a project-scope `install.py` install has live
+  results.
+- Gemini CLI asks you to allow a skill before it activates it, and its consumer service has ended.
+- Cursor has no file for user rules, so a user-scope `install.py` install prints the rule for you to paste.
+- Ollama and other tools that cannot read skill folders need the prompt loaded by hand.
+- Testing was on Linux, including WSL. macOS and native Windows have no live result. Host by host:
+  [COMPATIBILITY.md](COMPATIBILITY.md).
+
+## Help and feedback
+
+- Install problems: open a [compatibility issue](https://github.com/lostabet/caveman-comments/issues/new/choose).
+- Questions: [GitHub Discussions](https://github.com/lostabet/caveman-comments/discussions).
+- Security vulnerabilities: report them privately, as [SECURITY.md](../SECURITY.md) explains, not in a public issue.

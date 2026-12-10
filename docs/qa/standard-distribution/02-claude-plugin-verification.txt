@@ -1,0 +1,15 @@
+$ python3 markdown_toc.py sample.md --max-depth 2
+- [My Project](#my-project)
+  - [Installation](#installation)
+  - [Usage](#usage-1)
+  - [Usage](#usage-2)
+  - [Usage 1](#usage-1-1)
+  - [API: `parse_file()` & **friends**!](#api-parse_file--friends)
+  - [Setext Title](#setext-title)
+  - [Café & naïve — Unicode 🚀](#café--naïve--unicode-)
+[exit 0]
+$ python3 markdown_toc.py --in-place sample.md (second run)
+updated table of contents in <tmp>/s.md
+[exit 0]
+$ python3 -m doctest markdown_toc.py
+ok

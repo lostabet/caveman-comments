@@ -2,23 +2,61 @@
 
 The product is a two-file skill and an installer.
 
-    skill/caveman-comments/
+    skills/caveman-comments/
       SKILL.md              what the agent is told: scope, how to write, examples, what to leave alone
       references/style.md   voice and accuracy detail
     install.py              puts the skill and an always-on rule where an agent looks; takes them out again
+    .claude-plugin/
+      plugin.json           Claude Code plugin manifest; points at skills/caveman-comments
+      marketplace.json      Claude Code marketplace listing this repository as one plugin
+    site/                   the website: index.html, style.css, and CNAME for the custom domain
 
 There is no runtime. After installation, your agent reads the text and writes comments itself. Nothing parses,
 checks or rewrites source files.
 
 ## Portability
 
-`skill/caveman-comments/` is independent of any agent or model vendor. Its front matter uses only `name`,
-`description` and `license`, and its text names no vendor feature. Everything specific to a host lives in
-`install.py`.
+`skills/caveman-comments/` is the one canonical copy of the skill and is independent of any agent or model vendor.
+Its front matter follows the [Agent Skills specification](https://agentskills.io/specification) and uses only
+`name`, `description`, `license` and `metadata` (`author`, `version`); its text names no vendor feature.
+Everything specific to a host lives in `install.py` or in `.claude-plugin/`.
+
+The `description` is what an agent sees before it loads the skill, so it says when the skill applies: whenever the
+agent creates, modifies, maintains or documents source code. It also says what stays normal English, so the skill is
+not taken as a rule for chat or standalone docs. It must stay at or under 1024 characters.
+
+## Claude Code plugin
+
+`.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` are meant to let Claude Code add this repository
+as a marketplace and install it as a plugin. The tests check their shape offline; installing through them has not yet
+been tried in a live Claude Code session. Both list `./skills/caveman-comments` as the plugin's only skill. They hold
+no copy of `SKILL.md`, so there is nothing to keep in sync. `install.py` does not read them.
+
+## Distribution
+
+One folder, many ways to get it. Every method delivers the same `skills/caveman-comments/`; none keeps a copy of its
+own, so there is nothing to keep in sync.
+
+| Method | What it reads | Adds an always-on rule |
+|---|---|---|
+| `npx skills add lostabet/caveman-comments` (recommended) | `skills/caveman-comments/`, found by the standard layout | no |
+| Claude Code plugin | `.claude-plugin/marketplace.json` and `plugin.json`, which point at the folder | no |
+| Manual copy into a host's skills folder | the folder itself | no |
+| `install.py` (optional) | the folder, plus host paths from [HOSTS.md](HOSTS.md) | yes, except with `--no-rules` |
+| GitHub release archive, `git clone` | the whole repository at one version, then one of the methods above | depends on that method |
+
+The standard tool comes first because it is how other skills are installed and it needs no project-specific code. The
+other methods stay because users have different needs: no Node.js, no network, an explicit always-on rule, a pinned
+version, or a tool such as Ollama that cannot read skill folders. Removing one of them would take that choice away.
+
+The website at `caveman-comments.lostabet.dev` is the static page in `site/`. `site/CNAME` names that domain for
+GitHub Pages; the DNS records and the Pages settings are managed outside this repository.
+
+Which hosts and operating systems are verified, expected, host-limited or untested: [COMPATIBILITY.md](COMPATIBILITY.md).
 
 ## How the skill gets used
 
-Hosts load a skill on demand, so the installer also writes a short rule that the host reads in every session. The rule
+Hosts load a skill on demand, so `install.py` also writes a short rule that the host reads in every session. The rule
 points at the installed `SKILL.md` and repeats the scope: source-code comments only, everything else in normal
 English, off where `.caveman.json` says `"enabled": false`.
 

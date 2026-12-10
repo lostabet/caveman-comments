@@ -1,0 +1,155 @@
+# Claude Code native plugin via local marketplace. cwd=project/, HOME=home/ (empty, no credentials needed for install). Source: snapshot of 928aa61.
+$ claude plugin validate <uat>/standard-distribution/source
+Validating marketplace manifest: <uat>/standard-distribution/source/.claude-plugin/marketplace.json
+
+Provides:
+
+  ❯ skills: caveman-comments:caveman-comments
+
+Runs:
+
+  ❯ entries: caveman-comments pathsNotRead ./skills/caveman-comments
+
+Hosts not read for: skills (1)
+
+Plugin directory checks for <uat>/standard-distribution/source. The plugin directory is the catalog that plugins are submitted to; this is a subset of what it runs.
+
+⚠ Found 1 plugin directory warning:
+
+  ❯ .claude-plugin/plugin.json icon: No icon (ICON_MISSING). No icon found in the plugin. The validator looked for `icon` in plugin.json and for a file at .claude-plugin/icon.png or .svg, assets/icon.png or .svg, or a similar path.
+    Fix: Add a square PNG to the plugin folder at .claude-plugin/icon.png, or set `icon` in plugin.json to the path of a square PNG or JPEG in the plugin: 512 to 2048 px on each side, under 2 MB. SVG and WebP are not accepted. That file may become the listing icon only once: the first time the plugin is saved or submitted in the developer portal. Adding or changing it later does not change the icon.
+
+About these checks:
+
+  ❯ This folder also holds a marketplace manifest. The plugin directory treats such a folder as a plugin, so these checks cover only the plugin in this folder. To check another plugin that the marketplace lists, run validate on that plugin's folder.
+
+These plugin directory checks do not change the result below.
+
+The directory also runs a safety scan and a policy review that this command does not.
+
+ℹ Advice (does not change the verdict):
+
+  ❯ <uat>/standard-distribution/source/README.md: This README has no line that installs "caveman-comments" from a marketplace. Add the install line, which works in one step on Claude Code 2.1.275 or later. In it, replace <owner>/<repo> with the repository that holds the marketplace.
+      /plugin install caveman-comments --marketplace <owner>/<repo>
+
+✔ Validation passed
+[exit 0]
+
+$ claude plugin marketplace add <uat>/standard-distribution/source
+Adding marketplace…✔ Successfully added marketplace: caveman-comments (declared in user settings)
+[exit 0]
+
+$ claude plugin marketplace list
+Configured marketplaces:
+
+  ❯ anthropic-plugin-directory
+    Source: Built in (Anthropic Directory)
+
+  ❯ caveman-comments
+    Source: Folder (<uat>/standard-distribution/source)
+
+[exit 0]
+
+$ claude plugin install caveman-comments@caveman-comments
+Installing plugin "caveman-comments@caveman-comments"...✔ Successfully installed plugin: caveman-comments@caveman-comments (scope: user)
+[exit 0]
+
+$ claude plugin list
+Installed plugins:
+
+  ❯ caveman-comments@caveman-comments
+    Version: 0.1.0-alpha.1
+    Read from: <uat>/standard-distribution/source
+    Scope: user
+    Status: ✔ enabled
+
+Built-in plugins:
+
+  ❯ cc-plugin-agents-md@builtin
+    Status: ✔ enabled
+
+  ❯ cc-plugin-plugin-authoring@builtin
+    Status: ✔ enabled
+
+  ❯ cc-plugin-privacy@builtin
+    Status: ✔ enabled
+
+  ❯ cc-plugin-telemetry@builtin
+    Status: ✔ enabled
+
+  ❯ cc-plugin-verbs@builtin
+    Status: ✔ enabled
+
+[exit 0]
+
+$ find home/.claude/plugins -maxdepth 6 | grep -v '/\.git/'
+home/.claude/plugins
+home/.claude/plugins/cache
+home/.claude/plugins/cache/caveman-comments
+home/.claude/plugins/cache/caveman-comments/caveman-comments
+home/.claude/plugins/cache/caveman-comments/caveman-comments/0.1.0-alpha.1
+home/.claude/plugins/cache/caveman-comments/caveman-comments/0.1.0-alpha.1/.claude-plugin
+home/.claude/plugins/cache/caveman-comments/caveman-comments/0.1.0-alpha.1/.claude-plugin/marketplace.json
+home/.claude/plugins/cache/caveman-comments/caveman-comments/0.1.0-alpha.1/.claude-plugin/plugin.json
+home/.claude/plugins/cache/caveman-comments/caveman-comments/0.1.0-alpha.1/CHANGELOG.md
+home/.claude/plugins/cache/caveman-comments/caveman-comments/0.1.0-alpha.1/CODE_OF_CONDUCT.md
+home/.claude/plugins/cache/caveman-comments/caveman-comments/0.1.0-alpha.1/CONTRIBUTING.md
+home/.claude/plugins/cache/caveman-comments/caveman-comments/0.1.0-alpha.1/DEVELOPMENT_HISTORY.md
+home/.claude/plugins/cache/caveman-comments/caveman-comments/0.1.0-alpha.1/LICENSE
+home/.claude/plugins/cache/caveman-comments/caveman-comments/0.1.0-alpha.1/LICENSES
+home/.claude/plugins/cache/caveman-comments/caveman-comments/0.1.0-alpha.1/LICENSES/MIT.txt
+home/.claude/plugins/cache/caveman-comments/caveman-comments/0.1.0-alpha.1/README.md
+home/.claude/plugins/cache/caveman-comments/caveman-comments/0.1.0-alpha.1/REUSE.toml
+home/.claude/plugins/cache/caveman-comments/caveman-comments/0.1.0-alpha.1/SECURITY.md
+home/.claude/plugins/cache/caveman-comments/caveman-comments/0.1.0-alpha.1/THIRD_PARTY_NOTICES.md
+home/.claude/plugins/cache/caveman-comments/caveman-comments/0.1.0-alpha.1/changes
+home/.claude/plugins/cache/caveman-comments/caveman-comments/0.1.0-alpha.1/changes/README.md
+home/.claude/plugins/cache/caveman-comments/caveman-comments/0.1.0-alpha.1/changes/alpha-expectations-and-links.md
+home/.claude/plugins/cache/caveman-comments/caveman-comments/0.1.0-alpha.1/changes/community-feedback-setup.md
+home/.claude/plugins/cache/caveman-comments/caveman-comments/0.1.0-alpha.1/changes/dev-history.md
+home/.claude/plugins/cache/caveman-comments/caveman-comments/0.1.0-alpha.1/changes/docs-alpha.md
+home/.claude/plugins/cache/caveman-comments/caveman-comments/0.1.0-alpha.1/changes/docs-documentation-first.md
+home/.claude/plugins/cache/caveman-comments/caveman-comments/0.1.0-alpha.1/changes/docs-history-complete.md
+home/.claude/plugins/cache/caveman-comments/caveman-comments/0.1.0-alpha.1/changes/docs-roles-and-attribution.md
+home/.claude/plugins/cache/caveman-comments/caveman-comments/0.1.0-alpha.1/changes/docs-token-redaction.md
+home/.claude/plugins/cache/caveman-comments/caveman-comments/0.1.0-alpha.1/changes/docs-ug-convention.md
+home/.claude/plugins/cache/caveman-comments/caveman-comments/0.1.0-alpha.1/changes/installer-simple.md
+home/.claude/plugins/cache/caveman-comments/caveman-comments/0.1.0-alpha.1/changes/live-agent-acceptance.md
+home/.claude/plugins/cache/caveman-comments/caveman-comments/0.1.0-alpha.1/changes/live-agent-preservation-check.md
+home/.claude/plugins/cache/caveman-comments/caveman-comments/0.1.0-alpha.1/changes/live-agent-recalibration-check.md
+home/.claude/plugins/cache/caveman-comments/caveman-comments/0.1.0-alpha.1/changes/qa-history-complete-table.md
+home/.claude/plugins/cache/caveman-comments/caveman-comments/0.1.0-alpha.1/changes/qa-history.md
+home/.claude/plugins/cache/caveman-comments/caveman-comments/0.1.0-alpha.1/changes/qa-methodology-and-controlled-test.md
+home/.claude/plugins/cache/caveman-comments/caveman-comments/0.1.0-alpha.1/changes/skill-clarity-recalibration.md
+home/.claude/plugins/cache/caveman-comments/caveman-comments/0.1.0-alpha.1/changes/skill-creative-reset.md
+home/.claude/plugins/cache/caveman-comments/caveman-comments/0.1.0-alpha.1/changes/skill-example-fixes.md
+$ claude plugin uninstall caveman-comments@caveman-comments
+✔ Successfully uninstalled plugin: caveman-comments (scope: user)
+[exit 0]
+
+$ claude plugin list
+Built-in plugins:
+
+  ❯ cc-plugin-agents-md@builtin
+    Status: ✔ enabled
+
+  ❯ cc-plugin-plugin-authoring@builtin
+    Status: ✔ enabled
+
+  ❯ cc-plugin-privacy@builtin
+    Status: ✔ enabled
+
+  ❯ cc-plugin-telemetry@builtin
+    Status: ✔ enabled
+
+  ❯ cc-plugin-verbs@builtin
+    Status: ✔ enabled
+
+[exit 0]
+
+$ claude plugin marketplace remove caveman-comments
+✔ Successfully removed marketplace: caveman-comments
+[exit 0]
+
+$ ls home/.claude/plugins/cache
+caveman-comments

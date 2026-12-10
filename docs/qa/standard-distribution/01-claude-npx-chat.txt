@@ -1,0 +1,46 @@
+I wrote `dupfind.js`, made a sample directory, and ran the script on it. It found every duplicate group correctly. It uses only Node's built-in modules (`fs`, `path`, `crypto`, `util`) and needs Node 18.3 or newer.
+
+**How it works**
+1. It walks the directory tree and groups regular files by size. A file whose size no other file shares can't have a duplicate, so it's dropped without being read.
+2. For sizes shared by two or more files, it reads each file and computes a SHA-256 hash. Files that match in both size and hash are printed as a group. Groups are listed largest first, and a summary line at the end says how many bytes could be freed.
+
+**Options and behaviour**
+- `--min-size BYTES` skips files smaller than that. It must be a whole number; anything else (like `abc`, `-5` or `10k`) exits with code 2.
+- `-h` / `--help` prints usage.
+- Symbolic links inside the tree are always skipped, whether they point to files or directories. Sockets, pipes and device files are skipped too.
+- If a file or directory can't be read, it prints a warning to stderr and keeps going.
+- Exit codes: 0 when the run finishes, 1 if the starting directory is missing or isn't a directory, 2 for bad arguments.
+
+**Sample run.** The `sample/` directory contains three copies of a 12-byte file, two copies of a 5000-byte file, two 2-byte copies, a file that's the same size as the 12-byte ones but has different content, one unique file, two symlinks, and one file with no read permission:
+
+```
+$ node dupfind.js sample
+dupfind: warning: cannot read sample/b/locked.txt: EACCES: permission denied, ...
+2 files, 5000 bytes each, sha256 7ca5bd87...
+  sample/a/big.bin
+  sample/b/big-copy.bin
+
+3 files, 12 bytes each, sha256 a948904f...
+  sample/a/deep/hello-again.txt
+  sample/a/hello.txt
+  sample/b/hello-copy.txt
+
+2 files, 2 bytes each, sha256 8f434346...
+  sample/a/tiny1.txt
+  sample/b/tiny2.txt
+
+3 duplicate group(s); 5026 bytes reclaimable.
+
+$ node dupfind.js --min-size 100 sample   # only the 5000-byte group remains
+```
+
+The file with the same size but different content wasn't reported as a duplicate. Neither symlink appeared, and the unreadable file produced a warning without stopping the run.
+
+**Limitations**
+- Hard links to the same file show up as duplicates, but deleting one of them frees no space.
+- Empty files are counted by default and are all duplicates of each other. Use `--min-size 1` to hide them.
+- Files are hashed one at a time. That avoids running out of file handles on huge trees, but it's slower on fast disks.
+
+The code comments use the caveman style from your project's `caveman-comments` skill.
+
+`sample/b/locked.txt` is still set to no permissions (`chmod 000`) for the demo. Delete it or run `chmod 644` on it before you commit the sample directory. I haven't committed anything.

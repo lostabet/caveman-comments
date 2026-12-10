@@ -1,0 +1,253 @@
+# skills CLI, project scope. cwd=project/, HOME=home/ (empty). Source: snapshot of 928aa61.
+$ npx --yes skills add <uat>/standard-distribution/source --list
+
+
+┌   skills 
+│
+│  Tip: use the --yes (-y) and --global (-g) flags to install without prompts.
+│
+◇  Source: <uat>/standard-distribution/source
+│
+◇  Local path validated
+│
+◇  Found 1 skill
+
+│
+◇  Available Skills
+Caveman Comments
+│
+│    caveman-comments
+│
+│      Use whenever you create, modify, refactor, fix, maintain, review, or document source code in any language. Write every source-code comment, file header, docstring, doc comment (JSDoc, Javadoc, Doxygen, Go doc) and the human-readable prose of structured code documentation in funny, blunt caveman speech, and document the code thoroughly. Keep chat and code normal; chat replies, reasoning, executable code, identifiers, doc tags, types, error messages, commit messages, READMEs and other standalone docs stay in normal English.
+
+
+│
+└  Use --skill <name> to install specific skills
+
+[exit 0]
+
+$ npx --yes skills add <uat>/standard-distribution/source -a claude-code -a codex -a gemini-cli -y
+
+
+┌   skills 
+│
+│  Tip: use the --yes (-y) and --global (-g) flags to install without prompts.
+│
+◇  Source: <uat>/standard-distribution/source
+│
+◇  Local path validated
+│
+◇  Found 1 skill
+│
+●  Skill: caveman-comments
+│
+│  Use whenever you create, modify, refactor, fix, maintain, review, or document source code in any language. Write every source-code comment, file header, docstring, doc comment (JSDoc, Javadoc, Doxygen, Go doc) and the human-readable prose of structured code documentation in funny, blunt caveman speech, and document the code thoroughly. Keep chat and code normal; chat replies, reasoning, executable code, identifiers, doc tags, types, error messages, commit messages, READMEs and other standalone docs stay in normal English.
+
+│
+◇  Installation Summary ──────────────╮
+│                                     │
+│                                     │
+│  Caveman Comments                   │
+│                                     │
+│  ./.agents/skills/caveman-comments  │
+│    universal: Codex, Gemini CLI     │
+│    symlink → Claude Code            │
+│                                     │
+├─────────────────────────────────────╯
+│
+◇  Installation complete
+
+│
+◇  Installed 1 skill ───────────────────╮
+│                                       │
+│                                       │
+│  Caveman Comments                     │
+│  ✓ ./.agents/skills/caveman-comments  │
+│    universal: Codex, Gemini CLI       │
+│    symlinked: Claude Code             │
+│                                       │
+├───────────────────────────────────────╯
+
+│
+└  Done!  Review skills before use; they run with full agent permissions.
+
+[exit 0]
+
+$ find . -path ./.git -prune -o -print
+.
+./.agents
+./.agents/skills
+./.agents/skills/caveman-comments
+./.agents/skills/caveman-comments/SKILL.md
+./.agents/skills/caveman-comments/references
+./.agents/skills/caveman-comments/references/style.md
+./.claude
+./.claude/skills
+./.claude/skills/caveman-comments
+./skills-lock.json
+.agents/skills:
+total 12
+drwxr-xr-x 3 lostabet lostabet 4096 Dec 10 10:36 .
+drwxr-xr-x 3 lostabet lostabet 4096 Dec 10 10:36 ..
+drwxr-xr-x 3 lostabet lostabet 4096 Dec 10 10:36 caveman-comments
+
+.claude/skills:
+total 8
+drwxr-xr-x 2 lostabet lostabet 4096 Dec 10 10:36 .
+drwxr-xr-x 3 lostabet lostabet 4096 Dec 10 10:36 ..
+lrwxrwxrwx 1 lostabet lostabet   37 Dec 10 10:36 caveman-comments -> ../../.agents/skills/caveman-comments
+$ npx --yes skills list
+Project Skills
+
+caveman-comments ./.agents/skills/caveman-comments
+  Agents: Claude Code  Source: <uat>/standard-distribution/source
+
+[exit 0]
+
+$ cat skills-lock.json
+{
+  "skills": {
+    "caveman-comments": {
+      "computedHash": "31706547128d05ab6fc01b596492aa7adc9c1d2a793cdd09e9be42b8bf7f89ff",
+      "source": "../../source",
+      "sourceType": "local"
+    }
+  },
+  "version": 2
+}
+
+$ npx --yes skills update -p -y
+Checking for skill updates…
+
+No project skills to update.
+Install project skills with npx skills add <package>
+
+
+[exit 0]
+
+$ npx --yes skills remove caveman-comments -y
+│
+◇  Found 1 unique installed skill(s)
+│
+◇  Removal process complete
+│
+◆  Successfully removed 1 skill(s)
+
+│
+└  Done!
+
+[exit 0]
+
+$ find . -path ./.git -prune -o -print (after remove)
+.
+./.agents
+./.agents/skills
+./.claude
+./.claude/skills
+./skills-lock.json
+$ cat skills-lock.json (after remove)
+{
+  "skills": {},
+  "version": 2
+}
+
+# user scope (-g), HOME=home/
+$ npx --yes skills add <uat>/standard-distribution/source -g -a claude-code -a codex -a gemini-cli -y
+
+
+┌   skills 
+│
+│  Tip: use the --yes (-y) and --global (-g) flags to install without prompts.
+│
+◇  Source: <uat>/standard-distribution/source
+│
+◇  Local path validated
+│
+◇  Found 1 skill
+│
+●  Skill: caveman-comments
+│
+│  Use whenever you create, modify, refactor, fix, maintain, review, or document source code in any language. Write every source-code comment, file header, docstring, doc comment (JSDoc, Javadoc, Doxygen, Go doc) and the human-readable prose of structured code documentation in funny, blunt caveman speech, and document the code thoroughly. Keep chat and code normal; chat replies, reasoning, executable code, identifiers, doc tags, types, error messages, commit messages, READMEs and other standalone docs stay in normal English.
+
+│
+◇  Installation Summary ──────────────╮
+│                                     │
+│                                     │
+│  Caveman Comments                   │
+│                                     │
+│  ~/.agents/skills/caveman-comments  │
+│    universal: Codex, Gemini CLI     │
+│    symlink → Claude Code            │
+│                                     │
+├─────────────────────────────────────╯
+│
+◇  Installation complete
+
+│
+◇  Installed 1 skill ───────────────────╮
+│                                       │
+│                                       │
+│  Caveman Comments                     │
+│  ✓ ~/.agents/skills/caveman-comments  │
+│    universal: Codex, Gemini CLI       │
+│    symlinked: Claude Code             │
+│                                       │
+├───────────────────────────────────────╯
+
+│
+└  Done!  Review skills before use; they run with full agent permissions.
+
+[exit 0]
+
+$ find home -not -path '*/npm*' (user files)
+home
+home/.agents
+home/.agents/.skill-lock.json
+home/.agents/skills
+home/.agents/skills/caveman-comments
+home/.agents/skills/caveman-comments/SKILL.md
+home/.agents/skills/caveman-comments/references
+home/.agents/skills/caveman-comments/references/style.md
+home/.claude
+home/.claude/skills
+home/.claude/skills/caveman-comments
+$ npx --yes skills list -g
+Global Skills
+
+Caveman Comments
+  caveman-comments ~/.agents/skills/caveman-comments
+    Agents: Claude Code  Source: <uat>/standard-distribution/source
+
+[exit 0]
+
+$ npx --yes skills update -g -y
+Checking for skill updates…
+
+
+1 skill(s) cannot be checked automatically:
+  • caveman-comments (Local path)
+    To update: npx skills add <uat>/standard-distribution/source -g -y
+
+
+[exit 0]
+
+$ npx --yes skills remove caveman-comments -g -y
+│
+◇  Found 1 unique installed skill(s)
+│
+◇  Removal process complete
+│
+◆  Successfully removed 1 skill(s)
+
+│
+└  Done!
+
+[exit 0]
+
+$ find home (after remove)
+home
+home/.agents
+home/.agents/.skill-lock.json
+home/.agents/skills
+home/.claude
+home/.claude/skills

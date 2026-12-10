@@ -4,7 +4,7 @@ import os
 import re
 import unittest
 
-SKILL = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "skill", "caveman-comments")
+SKILL = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "skills", "caveman-comments")
 
 
 def read(*parts):

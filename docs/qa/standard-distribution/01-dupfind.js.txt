@@ -1,0 +1,308 @@
+#!/usr/bin/env node
+/**
+ * dupfind.js — find twin files in cave.
+ *
+ * What thing do:
+ *   Walk all folders under one start dir. Find files with exact same bytes.
+ *   Print each pile of twin files so Ug can look and decide what to smash.
+ *   Tool only read. Tool never delete, move, or change any file.
+ *
+ * How thing work (two step, cheap step first):
+ *   1. Walk tree. Write down size of every plain file. Files with size no one
+ *      else have cannot be twin, so throw away fast with no reading.
+ *   2. For each size that two or more files share, read whole file and make
+ *      SHA-256 hash. Same size + same hash = twin. Print twin piles.
+ *   Size check is free (come from lstat). Hash is costly (read every byte),
+ *   so hash only files that still maybe twin.
+ *
+ * Usage:
+ *   node dupfind.js [--min-size BYTES] [DIR]
+ *     DIR              start dir. If Ug give none, use "." (current dir).
+ *     --min-size BYTES skip files smaller than BYTES. Must be whole number
+ *                      >= 0. Default 0, so empty files count too (all empty
+ *                      files are twins of each other). Ug use --min-size 1
+ *                      to hide them.
+ *     -h, --help       show help and leave.
+ *
+ * Exit codes:
+ *   0  run done (twins found or not). Warnings may still be on stderr.
+ *   1  start DIR missing or not a dir.
+ *   2  Ug give bad arguments.
+ *
+ * Rules about strange things:
+ *   - Symbolic links: skipped always, both link-to-file and link-to-dir.
+ *     Reason: no follow means no loop forever, and no count same file twice.
+ *   - Not-plain things (sockets, FIFOs, devices): skipped. Reading FIFO
+ *     could block forever.
+ *   - Cannot read file or dir (no permission, vanished mid-run, etc.):
+ *     print warning to stderr, keep going. One bad rock no stop whole hunt.
+ *   - Hard links: two names for same inode have same bytes, so they show up
+ *     as twins. That is true, but deleting one no save space. Ug beware.
+ *
+ * Needs: only Node built-in modules (fs, path, crypto, util). Node 18.3+
+ * for util.parseArgs. No npm install.
+ *
+ * Output goes to stdout. Warnings go to stderr, so Ug can pipe output clean.
+ */
+'use strict';
+
+const fs = require('node:fs');
+const fsp = require('node:fs/promises');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const { parseArgs } = require('node:util');
+
+/** Help text. Show when Ug ask with --help or give bad args. */
+const USAGE = `Usage: node dupfind.js [--min-size BYTES] [DIR]
+
+Find duplicate files under DIR (default: current directory).
+Files are grouped by size, then confirmed with a SHA-256 hash.
+
+Options:
+  --min-size BYTES  Ignore files smaller than BYTES (default: 0)
+  -h, --help        Show this help
+`;
+
+/**
+ * Print warning to stderr. Used when one file or dir cannot be read, so hunt
+ * go on but Ug still know something got skipped.
+ *
+ * @param {string} msg - words to show after "warning:".
+ */
+function warn(msg) {
+  process.stderr.write(`dupfind: warning: ${msg}\n`);
+}
+
+/**
+ * Read command line, check it, give back clean options.
+ * On bad input, print problem + usage and leave with exit code 2.
+ * On --help, print usage and leave with exit code 0.
+ *
+ * @param {string[]} argv - args after "node dupfind.js".
+ * @returns {{ dir: string, minSize: number }} start dir and smallest size
+ *   (in bytes) worth looking at.
+ */
+function parseCli(argv) {
+  let parsed;
+  try {
+    parsed = parseArgs({
+      args: argv,
+      allowPositionals: true,
+      options: {
+        'min-size': { type: 'string' },
+        help: { type: 'boolean', short: 'h' },
+      },
+    });
+  } catch (err) {
+    // parseArgs throw on unknown flag or flag missing its value.
+    process.stderr.write(`dupfind: ${err.message}\n\n${USAGE}`);
+    process.exit(2);
+  }
+
+  const { values, positionals } = parsed;
+  if (values.help) {
+    process.stdout.write(USAGE);
+    process.exit(0);
+  }
+  if (positionals.length > 1) {
+    process.stderr.write(`dupfind: expected at most one directory, got ${positionals.length}\n\n${USAGE}`);
+    process.exit(2);
+  }
+
+  let minSize = 0;
+  if (values['min-size'] !== undefined) {
+    const raw = values['min-size'];
+    // Only plain digits allowed. No "1e3", no "-5", no "10k", no "1.5".
+    // Number() alone would let "1e3" and " 7 " sneak in, so check with regex.
+    if (!/^\d+$/.test(raw) || !Number.isSafeInteger(Number(raw))) {
+      process.stderr.write(`dupfind: --min-size must be a non-negative integer number of bytes, got "${raw}"\n`);
+      process.exit(2);
+    }
+    minSize = Number(raw);
+  }
+
+  return { dir: positionals[0] ?? '.', minSize };
+}
+
+/**
+ * Walk dir tree and sort plain files into piles by byte size.
+ *
+ * How walk go: use own stack, not recursion, so very deep trees no blow the
+ * JS call stack. Order of visit not matter, because result is map anyway.
+ *
+ * What get skipped:
+ *   - symlinks (Dirent says link; never followed, never counted),
+ *   - anything not plain file or dir (socket, FIFO, device),
+ *   - files smaller than minSize,
+ *   - dirs or files that throw on readdir/lstat (warn, then skip).
+ *
+ * Why lstat and not stat: lstat no follow links. Dirent already tell us
+ * about links, but file could get swapped for link between readdir and
+ * lstat. lstat check again, so swapped link still get skipped.
+ *
+ * @param {string} root - start dir.
+ * @param {number} minSize - smallest file size in bytes to keep.
+ * @returns {Promise<Map<number, string[]>>} size in bytes -> list of paths.
+ *   Includes sizes with only one file; caller throw those away.
+ */
+async function groupBySize(root, minSize) {
+  const bySize = new Map();
+  const stack = [root];
+
+  while (stack.length > 0) {
+    const dir = stack.pop();
+    let entries;
+    try {
+      entries = await fsp.readdir(dir, { withFileTypes: true });
+    } catch (err) {
+      warn(`cannot read directory ${dir}: ${err.message}`);
+      continue;
+    }
+
+    for (const entry of entries) {
+      const full = path.join(dir, entry.name);
+
+      if (entry.isSymbolicLink()) continue;
+      if (entry.isDirectory()) {
+        stack.push(full);
+        continue;
+      }
+      if (!entry.isFile()) continue;
+
+      let st;
+      try {
+        st = await fsp.lstat(full);
+      } catch (err) {
+        warn(`cannot stat ${full}: ${err.message}`);
+        continue;
+      }
+      // Second check: thing may have changed since readdir. See note above.
+      if (!st.isFile()) continue;
+      if (st.size < minSize) continue;
+
+      const list = bySize.get(st.size);
+      if (list) list.push(full);
+      else bySize.set(st.size, [full]);
+    }
+  }
+
+  return bySize;
+}
+
+/**
+ * Read whole file as stream and make SHA-256 hash of it.
+ * Stream mean big file no need to fit in memory; chunks go in hash one by one.
+ *
+ * @param {string} file - path to plain file.
+ * @returns {Promise<string>} hash as lowercase hex (64 chars).
+ * @throws {Error} if file cannot be opened or read (EACCES, ENOENT, EIO...).
+ *   Caller must catch and warn.
+ */
+function hashFile(file) {
+  return new Promise((resolve, reject) => {
+    const hash = crypto.createHash('sha256');
+    const stream = fs.createReadStream(file);
+    stream.on('error', reject);
+    stream.on('data', (chunk) => hash.update(chunk));
+    stream.on('end', () => resolve(hash.digest('hex')));
+  });
+}
+
+/**
+ * Take size piles, hash files in piles with 2+ members, give back twin groups.
+ *
+ * Files hashed one at a time, on purpose. Reason: no run out of file handles
+ * (EMFILE) on huge trees, and spinning disks hate many reads at once. Slower
+ * on fast SSD, but safe. If Ug want speed, Ug add small worker pool here.
+ *
+ * Unreadable file: warn and drop from pile. Rest of pile still checked.
+ *
+ * Note: file could change between size step and hash step. Then group might
+ * hold files whose size now differ. Tool no lock files, so this race is
+ * possible on live dirs. Ug run on quiet dirs for trust-worthy answer.
+ *
+ * @param {Map<number, string[]>} bySize - from groupBySize().
+ * @returns {Promise<Array<{ size: number, hash: string, files: string[] }>>}
+ *   twin groups, each with 2+ files. Biggest size first (most space to win),
+ *   then by hash so order is stable run to run. Files in group sorted by path.
+ */
+async function findDuplicates(bySize) {
+  const groups = [];
+
+  for (const [size, files] of bySize) {
+    // Lone file of its size cannot have twin. Skip, no read.
+    if (files.length < 2) continue;
+
+    const byHash = new Map();
+    for (const file of files) {
+      let digest;
+      try {
+        digest = await hashFile(file);
+      } catch (err) {
+        warn(`cannot read ${file}: ${err.message}`);
+        continue;
+      }
+      const list = byHash.get(digest);
+      if (list) list.push(file);
+      else byHash.set(digest, [file]);
+    }
+
+    for (const [hash, same] of byHash) {
+      if (same.length > 1) groups.push({ size, hash, files: same.sort() });
+    }
+  }
+
+  groups.sort((a, b) => b.size - a.size || a.hash.localeCompare(b.hash));
+  return groups;
+}
+
+/**
+ * Main hunt. Check start dir, run both steps, print results.
+ *
+ * Output shape, one block per twin group, blank line between blocks:
+ *   <N> files, <size> bytes each, sha256 <hash>
+ *     <path>
+ *     <path>
+ * Then one summary line: group count and bytes Ug could free by keeping only
+ * one copy per group (hard-link caveat in file header apply here too).
+ */
+async function main() {
+  const { dir, minSize } = parseCli(process.argv.slice(2));
+
+  // Start dir must exist and be real dir. stat (not lstat) here on purpose:
+  // if Ug point straight at symlink to dir, Ug clearly want that dir. Only
+  // links found *inside* tree get skipped.
+  try {
+    const st = await fsp.stat(dir);
+    if (!st.isDirectory()) {
+      process.stderr.write(`dupfind: not a directory: ${dir}\n`);
+      process.exit(1);
+    }
+  } catch (err) {
+    process.stderr.write(`dupfind: cannot access ${dir}: ${err.message}\n`);
+    process.exit(1);
+  }
+
+  const bySize = await groupBySize(dir, minSize);
+  const groups = await findDuplicates(bySize);
+
+  if (groups.length === 0) {
+    console.log('No duplicate files found.');
+    return;
+  }
+
+  let wasted = 0;
+  for (const g of groups) {
+    console.log(`${g.files.length} files, ${g.size} bytes each, sha256 ${g.hash}`);
+    for (const f of g.files) console.log(`  ${f}`);
+    console.log('');
+    wasted += g.size * (g.files.length - 1);
+  }
+  console.log(`${groups.length} duplicate group(s); ${wasted} bytes reclaimable.`);
+}
+
+// Last guard: any surprise error no caught above get printed plain, exit 1.
+main().catch((err) => {
+  process.stderr.write(`dupfind: ${err.stack || err}\n`);
+  process.exit(1);
+});

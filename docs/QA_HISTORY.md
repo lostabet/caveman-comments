@@ -739,6 +739,39 @@ on a local checkout. CI was not affected. The scan now skips files that git igno
 
 This is a record of what was produced, not creative approval.
 
+## Phase 11: standard distribution and other hosts
+
+The skill moved to `skills/caveman-comments/` and gained a Claude Code plugin manifest, so `npx skills add` and the
+plugin marketplace can install it. `install.py` became an optional alternative. The new install paths were tested live
+from a local clone, each in an empty `HOME`. Full outputs are in `docs/qa/standard-distribution/`; reading notes are in
+[COMPATIBILITY.md](COMPATIBILITY.md).
+
+- **Install paths:**
+  - `npx skills add`, `list` and `remove` work in project and user scope.
+  - The Claude Code plugin installs, runs and uninstalls.
+  - `install.py` and `npx skills add` do not leave a duplicate skill, and each tool removes only what it installed.
+- **Hosts:**
+  - Claude Code switched the skill on by itself with both the `npx` install and the plugin.
+  - Codex read the skill by itself: the first recorded live use outside Claude Code.
+  - Gemini CLI could not be tested: the account was refused (`IneligibleTierError`).
+
+Problems kept in the record:
+
+- `skills update` does not update an install from a local path. Installing from GitHub and updating from there are
+  untested until the skill folder is published.
+- The plugin copies the whole repository into Claude Code's plugin cache, and the cache stayed after uninstall.
+- Codex's documentation was thin. The file had a three-line header, short docstrings and two inline comments, so the
+  documentation-first standard was only partly met.
+- In `dupfind.js`, 8 of 12 lines with `Ug` used it for the tool's user or in a description, not as an instruction to
+  the reader. Props (`cave`, `rock`) appeared again in that file.
+- The first launch of the Gemini session was refused by the test operator's permission settings because it used
+  `--yolo`. It was re-run with edit-only approval and then failed at authentication.
+
+During the backlog run, two workers could not finish their tasks: one could not delete the old `skill/` folder, and
+one could not write under `.github/`. Both steps were finished by hand and verified.
+
+This is a record of what was produced, not creative approval.
+
 ## What this history does not show
 
 - No CI logs are stored. The Windows and macOS failures are inferred from the order and content of commits, not read

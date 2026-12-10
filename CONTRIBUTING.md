@@ -16,13 +16,22 @@ Do not add material from other projects unless its license allows it, and list i
 - **Refuse, do not guess.** When the installer is unsure about a user's file, it raises `Refused` and writes nothing.
 - Every source comment is short caveman: true, and mostly one-syllable words (code names in backticks are fine).
 - Every source file starts with `# SPDX-License-Identifier: MIT` (after a `#!` line, if there is one).
-- `skill/caveman-comments/` stays independent of any agent or model vendor.
+- `skills/caveman-comments/` stays independent of any agent or model vendor.
 - Add tests. Do not delete or weaken existing ones.
 - Add a change record as `changes/<id>.md`, in the format of [changes/README.md](changes/README.md). Do not edit
   `CHANGELOG.md`, `docs/FEATURES.md` or `docs/releases/`; the maintainer generates them from the change records.
 - Claim nothing you have not tested. Say what you did not test.
 
-Design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Style rules: [docs/LANGUAGE.md](docs/LANGUAGE.md).
+- Keep every install method working and documented: `npx skills add lostabet/caveman-comments` (recommended), the
+  Claude Code plugin, manual copy, `install.py`, release archives and `git clone`. They all deliver the one folder
+  `skills/caveman-comments/`; do not add a second copy of the skill for any of them.
+- When a method or host changes, update `README.md`, `docs/INSTALL.md`, `docs/COMPATIBILITY.md` and `site/index.html`
+  together. Mark a host or platform "verified" in the compatibility matrix only with a recorded live session.
+- Do not change `site/CNAME` (`caveman-comments.lostabet.dev`). DNS and the GitHub Pages domain setting belong to
+  the owner.
+
+Design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Style rules: [docs/LANGUAGE.md](docs/LANGUAGE.md). How to
+install for testing: [docs/INSTALL.md](docs/INSTALL.md).
 
 ## Run the tests
 

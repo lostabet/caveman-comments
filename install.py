@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: MIT
 # Put skill where host look for it. Take it out again. Host paths come from `docs/HOSTS.md`.
 # Plan all first, then write. One "no" means no file gets touched.
+# Main way in is `npx skills add`. This file is the spare way: no net, no Node, rule that is
+# on all the time, and text for an Ollama `Modelfile`.
 import argparse
 import hashlib
 import json
@@ -17,12 +19,14 @@ if sys.version_info < (3, 9):
     sys.exit("install.py needs Python 3.9 or newer")
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SOURCE = os.path.join(HERE, "skill", "caveman-comments")
+SOURCE = os.path.join(HERE, "skills", "caveman-comments")
 
 NAME = "caveman-comments"
 AGENTS = ("antigravity", "claude", "copilot", "codex", "cursor", "windsurf", "gemini", "generic")
 ALIASES = {"chatgpt": "codex", "devin": "windsurf", "ollama": "generic"}
 RECORD = ".install.json"  # What we put where. Sits with skill.
+NPX = "npx skills add lostabet/caveman-comments"  # The main way in.
+NOT_OURS = "it may come from `{}`; keep that copy and skip install.py, or remove it first".format(NPX)
 BEGIN = "<!-- caveman-comments:begin -->"
 END = "<!-- caveman-comments:end -->"
 _CAP = 16 * 1024 * 1024
@@ -436,7 +440,7 @@ def _check_skill_folder(spot):
     if spot.scope == "project":
         _no_links(spot.base, spot.skill)
     elif _is_link(spot.skill):
-        raise Refused(spot.skill + " is a link; it is not ours to change")
+        raise Refused("{} is a link; it is not ours to change. {}".format(spot.skill, NOT_OURS))
 
 
 def _in_skill(spot, name):
@@ -574,10 +578,35 @@ def _tell_of_usual(plan, spot):
                           .format(spot.usual))
 
 
+def _twins(spot):
+    # Skill of same name in some host spot we know, with no list from us. Some
+    # host reads more than one of these, so it may load the skill two times.
+    out = []
+    for agent in AGENTS:
+        try:
+            other = spot_for(agent, spot.scope, spot.base if spot.scope == "project" else None)
+        except (Refused, OSError):
+            continue
+        path = other.skill
+        if os.path.realpath(path) == os.path.realpath(spot.skill) or path in out:
+            continue
+        if os.path.isfile(os.path.join(path, "SKILL.md")) and not os.path.lexists(os.path.join(path, RECORD)):
+            out.append(path)
+    return out
+
+
+def _tell_of_twins(plan, spot):
+    for path in _twins(spot):
+        plan.notes.append(
+            "{} also holds a caveman-comments skill that this tool did not put there (it may come from `{}`). "
+            "An agent that reads both folders may load the skill twice; keep one copy.".format(path, NPX))
+
+
 def install(spot, rules=True):
     plan = Plan()
     plan.notes.extend(spot.notes)
     _tell_of_usual(plan, spot)
+    _tell_of_twins(plan, spot)
     _check_skill_folder(spot)
     if _overlap(SOURCE, spot.skill):
         raise Refused("the skill cannot be copied on top of its own source")
@@ -585,7 +614,7 @@ def install(spot, rules=True):
     fresh = record is None
     if fresh:
         if os.path.lexists(spot.skill) and (not os.path.isdir(spot.skill) or os.listdir(spot.skill)):
-            raise Refused(spot.skill + " is there and this tool did not put it; move it first")
+            raise Refused("{} is there and this tool did not put it; {}".format(spot.skill, NOT_OURS))
         record = _fresh()
     if any("hooks" in other for other in record["agents"].values()):
         raise Refused(spot.skill + " has hooks from an older build; uninstall with that build first")
@@ -680,9 +709,6 @@ def _tell(plan, spot, rules):
 # ---- take it out ----
 
 
-# ---- take it out ----
-
-
 def uninstall(spot):
     plan = Plan()
     _tell_of_usual(plan, spot)
@@ -730,7 +756,8 @@ def uninstall(spot):
     elif record:
         plan.notes.append("the skill folder was not put there for {}, so it stays".format(spot.agent))
     elif os.path.lexists(spot.skill):
-        plan.notes.append("left {}: no record says this tool put it there".format(spot.skill))
+        plan.notes.append("left {}: no record says this tool put it there. It may come from `{}`; "
+                          "remove it with the tool that put it there".format(spot.skill, NPX))
 
     if rest is not None:
         if not rest:
@@ -764,7 +791,20 @@ def _drop_folders(plan, spot, made, targets):
 def _parser():
     parser = argparse.ArgumentParser(
         prog="install.py",
-        description="Install or uninstall the Caveman Comments skill for one coding agent.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        description=(
+            "Install or uninstall the Caveman Comments skill for one coding agent.\n\n"
+            "Recommended: {}\n"
+            "install.py is an optional alternative. Use it when you want to work offline or without Node.js,\n"
+            "when you want an explicit always-on rule for your agent, or when you want a Modelfile system\n"
+            "prompt for Ollama (--agent ollama).".format(NPX)
+        ),
+        epilog=(
+            "Use one method per skills folder. install.py will not overwrite a skill folder it did not create\n"
+            "(for example one from npx skills add), and its uninstall removes only what its .install.json\n"
+            "lists. To switch from install.py to npx skills add, run `install.py uninstall` with the same\n"
+            "--agent and --scope first."
+        ),
     )
     parser.add_argument("action", nargs="?", choices=("install", "uninstall"), default="install")
     parser.add_argument(

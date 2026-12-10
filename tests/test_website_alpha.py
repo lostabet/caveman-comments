@@ -151,7 +151,7 @@ class FenceCase(unittest.TestCase):
         return " | ".join(words(item) for item in found[0].find("li"))
 
     def test_lists_match_skill(self):
-        skill = read("skill", "caveman-comments", "SKILL.md")
+        skill = read("skills", "caveman-comments", "SKILL.md")
         for cls, names in (
             ("caveman-scope", ("file headers", "function descriptions", "inline comments", "Python docstrings",
                                "JSDoc", "Javadoc", "Doxygen", "Go doc comments")),
@@ -180,7 +180,7 @@ class ClaimCase(unittest.TestCase):
         text = words(page())
         for line in ("Big words bad. Short words good. Code stays the same.",
                      "Install once. Code normally. Get caveman comments.", "0.1.0-alpha.1",
-                     "Only Claude Code has a live test, at project scope.", "nothing enforces it",
+                     "Only Claude Code and Codex have live tests, on Linux under WSL.", "nothing enforces it",
                      "without warranty of any kind", "version control"):
             with self.subTest(line=line):
                 self.assertIn(line, text)

@@ -88,7 +88,7 @@ class PlaceCase(Case):
                 skill = skills + "/caveman-comments"
                 for name in ("SKILL.md", "references/style.md"):
                     self.assertEqual(self.read(base, skill + "/" + name),
-                                     self.read(REPO, "skill/caveman-comments/" + name))
+                                     self.read(REPO, "skills/caveman-comments/" + name))
                 if rule:
                     text = self.read(base, rule)
                     self.assertIn("Active rule", text)
