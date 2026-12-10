@@ -82,8 +82,9 @@ class DepthCase(unittest.TestCase):
         for lang in ("python", "js", "c", "sh"):
             with self.subTest(lang=lang):
                 blocks = fences(text, lang)
-                # Need a thin sample and a full sample with SPDX header in each language.
-                self.assertTrue(any("SPDX-License-Identifier: MIT" in b for b in blocks))
+                # Need a thin sample and a full sample in each language. No license line in any sample:
+                # bot copy samples, and bot must not stamp a license on code that Ug did not ask for.
+                self.assertFalse(any("SPDX-License-Identifier" in b for b in blocks))
                 biggest = max(len(b.splitlines()) for b in blocks)
                 self.assertGreaterEqual(biggest, 10)
         self.assertIn("do not copy their phrases", text)

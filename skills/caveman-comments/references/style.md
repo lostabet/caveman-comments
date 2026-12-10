@@ -119,7 +119,6 @@ def load_settings(path):
 Enough:
 
 ```python
-# SPDX-License-Identifier: MIT
 '''Read app settings from TOML file and fill gaps with defaults.
 
 This file has one job: turn settings file on disk into plain dict that rest
@@ -173,7 +172,6 @@ function parseSyncArgs(argv) {
 Enough:
 
 ```js
-// SPDX-License-Identifier: MIT
 /**
  * Read command-line flags for the `sync` command and make sure they fit together.
  *
@@ -207,7 +205,6 @@ Too thin:
 Enough:
 
 ```c
-/* SPDX-License-Identifier: MIT */
 /**
  * @file ring.c
  * Fixed-size byte queue between serial port interrupt and main loop.
@@ -235,7 +232,6 @@ Enough:
 
 ```sh
 #!/bin/sh
-# SPDX-License-Identifier: MIT
 # Dump app database to dated file, then delete backups older than 14 days.
 #
 # Needs: pg_dump on PATH and PGPASSWORD set. Run from cron as: backup.sh /var/backups/app
@@ -243,5 +239,6 @@ Enough:
 # Exit 0: backup done. Exit 1: bad or missing arg. Exit 2: pg_dump fail, and then
 # old backups are NOT deleted, so last good copy stays.
 # Danger: last step deletes files. Ug check arg 1 points at right folder before first run.
+# Undo: none. Deleted backups are gone, so copy them off this host first if Ug need more than 14 days.
 set -eu
 ```
