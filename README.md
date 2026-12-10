@@ -137,7 +137,49 @@ A comment that only describes what the code does does not use Ug.
 
 | Caveman | Plain English |
 |---|---|
-| Grab files. Run one line. Want look first? Add `--dry-run`. | You need a clone of this repository and Python 3.9 or newer. The installer fetches nothing and has no dependencies. |
+| One line. Done. | The quick install is one command with the standard Agent Skills tool. |
+| Want other way? Many ways. You pick. | The other ways below are documented options, not leftovers. Pick the one that suits your setup. |
+
+### Quick install
+
+    npx skills add lostabet/caveman-comments
+
+This uses the open [Agent Skills](https://agentskills.io/specification) tool, which needs Node.js. It copies the
+standard `skills/caveman-comments/` folder into the skills folder of the agents you choose. It is the recommended
+way, and the one other skills use. This project has not yet recorded a live run of it; see
+[Known limitations](#early-alpha-what-to-expect).
+
+Then code as you normally do. Skills load on demand, so an agent uses the skill when its description fits the work,
+which for this skill is whenever it writes or changes source code. If you want an explicit rule that is on in every
+session, use `install.py` below.
+
+### Other ways to install
+
+| Method | Good for | Needs |
+|---|---|---|
+| `npx skills add lostabet/caveman-comments` | Most people, any supported agent | Node.js, network |
+| Claude Code plugin | Claude Code users who manage plugins in Claude Code | Claude Code, network |
+| Native skills folder (manual copy) | Any agent that reads Agent Skills folders, no tools at all | A copy of the files |
+| `install.py` (optional) | Offline use, no Node.js, an always-on rule, or Ollama | Python 3.9+ |
+| Release download | One exact version | A browser, or the release archive |
+| `git clone` | Following the latest changes, contributing | `git` |
+
+**Claude Code plugin.** This repository is also a Claude Code plugin marketplace. In Claude Code:
+
+    /plugin marketplace add lostabet/caveman-comments
+    /plugin install caveman-comments@caveman-comments
+
+The plugin points at the same `skills/caveman-comments/` folder. Installing through it has not yet been tried in a live
+session.
+
+**Native skills folder (manual install).** The skill is a plain folder that follows the Agent Skills standard. Copy
+`skills/caveman-comments/` (both files) into your agent's skills folder, for example `.claude/skills/` in your home
+folder for Claude Code, or `.agents/skills/` in your home folder for Codex. The folder for each agent is in [docs/INSTALL.md](docs/INSTALL.md#manual-install).
+Nothing else is needed.
+
+**`install.py` (optional).** Use it when you work offline, have no Node.js, want an explicit always-on rule, or want a
+system prompt file for Ollama. It needs Python 3.9 or newer, fetches nothing and has no dependencies. From a clone or
+an unpacked release:
 
     git clone https://github.com/lostabet/caveman-comments
     cd caveman-comments
@@ -145,16 +187,31 @@ A comment that only describes what the code does does not use Ug.
     python3 install.py --agent claude
 
 `--agent` takes `antigravity`, `claude`, `copilot`, `codex` (or `chatgpt`), `cursor`, `windsurf` (or `devin`),
-`gemini` or `generic` (or `ollama`). Use `python` or `py` if that is what your system calls Python.
+`gemini` or `generic` (or `ollama`). Use `python` or `py` if that is what your system calls Python. `--dry-run` lists
+what would change and changes nothing.
 
 By default this installs for your user account, with a short always-on rule, so new sessions in any project are asked
-to write caveman comments. Then code as you normally do. Two cases need one more step:
+to write caveman comments. Two cases need one more step:
 
 - **Cursor** has no file for user rules. Paste the rule the installer prints into Cursor's settings, or install into a
   project with `--project DIR`.
 - **`generic` and `ollama`** get a system prompt file that you load into your tool yourself.
 
-To turn it off in one project, put this in `.caveman.json` at the project root:
+Use one method per skills folder. `install.py` will not overwrite a copy that another tool put there.
+
+**A specific version.** Releases are listed on the
+[GitHub releases page](https://github.com/lostabet/caveman-comments/releases). Each release offers source archives of
+that exact version, for example
+`https://github.com/lostabet/caveman-comments/archive/refs/tags/v0.1.0-alpha.1.zip` once the `v0.1.0-alpha.1` release
+is published. In a clone, `git checkout v0.1.0-alpha.1` does the same.
+
+**Offline.** Download a release archive (or make a clone) on a machine with network access and carry it over. Then
+either copy `skills/caveman-comments/` into your agent's skills folder by hand, or run `install.py` from the unpacked
+folder. Neither step uses the network.
+
+### Turn it off in one project
+
+Put this in `.caveman.json` at the project root:
 
 ```json
 {"enabled": false}
@@ -162,16 +219,24 @@ To turn it off in one project, put this in `.caveman.json` at the project root:
 
 Comments that are already in your code are left alone, unless the agent changes the code they describe or you ask.
 
-Options and the files written for each agent: [docs/INSTALL.md](docs/INSTALL.md).
+All methods, options and the files written for each agent: [docs/INSTALL.md](docs/INSTALL.md).
 
-## Uninstall
+## Updates and removal
 
 | Caveman | Plain English |
 |---|---|
-| Take skill out. Your stuff stay. | Uninstall removes what the installer added. Files you edited or added are left in place and named. |
+| New skill? Get it same way you got it. Take skill out? Your stuff stay. | Update and remove with the method you installed with. Removing the skill leaves your own files in place. |
 
-    python3 install.py uninstall --agent claude --dry-run
-    python3 install.py uninstall --agent claude
+- **`npx skills add`:** run the same command again to get the latest version, and use the tool's own remove command
+  to take it out (`npx skills --help` lists its commands).
+- **Claude Code plugin:** update or uninstall it from the `/plugin` menu in Claude Code.
+- **Manual copy:** replace or delete the `caveman-comments` folder you copied.
+- **`install.py`:** run the install line again from a newer clone or release to update. To remove:
+
+      python3 install.py uninstall --agent claude --dry-run
+      python3 install.py uninstall --agent claude
+
+  Uninstall removes what the installer added. Files you edited or added are left in place and named.
 
 Comments your agent already wrote stay in your code.
 
@@ -198,8 +263,13 @@ What is stored on your computer: [docs/PRIVACY.md](docs/PRIVACY.md).
 |---|---|
 | One live bot try: Claude Code, in one project. Rest: paths from maker docs, not tried live. | Claude Code passed a short live test at project scope. For the other agents only installing and uninstalling is tested. |
 
-How well a model follows the style depends on the agent and model. Details:
-[docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
+The skill follows the Agent Skills standard, so these agents are expected to read it: Claude Code, OpenAI Codex,
+Google Antigravity, GitHub Copilot, Cursor and Windsurf (Devin Desktop). Gemini CLI asks you to allow a skill before it
+activates it. Ollama and other tools that cannot read skill folders need the system prompt that `install.py` writes.
+OpenCode is untested. "Expected" is not "tested": only Claude Code on Linux (including WSL) has a live result.
+
+How well a model follows the style depends on the agent and model. The full host and operating system matrix, with
+what is verified, expected, host-limited and untested: [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
 
 ## Early alpha: what to expect
 
@@ -221,6 +291,9 @@ Known limitations of this release:
   bend a fact, so review the diff as you would any generated text.
 - **No claim of universal compatibility.** Only Claude Code has a live test, at project scope. For the other agents
   only installing and uninstalling is tested; see [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
+
+Install methods not yet tried live: `npx skills add`, the Claude Code plugin, and installs on macOS and native
+Windows. Automated tests cover `install.py` on Linux, and CI is set up to run them on macOS and Windows.
 
 ## Feedback and security
 

@@ -107,6 +107,14 @@ pre {
 /* wrap long notes, so small screens show the whole thing */
 .example code { white-space: pre-wrap; }
 
+/* wide grid can slide, so small screens still show all of it */
+.table { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+caption { color: var(--soft); font-weight: 700; text-align: left; }
+th, td { padding: 0.25rem 0.5rem; border: 1px solid var(--line); text-align: left; }
+
+ul.methods > li { margin: 0.75rem 0; }
+
 dt { color: var(--soft); font-weight: 700; }
 dd { margin: 0 0 0.5rem; }
 

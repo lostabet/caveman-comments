@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>Caveman Comments: install once, get caveman code comments</title>
-<meta name="description" content="A small skill that asks your coding agent to write thorough source-code comments and docstrings in short, blunt caveman English. Chat, code and standalone docs stay normal. Early alpha 0.1.0-alpha.1.">
+<meta name="description" content="A small skill that asks your coding agent to write thorough source-code comments and docstrings in short, blunt caveman English. Chat, code and standalone docs stay normal. Install with npx skills add lostabet/caveman-comments. Early alpha 0.1.0-alpha.1.">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -35,6 +35,8 @@
     <li><a href="#docs-first">Documentation first</a></li>
     <li><a href="#examples">Before and after</a></li>
     <li><a href="#install">Install</a></li>
+    <li><a href="#updates">Updates and removal</a></li>
+    <li><a href="#compat">Compatibility</a></li>
     <li><a href="#scope">Scope</a></li>
     <li><a href="#safety">Safety and privacy</a></li>
     <li><a href="#alpha">Early alpha</a></li>
@@ -164,11 +166,47 @@ def get(key, fetch, max_tries=5):
 
 <section aria-labelledby="install">
   <h2 id="install">Install</h2>
-  <p class="plain">You need a clone of this repository and Python 3.9 or newer. The installer fetches nothing and has no dependencies. Use <code>python</code> or <code>py</code> if that is what your system calls Python.</p>
-  <p class="cave">Grab the files. Need <code>Python</code> 3.9 or up. Put-in tool grabs no more from the net. Your box may call it <code>python</code> or <code>py</code>.</p>
-  <pre tabindex="0"><code class="clone">git clone https://github.com/lostabet/caveman-comments
+  <h3 id="quick-install">Quick install</h3>
+  <p class="plain">One command, with the standard Agent Skills tool. It needs Node.js.</p>
+  <p class="cave">One line. Done. Needs <code>Node.js</code>.</p>
+  <pre tabindex="0"><code class="npx">npx skills add lostabet/caveman-comments</code></pre>
+  <p class="plain">This is the recommended way, and the one other skills use. It copies the standard <code>skills/caveman-comments/</code> folder into the skills folders of the agents you choose. Skills load on demand: the agent uses this one when it writes or changes source code. This project has not yet recorded a live run of this command.</p>
+  <p class="cave">This is the main way, same as for all skills. It puts the skill in the bots you pick. Bot then reads skill when it writes code. We have not yet tried this line live.</p>
+
+  <h3 id="other-ways">Other ways to install</h3>
+  <p class="plain">Every way below puts the same folder in place. Pick the one that suits you.</p>
+  <p class="cave">All ways give the same skill. You pick.</p>
+  <ul class="methods">
+    <li>
+      <p class="plain"><strong>Claude Code plugin.</strong> This repository is also a Claude Code plugin marketplace. In Claude Code, run the two lines below. Not yet tried in a live session.</p>
+      <p class="cave"><strong>Claude Code plug-in.</strong> In <code>Claude Code</code>, type the two lines here. Not yet tried live.</p>
+      <pre tabindex="0"><code class="plugin">/plugin marketplace add lostabet/caveman-comments
+/plugin install caveman-comments@caveman-comments</code></pre>
+    </li>
+    <li>
+      <p class="plain"><strong>Manual install.</strong> Copy the folder <code>skills/caveman-comments/</code> into your agent’s skills folder. No tool is needed. The folder for each agent is in <a href="https://github.com/lostabet/caveman-comments/blob/main/docs/INSTALL.md"><code>INSTALL.md</code></a>.</p>
+      <p class="cave"><strong>By hand.</strong> Copy the <code>skills/caveman-comments/</code> folder to where your bot keeps skills. No tool. Where that is: <a href="https://github.com/lostabet/caveman-comments/blob/main/docs/INSTALL.md"><code>INSTALL.md</code></a>.</p>
+    </li>
+    <li>
+      <p class="plain"><strong>A specific version.</strong> Each release on the repository’s Releases page has source archives of that exact version, for example <code>archive/refs/tags/v0.1.0-alpha.1.zip</code> once that release is published. In a clone, <code>git checkout v0.1.0-alpha.1</code> does the same.</p>
+      <p class="cave"><strong>One set version.</strong> Each drop on the Releases page has a zip of just that version, like <code>archive/refs/tags/v0.1.0-alpha.1.zip</code> once it is out. In a clone, <code>git checkout v0.1.0-alpha.1</code> works too.</p>
+    </li>
+    <li>
+      <p class="plain"><strong>Offline.</strong> Download a release archive or make a clone on a machine with network access and carry it over. Then copy the folder by hand, or run <code>install.py</code>. Neither step uses the network.</p>
+      <p class="cave"><strong>No net.</strong> Grab a zip or a clone where there is net. Bring it over. Copy the folder by hand, or run <code>install.py</code>. Both work with no net.</p>
+    </li>
+    <li>
+      <p class="plain"><strong>git clone.</strong> Follow the latest changes, or help out. Run <code>git pull</code> to update.</p>
+      <p class="cave"><strong>Clone.</strong> Get the newest work, or help. Run <code>git pull</code> to get new stuff.</p>
+      <pre tabindex="0"><code class="clone">git clone https://github.com/lostabet/caveman-comments
 cd caveman-comments</code></pre>
-  <p class="plain">Then run the lines for your agent from inside the clone. <code>--dry-run</code> lists what would change and changes nothing.</p>
+    </li>
+  </ul>
+
+  <h3 id="installpy">install.py (optional)</h3>
+  <p class="plain">An optional alternative, not an obsolete one. Use it when you work offline, have no Node.js, want an explicit always-on rule, or want a system prompt file for Ollama. You need a clone or an unpacked release, and Python 3.9 or newer. The installer fetches nothing and has no dependencies. Use <code>python</code> or <code>py</code> if that is what your system calls Python.</p>
+  <p class="cave">A spare way, still good. Use it with no net, no <code>Node.js</code>, when you want a rule that is on all the time, or for <code>Ollama</code>. Need the files and <code>Python</code> 3.9 or up. Put-in tool grabs no more from the net. Your box may call it <code>python</code> or <code>py</code>.</p>
+  <p class="plain">Run the lines for your agent from inside the clone or unpacked folder. <code>--dry-run</code> lists what would change and changes nothing.</p>
   <p class="cave">Then run the lines for your bot, from where the files sit. <code>--dry-run</code> shows what it would do, and does not do it.</p>
   <p class="plain"><strong>Only Claude Code has a live test, at project scope.</strong> For the other agents, automated tests cover installing and uninstalling. They do not show that an agent reads the files or that a model follows the style.</p>
   <p class="cave"><strong>Just <code>Claude Code</code> was tried live, in one code base.</strong> For the rest, tests show files go in and come out. They do not show a bot reads them, or does what they ask.</p>
@@ -295,9 +333,54 @@ python3 install.py --agent generic</code></pre>
     <pre tabindex="0"><code class="uninstall">python3 install.py uninstall --agent generic</code></pre>
   </article>
 
-  <h3>Uninstall</h3>
-  <p class="plain">Uninstall removes what the installer added. Files you edited or added are left in place and named. Comments your agent already wrote stay in your code.</p>
-  <p class="cave">Take skill out. Your stuff stay, and gets named. Notes the bot wrote stay in your code, too.</p>
+  <h3 id="updates">Updates and removal</h3>
+  <p class="plain">Update and remove with the method you installed with. Comments your agent already wrote stay in your code.</p>
+  <p class="cave">Get new skill the same way you got it. Take it out the same way too. Notes the bot wrote stay in your code.</p>
+  <ul class="methods">
+    <li>
+      <p class="plain"><strong><code>npx skills add</code>:</strong> run the same command again to update. To remove, use the tool’s own remove command; <code>npx skills --help</code> lists them.</p>
+      <p class="cave"><strong><code>npx skills add</code>:</strong> run the same line once more for new skill. To take out, use the tool’s own take-out command. <code>npx skills --help</code> shows them.</p>
+    </li>
+    <li>
+      <p class="plain"><strong>Claude Code plugin:</strong> update or uninstall it from the <code>/plugin</code> menu.</p>
+      <p class="cave"><strong>Claude Code plug-in:</strong> use the <code>/plugin</code> menu.</p>
+    </li>
+    <li>
+      <p class="plain"><strong>Manual install:</strong> replace or delete the <code>caveman-comments</code> folder.</p>
+      <p class="cave"><strong>By hand:</strong> swap or drop the <code>caveman-comments</code> folder.</p>
+    </li>
+    <li>
+      <p class="plain"><strong><code>install.py</code>:</strong> run the install line again from a newer clone or release. The uninstall lines are under each agent above. Uninstall removes what the installer added; files you edited or added are left in place and named.</p>
+      <p class="cave"><strong><code>install.py</code>:</strong> run the put-in line again from new files. The take-out lines sit with each bot up top. Take-out drops what the tool put in. Your stuff stay, and gets named.</p>
+    </li>
+  </ul>
+</section>
+
+<section aria-labelledby="compat">
+  <h2 id="compat">Compatibility</h2>
+  <p class="plain">The skill follows the Agent Skills standard. Only Claude Code on Linux, including WSL, has a recorded live result. “Expected” means the host documents the skills folders the skill is put in, but no live session is recorded. “Host-limited” means the host needs an extra step or has a limit of its own.</p>
+  <p class="cave">Skill follows the shared skill rules. Just <code>Claude Code</code> on <code>Linux</code> and <code>WSL</code> was tried live. “Expected” means the bot says it reads that spot, but no one tried it live. “Host-limited” means the bot needs one more step, or has its own catch.</p>
+  <div class="table">
+    <table>
+      <caption>Hosts and operating systems</caption>
+      <thead>
+        <tr><th scope="col">Host</th><th scope="col">Linux</th><th scope="col">WSL</th><th scope="col">macOS</th><th scope="col">Windows</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Claude Code</th><td>Verified</td><td>Verified</td><td>Expected</td><td>Expected</td></tr>
+        <tr><th scope="row">OpenAI Codex</th><td>Expected</td><td>Expected</td><td>Expected</td><td>Expected</td></tr>
+        <tr><th scope="row">Google Antigravity</th><td>Expected</td><td>Expected</td><td>Expected</td><td>Expected</td></tr>
+        <tr><th scope="row">GitHub Copilot</th><td>Expected</td><td>Expected</td><td>Expected</td><td>Expected</td></tr>
+        <tr><th scope="row">Cursor</th><td>Expected</td><td>Expected</td><td>Expected</td><td>Expected</td></tr>
+        <tr><th scope="row">Windsurf (Devin Desktop)</th><td>Expected</td><td>Expected</td><td>Expected</td><td>Expected</td></tr>
+        <tr><th scope="row">Gemini CLI</th><td>Host-limited</td><td>Host-limited</td><td>Host-limited</td><td>Host-limited</td></tr>
+        <tr><th scope="row">OpenCode</th><td>Untested</td><td>Untested</td><td>Untested</td><td>Untested</td></tr>
+        <tr><th scope="row">Ollama and other generic tools</th><td>Host-limited</td><td>Host-limited</td><td>Host-limited</td><td>Host-limited</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="plain">Gemini CLI asks you to allow a skill before it activates it, and its consumer service has ended. Ollama and other tools that cannot read skill folders need the system prompt that <code>install.py</code> writes. Details, notes and every recorded test: <a href="https://github.com/lostabet/caveman-comments/blob/main/docs/COMPATIBILITY.md"><code>COMPATIBILITY.md</code></a>.</p>
+  <p class="cave"><code>Gemini CLI</code> asks you to say yes before it turns a skill on, and its plan for home folk has shut down. <code>Ollama</code> and such can not read skill folders, so load the prompt <code>install.py</code> writes. All the facts: <a href="https://github.com/lostabet/caveman-comments/blob/main/docs/COMPATIBILITY.md"><code>COMPATIBILITY.md</code></a>.</p>
 </section>
 
 <section aria-labelledby="scope">
@@ -389,6 +472,8 @@ python3 install.py --agent generic</code></pre>
       <p class="cave"><strong>We do not say it works on all bots.</strong> Just one bot was tried live. For the rest, we only know the files go in and come out.</p>
     </li>
   </ul>
+  <p class="plain">Install methods not yet tried live: <code>npx skills add</code>, the Claude Code plugin, and installs on macOS and native Windows. See <a href="#compat">Compatibility</a>.</p>
+  <p class="cave">Ways in not yet tried live: <code>npx skills add</code>, the <code>Claude Code</code> plug-in, and <code>macOS</code> and <code>Windows</code>. See <a href="#compat">Compatibility</a>.</p>
 </section>
 
 <section aria-labelledby="feedback">

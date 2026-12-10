@@ -73,7 +73,8 @@ def page():
 
 class ShapeCase(unittest.TestCase):
     def test_just_two_files(self):
-        self.assertEqual(sorted(os.listdir(SITE)), ["index.html", "style.css"])
+        # Two page files, plus the name of the site for the host.
+        self.assertEqual(sorted(os.listdir(SITE)), ["CNAME", "index.html", "style.css"])
 
     def test_license_lines(self):
         self.assertTrue(read("site", "index.html").startswith("<!-- SPDX-License-Identifier: MIT -->\n"))
