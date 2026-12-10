@@ -2,6 +2,7 @@
 # Token sums must be gone from docs, site, change notes and ship notes. Fix note must stay.
 import os
 import re
+import subprocess
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -38,7 +39,19 @@ def scanned():
             for leaf in files:
                 if leaf.endswith((".md", ".html", ".css", ".txt")):
                     names.append(os.path.relpath(os.path.join(root, leaf), REPO).replace(os.sep, "/"))
-    return sorted(n for n in names if n not in MADE)
+    skip = MADE | local_only()
+    return sorted(n for n in names if n not in skip)
+
+
+def local_only():
+    # Files git ignore stay on this one machine and never ship, so scan must skip them.
+    # No git here (like a plain zip copy)? Then nothing is skipped.
+    try:
+        out = subprocess.run(["git", "ls-files", "--others", "--ignored", "--exclude-standard"], cwd=REPO,
+                             capture_output=True, text=True, check=True).stdout
+    except (OSError, subprocess.CalledProcessError):
+        return set()
+    return set(out.splitlines())
 
 
 class NoteCase(unittest.TestCase):
