@@ -186,10 +186,15 @@ class ClaimCase(unittest.TestCase):
                 self.assertIn(line, text)
 
     def test_no_old_tool_talk(self):
+        # Old v1 engine words must stay gone. Plain word "hooks" was banned here too, back when only the
+        # old engine had hooks. Owner then OK'd context-only hooks, and page must name them. So ban now
+        # hits the hook kinds that block or check work (`PostToolUse`, `PreToolUse`, `Stop` hook),
+        # which owner pushed off. Ug no add those back to the page.
         for name in ("index.html", "app.js"):
             text = read("site", name).lower()
             for word in ("caveman.py", "--variant", "--enforcement", "variants", "practical+", "strict+",
-                         "preserve", "restore", "checker", "hooks", "syllable", "pronouncing"):
+                         "preserve", "restore", "checker", "syllable", "pronouncing", "posttooluse",
+                         "pretooluse", "stop hook", "blocking hook"):
                 with self.subTest(name=name, word=word):
                     self.assertNotIn(word, text)
 

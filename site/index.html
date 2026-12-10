@@ -18,7 +18,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
 <title>Caveman Comments: install once, get caveman code comments</title>
-<meta name="description" content="A small skill that asks your coding agent to write thorough source-code comments and docstrings in short, blunt caveman English. Chat, code and standalone docs stay normal. Install with npx skills add lostabet/caveman-comments. Early alpha 0.1.0-alpha.1.">
+<meta name="description" content="An Agent Skill that makes thorough source-code documentation a required part of coding, written in the voice of an entertaining cartoon caveman that a child can read, with optional context-injection hooks where the host supports them. Chat, code and standalone docs stay normal. Install with npx skills add lostabet/caveman-comments. Early alpha 0.1.0-alpha.1.">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 <!-- defer: script runs once the whole page is read, so all parts it looks for are there -->
@@ -105,35 +105,49 @@
 -->
 <main id="main" tabindex="-1">
 
+<!--
+  First part: what the product is FOR, then how far along it is today. Ug keep these two apart.
+  First plain line say the goal: thorough code docs, made while coding, in cartoon caveman talk a kid can read.
+  Second plain line say what the hooks do. Third plain line say the truth of today: early alpha, bots differ,
+  hooks not tried live. Ug no fold the third line into the first two, or the goal reads like a promise.
+  tests/test_website_alpha2_copy_and_voice_fix.py read all three. Ug change words here? Change that test too.
+-->
 <section aria-labelledby="what">
   <h2 id="what">What it is</h2>
-  <p class="plain">A skill that asks your coding agent to write source-code comments in short, blunt, funny caveman English.</p>
-  <p class="cave">Skill for code bots. Bot writes code notes like blunt cave man.</p>
-  <p class="plain">It is two text files and an installer. It is not an app and has no model of its own. Nothing checks or rewrites what your agent writes.</p>
-  <p class="cave">Two text files and a thing that puts them in place. No app. No word cop. Bot does the work.</p>
+  <p class="plain">Caveman Comments is an Agent Skill that makes thorough source-code documentation a mandatory part of coding. While your agent writes or changes code, it is asked to document that code fully, and to write every comment and docstring in the speech of an entertaining cartoon caveman, simple enough for a child to read.</p>
+  <p class="cave">Caveman make skill for code bots. Bot write code? Bot must write notes too. Many notes. Good notes. All in Caveman talk, so even small kid can read. Fun AND full. Both, every time. That the rule!</p>
+  <p class="plain">Where the host supports them, optional context-injection hooks repeat these rules when a session starts (<code>SessionStart</code>), when a subagent starts (<code>SubagentStart</code>) and with each prompt (<code>UserPromptSubmit</code>), so long sessions and subagents do not lose them. The hooks only add text to the agent’s context. They never block a prompt, grade a comment or edit a file.</p>
+  <p class="cave">Bot forget rules on long hunt? Caveman add hooks. Hook whisper rules again when chat start (<code>SessionStart</code>), when helper bot start (<code>SubagentStart</code>), and each time you send words (<code>UserPromptSubmit</code>). Hook only whisper. Hook no block, no grade, no touch files.</p>
+  <p class="plain">That is the intended product. Today it is an early alpha. The skill and the hooks are instructions to a model, so results vary between agents, models and sessions, and no tool reviews or rewrites what your agent writes. So far only Claude Code and Codex have live tests of the skill, and no live session has run the hooks yet. See <a href="#alpha">Early alpha</a> for what that means.</p>
+  <p class="cave">That the big dream. Now? Project still baby. Each bot hear rules own way. Some days great notes, some days just OK. No one look over bot shoulder and fix words. Caveman try skill live on just two bots, Claude Code and Codex. Hooks not tried live yet. More in <a href="#alpha">Early alpha</a>.</p>
   <ul class="cards">
     <li>
       <h3>Install once</h3>
       <p class="plain">For most agents the installer adds a short always-on rule, so new sessions in any project are asked to write caveman comments. <a href="#cursor">Cursor</a> and <a href="#generic">Ollama or other tools</a> need one more step from you.</p>
-      <p class="cave">Set up one time. Most bots then get asked in each new chat. <a href="#cursor">Cursor</a> and <a href="#generic">Ollama and such</a> need one more step from you.</p>
+      <p class="cave">Set up one time. Then most bots get rules in every new chat, in every project. <a href="#cursor">Cursor</a> and <a href="#generic">Ollama and friends</a> need one more step from you.</p>
     </li>
     <li>
       <h3>Comments and docstrings</h3>
       <p class="plain">Comments, docstrings and the prose of doc comments get the caveman voice. Chat replies, code, READMEs and commit messages stay in normal English.</p>
-      <p class="cave">Code notes and docstrings talk funny. Bot talk, code, read-me and commit notes stay plain.</p>
+      <p class="cave">Code notes and docstrings get Caveman talk. Bot chat, code, READMEs and commit notes stay plain. Caveman no mess with those.</p>
     </li>
     <li>
       <h3>Thorough and funny, both required</h3>
       <p class="plain">The agent is asked to document code thoroughly, to keep names, numbers, conditions and reasons exact, and to use more words when the short form would lose something. The caveman voice is required just as much.</p>
-      <p class="cave">Bot is told: tell all a new dev needs. Keep names, counts, “if” and “why” right. Short talk loses a fact? Use more words. Still talk caveman.</p>
+      <p class="cave">Bot must tell all that new dev need. Names right. Numbers right. Every “if” and every “why” right. Short talk lose fact? Use more short words! But still talk like Caveman. Both musts. No skip.</p>
+    </li>
+    <li>
+      <h3>Reminder hooks, where the host has them</h3>
+      <p class="plain">Claude Code gets the hooks with the <a href="#other-ways">plugin</a>, or with <code>install.py --agent claude --hooks</code>. Codex can use them after a manual setup described in <a href="https://github.com/lostabet/caveman-comments/blob/main/docs/INSTALL.md"><code>INSTALL.md</code></a>. Other agents have no hooks, and rely on the skill and the always-on rule.</p>
+      <p class="cave"><code>Claude Code</code> get hooks with <a href="#other-ways">plug-in</a>, or with <code>install.py --agent claude --hooks</code>. <code>Codex</code> get them if you set up by hand, like <a href="https://github.com/lostabet/caveman-comments/blob/main/docs/INSTALL.md"><code>INSTALL.md</code></a> show. Other bots? No hooks. Skill and always-on rule do the job.</p>
     </li>
   </ul>
   <p class="plain">The voice is a made-up cartoon caveman. It is not an imitation of any real people or language.</p>
-  <p class="cave">This cave man is made up, like in a strip. He does not ape how real folk talk.</p>
+  <p class="cave">Caveman is cartoon! Caveman made up, like funny guy in comic strip. Caveman no copy how any real people talk.</p>
   <div class="ug-box">
     <h3 id="who-is-ug">Who is Ug?</h3>
     <p class="plain">Ug means YOU, the person reading the comment. Ug is not the AI’s name and not a narrator. “Ug run” means “You run”, “Ug check” means “You check”, and “Ug no touch” means “Do not touch”.</p>
-    <p class="cave">Ug is YOU, the one who reads the note. Ug is not the bot’s name. Ug is not the one who talks. “Ug run” is “You run”. “Ug check” is “You check”. “Ug no touch” is “Do not touch”.</p>
+    <p class="cave">Ug is YOU! You, who read note. Ug not bot name. Ug not Caveman. Caveman talk TO Ug. “Ug run” mean “You run”. “Ug check” mean “You check”. “Ug no touch” mean “Do not touch”.</p>
   </div>
 </section>
 
@@ -141,21 +155,21 @@
   <h2 id="docs-first">Documentation first</h2>
   <p class="motto"><strong>Engineering-grade information delivered in caveman-grade vocabulary.</strong></p>
   <p class="plain">Documentation is an engineering deliverable, not an optional courtesy. The skill asks the agent to document source code thoroughly as it writes it: what the code does, why it exists, how it works, what it depends on, and what happens when things go wrong, with limitations, warnings and maintenance notes where they apply. Only the vocabulary is caveman.</p>
-  <p class="cave">Notes are part of the job, not a gift. Bot is asked to tell all as it writes code: what it does, why it is here, how it works, what it needs, and what breaks. Add the risks and how to fix things. Just the words are cave words. The facts stay whole.</p>
+  <p class="cave">Notes are part of job. Not gift. Not extra. Bot write code? Bot also tell what code do, why code here, how code work, what code need, and what happen when thing break. Bot tell danger spots and how to fix them too. Only words get small. Facts stay big and whole.</p>
   <p class="plain">The skill sets two goals. Both are mandatory and they are equal; neither ranks above the other:</p>
-  <p class="cave">Two musts. Both win. Neither one is boss:</p>
+  <p class="cave">Two musts. Both win. None is boss:</p>
   <ul class="goals">
     <li>Thorough documentation.</li>
     <li>Entertaining caveman personality.</li>
   </ul>
   <p class="plain">There are no comment-length limits and no comment-density quotas. Useful information is never given up for brevity or humor, and the caveman voice is never given up for length or formality. Before finishing, the agent is asked to reread the code it added or changed and fill any gaps.</p>
-  <p class="cave">No cap on how long a note can be. Never drop a fact to be short or to be funny. Never drop the cave talk to sound fancy. Before bot says done, bot reads its new code again and fills holes.</p>
+  <p class="cave">No limit on note size. No count of notes. Never drop fact to be short. Never drop fact for joke. Never drop Caveman talk to sound fancy. Before bot say “done”, bot read new code again and fill every hole.</p>
 </section>
 
 <section aria-labelledby="examples">
   <h2 id="examples">Before and after</h2>
   <p class="plain">These examples show the style the skill asks for. They were written by hand and are not recorded output from a model. Your agent’s words will differ. They are short to show the voice; on real code the skill asks for fuller documentation.</p>
-  <p class="cave">A hand wrote these, not a bot. They show the style we ask for. Your bot will say it its own way. These are short. On real code, bot is asked to tell more.</p>
+  <p class="cave">Human hand write these. Not bot. They show talk Caveman want. Your bot say it own way. These short, just to show talk. On real code, bot must tell much more.</p>
 
   <h3>A file header in <code>Styles.html</code></h3>
   <div class="compare">
@@ -179,7 +193,7 @@
 
   <h3>Comments in <code>retry_cache.py</code></h3>
   <p class="plain">The code is the same in both. Only the comments differ.</p>
-  <p class="cave">Same code both times. Just the notes change.</p>
+  <p class="cave">Same code both times. Only notes change. Look!</p>
   <div class="compare">
     <figure class="example">
       <figcaption>Before</figcaption>
@@ -231,7 +245,7 @@ def get(key, fetch, max_tries=5):
 <section aria-labelledby="scope">
   <h2 id="scope">Scope</h2>
   <p class="plain">Scope follows purpose, not syntax. Any text written to explain source code to a human, that is not program logic or a machine-readable instruction, gets the caveman voice. It is an instruction to a model, and nothing enforces it.</p>
-  <p class="cave">What a note is for picks the talk, not how it is typed. Text that tells a human about the code gets cave talk. The bot is asked to hold that line. No one makes it.</p>
+  <p class="cave">Caveman ask: what note FOR? Not how note look. Note tell human about code? Caveman talk. Bot is asked to keep this line. No one force bot.</p>
 
   <div class="scope-grid">
     <div class="card" data-verdict="cave">
@@ -269,7 +283,7 @@ def get(key, fetch, max_tries=5):
     </div>
   </div>
   <p class="plain">Comments that are already in your code are left alone, unless the agent changes the code they describe or you ask.</p>
-  <p class="cave">Old notes stay, if bot does not change the code they tell of, and you do not ask.</p>
+  <p class="cave">Old notes in your code stay put. Bot change them only when bot change code under them, or when you ask.</p>
 
   <!--
     Scope explorer. Each sample is one article with class "specimen": a name, a verdict, and the same text in two voices.
@@ -282,7 +296,7 @@ def get(key, fetch, max_tries=5):
   <div class="explorer" id="explorer">
     <h3 id="explorer-head">Scope explorer</h3>
     <p class="plain">Pick a kind of text to compare a Plain English version with what the skill asks for. The caveman lines in the first five samples are copied from the skill’s own <a href="https://github.com/lostabet/caveman-comments/blob/main/skills/caveman-comments/references/style.md">style guide</a>. The Plain English lines, and the last three samples, were written by hand for comparison.</p>
-    <p class="cave">Pick a kind of text. See it in plain talk, then the way the skill asks. Cave lines in the first five come straight from the skill’s own <a href="https://github.com/lostabet/caveman-comments/blob/main/skills/caveman-comments/references/style.md">style guide</a>. A hand wrote the plain lines, and the last three.</p>
+    <p class="cave">Pick kind of text. See plain talk, then Caveman way. Cave lines in first five come straight from skill own <a href="https://github.com/lostabet/caveman-comments/blob/main/skills/caveman-comments/references/style.md">style guide</a>. Human hand write plain lines, and last three samples.</p>
     <div class="explorer-bar">
       <div class="explorer-tabs" role="tablist" aria-labelledby="explorer-head" hidden></div>
       <div class="explorer-mode" role="group" aria-label="Show" hidden>
@@ -447,48 +461,48 @@ result = legacy_call()  # type: ignore</code></pre>
 
   <h3>Turn it off in one project</h3>
   <p class="plain">Put this in a file named <code>.caveman.json</code> at the project root. The agent reads it; the installer does not enforce it.</p>
-  <p class="cave">Put this in a file named <code>.caveman.json</code> at the top of your code. The bot reads it. The put-in tool does not make the bot obey.</p>
+  <p class="cave">Want Caveman quiet in one project? Put this in file named <code>.caveman.json</code> at top of project. Bot read it. Install tool no make bot obey.</p>
   <pre tabindex="0" data-copy="the .caveman.json setting"><code class="config">{"enabled": false}</code></pre>
 
   <h3>Where it is installed</h3>
   <p class="plain">By default the skill is installed for your user account, so it applies to every project. With <code>--project DIR</code> the files go inside that project, and your home folder is not accepted as a project.</p>
-  <p class="cave">On its own, it goes in for you, so it counts in all your code. With <code>--project DIR</code>, files go in that one code base. Your home can not be that code base.</p>
+  <p class="cave">Normal way: skill go in for your user, so it count in every project. With <code>--project DIR</code>, files go in that one project only. Your home folder no count as project. Caveman say no.</p>
 </section>
 
 <section aria-labelledby="install">
   <h2 id="install">Install</h2>
   <h3 id="quick-install">Quick install</h3>
   <p class="plain">One command, with the standard Agent Skills tool. It needs Node.js.</p>
-  <p class="cave">One line. Done. Needs <code>Node.js</code>.</p>
+  <p class="cave">One line. Done! Need <code>Node.js</code>.</p>
   <pre class="command-hero" tabindex="0" data-copy="the npx install command"><code class="npx">npx skills add lostabet/caveman-comments</code></pre>
-  <p class="plain">This is the recommended way, and the one other skills use. It copies the standard <code>skills/caveman-comments/</code> folder into the skills folders of the agents you choose. Skills load on demand: the agent uses this one when it writes or changes source code.</p>
-  <p class="cave">This is the main way, same as for all skills. It puts the skill in the bots you pick. Bot then reads skill when it writes code.</p>
+  <p class="plain">This is the recommended way, and the one other skills use. It copies the standard <code>skills/caveman-comments/</code> folder into the skills folders of the agents you choose. Skills load on demand: the agent uses this one when it writes or changes source code. This way installs the skill only, not the hooks.</p>
+  <p class="cave">This main way. Other skills use it too. It copy skill folder to bots you pick. Bot open skill when bot write or change code. This way bring skill only. No hooks.</p>
 
   <h3 id="other-ways">Other ways to install</h3>
   <p class="plain">Every way below puts the same folder in place. Pick the one that suits you.</p>
-  <p class="cave">All ways give the same skill. You pick.</p>
+  <p class="cave">All ways give same skill. You pick. Caveman no judge.</p>
   <ul class="methods">
     <li>
-      <p class="plain"><strong>Claude Code plugin.</strong> This repository is also a Claude Code plugin marketplace. In Claude Code, run the two lines below.</p>
-      <p class="cave"><strong>Claude Code plug-in.</strong> In <code>Claude Code</code>, type the two lines here.</p>
+      <p class="plain"><strong>Claude Code plugin.</strong> This repository is also a Claude Code plugin marketplace. In Claude Code, run the two lines below. The plugin also brings the optional context-injection hooks.</p>
+      <p class="cave"><strong>Claude Code plug-in.</strong> In <code>Claude Code</code>, type two lines here. Plug-in bring reminder hooks too. Two for one!</p>
       <pre tabindex="0" data-copy="the Claude Code plugin commands"><code class="plugin">/plugin marketplace add lostabet/caveman-comments
 /plugin install caveman-comments@caveman-comments</code></pre>
     </li>
     <li>
       <p class="plain"><strong>Manual install.</strong> Copy the folder <code>skills/caveman-comments/</code> into your agent’s skills folder. No tool is needed. The folder for each agent is in <a href="https://github.com/lostabet/caveman-comments/blob/main/docs/INSTALL.md"><code>INSTALL.md</code></a>.</p>
-      <p class="cave"><strong>By hand.</strong> Copy the <code>skills/caveman-comments/</code> folder to where your bot keeps skills. No tool. Where that is: <a href="https://github.com/lostabet/caveman-comments/blob/main/docs/INSTALL.md"><code>INSTALL.md</code></a>.</p>
+      <p class="cave"><strong>By hand.</strong> Copy <code>skills/caveman-comments/</code> folder to where your bot keep skills. No tool. Where that? See <a href="https://github.com/lostabet/caveman-comments/blob/main/docs/INSTALL.md"><code>INSTALL.md</code></a>.</p>
     </li>
     <li>
       <p class="plain"><strong>A specific version.</strong> Each release on the repository’s <a href="#releases">Releases</a> page has source archives of that exact version, for example <code>archive/refs/tags/v0.1.0-alpha.1.zip</code> once that release is published. In a clone, <code>git checkout v0.1.0-alpha.1</code> does the same.</p>
-      <p class="cave"><strong>One set version.</strong> Each drop on the <a href="#releases">Releases</a> page has a zip of just that version, like <code>archive/refs/tags/v0.1.0-alpha.1.zip</code> once it is out. In a clone, <code>git checkout v0.1.0-alpha.1</code> works too.</p>
+      <p class="cave"><strong>One set version.</strong> Each drop on <a href="#releases">Releases</a> page have zip of just that version, like <code>archive/refs/tags/v0.1.0-alpha.1.zip</code> once it out. In clone, <code>git checkout v0.1.0-alpha.1</code> work too.</p>
     </li>
     <li>
       <p class="plain"><strong>Offline.</strong> Download a release archive or make a clone on a machine with network access and carry it over. Then copy the folder by hand, or run <code>install.py</code>. Neither step uses the network.</p>
-      <p class="cave"><strong>No net.</strong> Grab a zip or a clone where there is net. Bring it over. Copy the folder by hand, or run <code>install.py</code>. Both work with no net.</p>
+      <p class="cave"><strong>No net.</strong> Grab zip or clone where net live. Carry it home to cave. Copy folder by hand, or run <code>install.py</code>. Both work with no net.</p>
     </li>
     <li>
       <p class="plain"><strong>git clone.</strong> Follow the latest changes, or help out. Run <code>git pull</code> to update.</p>
-      <p class="cave"><strong>Clone.</strong> Get the newest work, or help. Run <code>git pull</code> to get new stuff.</p>
+      <p class="cave"><strong>Clone.</strong> Get newest work, or help Caveman. Run <code>git pull</code> for new stuff.</p>
       <pre tabindex="0" data-copy="the git clone commands"><code class="clone">git clone https://github.com/lostabet/caveman-comments
 cd caveman-comments</code></pre>
     </li>
@@ -496,13 +510,15 @@ cd caveman-comments</code></pre>
 
   <h3 id="installpy">install.py (optional)</h3>
   <p class="plain">An optional alternative, not an obsolete one. Use it when you work offline, have no Node.js, want an explicit always-on rule, or want a system prompt file for Ollama. You need a clone or an unpacked release, and Python 3.9 or newer. The installer fetches nothing and has no dependencies. Use <code>python</code> or <code>py</code> if that is what your system calls Python.</p>
-  <p class="cave">A spare way, still good. Use it with no net, no <code>Node.js</code>, when you want a rule that is on all the time, or for <code>Ollama</code>. Need the files and <code>Python</code> 3.9 or up. Put-in tool grabs no more from the net. Your box may call it <code>python</code> or <code>py</code>.</p>
+  <p class="cave">Spare way. Still good! Use it with no net, no <code>Node.js</code>, when you want rule that stay on all time, or for <code>Ollama</code>. Need files and <code>Python</code> 3.9 or up. Tool grab nothing from net. Your box may call it <code>python</code> or <code>py</code>.</p>
   <p class="plain">Run the lines for your agent from inside the clone or unpacked folder. <code>--dry-run</code> lists what would change and changes nothing.</p>
-  <p class="cave">Then run the lines for your bot, from where the files sit. <code>--dry-run</code> shows what it would do, and does not do it.</p>
+  <p class="cave">Then run lines for your bot, from where files sit. <code>--dry-run</code> show what tool would do, and do nothing.</p>
+  <p class="plain">For Claude Code, add <code>--hooks</code> to also install the optional context-injection hooks. It works only with <code>--agent claude</code> and is off unless you ask for it. Codex users add the hooks by hand, as shown in <a href="https://github.com/lostabet/caveman-comments/blob/main/docs/INSTALL.md"><code>INSTALL.md</code></a>.</p>
+  <p class="cave"><code>Claude Code</code> want reminder hooks too? Add <code>--hooks</code>. Only work with <code>--agent claude</code>. No ask, no hooks. <code>Codex</code>? Add hooks by hand. <a href="https://github.com/lostabet/caveman-comments/blob/main/docs/INSTALL.md"><code>INSTALL.md</code></a> show how.</p>
   <p class="plain"><strong>Only Claude Code and Codex have live tests, on Linux under WSL.</strong> For the other agents, automated tests cover installing and uninstalling. They do not show that an agent reads the files or that a model follows the style.</p>
-  <p class="cave"><strong>Just <code>Claude Code</code> and <code>Codex</code> were tried live, on <code>Linux</code> under <code>WSL</code>.</strong> For the rest, tests show files go in and come out. They do not show a bot reads them, or does what they ask.</p>
+  <p class="cave"><strong>Caveman try it live on just <code>Claude Code</code> and <code>Codex</code>, on <code>Linux</code> under <code>WSL</code>.</strong> For rest, tests show files go in and come out. Tests no show bot read them, or do what they say.</p>
   <p class="plain">The paths below are the defaults for your user account; <code>~</code> is your home folder. The variables <code>CLAUDE_CONFIG_DIR</code>, <code>CODEX_HOME</code> and <code>COPILOT_HOME</code> can move some of them (see <a href="https://github.com/lostabet/caveman-comments/blob/main/docs/INSTALL.md"><code>INSTALL.md</code></a>). To install into one project only, add <code>--project DIR</code>, and give it again when you uninstall.</p>
-  <p class="cave">Paths here are for you, in your home, shown as <code>~</code>. <code>CLAUDE_CONFIG_DIR</code>, <code>CODEX_HOME</code> and <code>COPILOT_HOME</code> can move some (see <a href="https://github.com/lostabet/caveman-comments/blob/main/docs/INSTALL.md"><code>INSTALL.md</code></a>). Want it in just one code base? Add <code>--project DIR</code>, and add it once more to take it out.</p>
+  <p class="cave">Paths here are for your user, in your home, shown as <code>~</code>. <code>CLAUDE_CONFIG_DIR</code>, <code>CODEX_HOME</code> and <code>COPILOT_HOME</code> can move some (see <a href="https://github.com/lostabet/caveman-comments/blob/main/docs/INSTALL.md"><code>INSTALL.md</code></a>). Want it in just one project? Add <code>--project DIR</code>, and add it again to take it out.</p>
 
   <!--
     Agent switcher. No script: the link list below jumps to each agent card, and all eight cards show.
@@ -546,7 +562,7 @@ python3 install.py --agent codex</code></pre>
       <dt>Always-on rule</dt><dd>a marked part of <code class="path">~/.codex/AGENTS.md</code></dd>
     </dl>
     <p class="plain"><code>--agent chatgpt</code> means the same. If <code>AGENTS.override.md</code> exists, the rule goes there instead.</p>
-    <p class="cave"><code>--agent chatgpt</code> is the same. Got an <code>AGENTS.override.md</code>? Rule goes there.</p>
+    <p class="cave"><code>--agent chatgpt</code> same thing. Have <code>AGENTS.override.md</code>? Rule go there.</p>
     <p>Uninstall:</p>
     <pre tabindex="0" data-copy="the Codex uninstall command"><code class="uninstall">python3 install.py uninstall --agent codex</code></pre>
   </article>
@@ -584,7 +600,7 @@ python3 install.py --agent cursor</code></pre>
       <dt>Always-on rule</dt><dd>no file for your user account; you paste the printed text</dd>
     </dl>
     <p class="plain"><strong>One more step:</strong> Cursor has no file for user rules, so paste the rule the installer prints into Cursor’s settings. Or install with <code>--project DIR</code>, which writes <code>.cursor/rules/caveman-comments.mdc</code> in that project.</p>
-    <p class="cave"><strong>One more step:</strong> no rules file for just you. Paste what the tool prints in <code>Cursor</code> settings. Or use <code>--project DIR</code>: then it writes <code>.cursor/rules/caveman-comments.mdc</code> there.</p>
+    <p class="cave"><strong>One more step:</strong> <code>Cursor</code> have no rules file just for your user. Paste what tool print into <code>Cursor</code> settings. Or use <code>--project DIR</code>: then tool write <code>.cursor/rules/caveman-comments.mdc</code> there.</p>
     <p>Uninstall:</p>
     <pre tabindex="0" data-copy="the Cursor uninstall command"><code class="uninstall">python3 install.py uninstall --agent cursor</code></pre>
   </article>
@@ -598,7 +614,7 @@ python3 install.py --agent windsurf</code></pre>
       <dt>Always-on rule</dt><dd><code class="path">~/.devin/rules/caveman-comments.md</code></dd>
     </dl>
     <p class="plain"><code>--agent devin</code> means the same. It targets Devin Desktop (Devin Local), not legacy Cascade.</p>
-    <p class="cave"><code>--agent devin</code> is the same. Aims at <code>Devin</code> on your desk, not old <code>Cascade</code>.</p>
+    <p class="cave"><code>--agent devin</code> same thing. Aim at <code>Devin</code> on your desk, not old <code>Cascade</code>.</p>
     <p>Uninstall:</p>
     <pre tabindex="0" data-copy="the Windsurf uninstall command"><code class="uninstall">python3 install.py uninstall --agent windsurf</code></pre>
   </article>
@@ -612,7 +628,7 @@ python3 install.py --agent gemini</code></pre>
       <dt>Always-on rule</dt><dd>a marked part of <code class="path">~/.gemini/GEMINI.md</code></dd>
     </dl>
     <p class="plain">If you changed <code>context.fileName</code>, <code>GEMINI.md</code> may not be read. Gemini CLI’s consumer service has ended.</p>
-    <p class="cave">Did you change <code>context.fileName</code>? Then bot may not read <code>GEMINI.md</code>. The plan for home folk to use this bot has shut down.</p>
+    <p class="cave">Change <code>context.fileName</code>? Then bot may not read <code>GEMINI.md</code>. Also, <code>Gemini CLI</code> plan for home folk shut down. Sad.</p>
     <p>Uninstall:</p>
     <pre tabindex="0" data-copy="the Gemini CLI uninstall command"><code class="uninstall">python3 install.py uninstall --agent gemini</code></pre>
   </article>
@@ -627,30 +643,30 @@ python3 install.py --agent generic</code></pre>
       <dt>For Ollama</dt><dd><code class="path">~/.caveman-comments/Modelfile.system</code></dd>
     </dl>
     <p class="plain"><strong>One more step:</strong> nothing is active until you load a prompt. For Ollama, copy <code>Modelfile.system</code>, add a <code>FROM &lt;model&gt;</code> line, then run <code>ollama create NAME -f FILE</code>. For anything else, paste <code>SYSTEM.txt</code> as the system prompt. <code>--agent ollama</code> means the same as <code>--agent generic</code>.</p>
-    <p class="cave"><strong>One more step:</strong> not on till you load it. For <code>Ollama</code>, make a twin of <code>Modelfile.system</code>, add a <code>FROM &lt;model&gt;</code> line, then run <code>ollama create NAME -f FILE</code>. For the rest, paste <code>SYSTEM.txt</code> in as the first thing the bot reads. <code>--agent ollama</code> is the same as <code>--agent generic</code>.</p>
+    <p class="cave"><strong>One more step:</strong> nothing on till you load it. For <code>Ollama</code>, copy <code>Modelfile.system</code>, add <code>FROM &lt;model&gt;</code> line, then run <code>ollama create NAME -f FILE</code>. For rest, paste <code>SYSTEM.txt</code> as first thing bot read. <code>--agent ollama</code> same as <code>--agent generic</code>.</p>
     <p>Uninstall:</p>
     <pre tabindex="0" data-copy="the generic uninstall command"><code class="uninstall">python3 install.py uninstall --agent generic</code></pre>
   </article>
 
   <h3 id="updates">Updates and removal</h3>
   <p class="plain">Update and remove with the method you installed with. Comments your agent already wrote stay in your code.</p>
-  <p class="cave">Get new skill the same way you got it. Take it out the same way too. Notes the bot wrote stay in your code.</p>
+  <p class="cave">Get new skill same way you got it. Take it out same way too. Notes bot already wrote stay in your code.</p>
   <ul class="methods">
     <li>
       <p class="plain"><strong><code>npx skills add</code>:</strong> run the same command again to update. To remove, use the tool’s own remove command; <code>npx skills --help</code> lists them.</p>
-      <p class="cave"><strong><code>npx skills add</code>:</strong> run the same line once more for new skill. To take out, use the tool’s own take-out command. <code>npx skills --help</code> shows them.</p>
+      <p class="cave"><strong><code>npx skills add</code>:</strong> run same line again for new skill. To take out, use tool own remove command. <code>npx skills --help</code> show them.</p>
     </li>
     <li>
       <p class="plain"><strong>Claude Code plugin:</strong> update or uninstall it from the <code>/plugin</code> menu.</p>
-      <p class="cave"><strong>Claude Code plug-in:</strong> use the <code>/plugin</code> menu.</p>
+      <p class="cave"><strong>Claude Code plug-in:</strong> use <code>/plugin</code> menu. Easy.</p>
     </li>
     <li>
       <p class="plain"><strong>Manual install:</strong> replace or delete the <code>caveman-comments</code> folder.</p>
-      <p class="cave"><strong>By hand:</strong> swap or drop the <code>caveman-comments</code> folder.</p>
+      <p class="cave"><strong>By hand:</strong> swap or drop <code>caveman-comments</code> folder.</p>
     </li>
     <li>
       <p class="plain"><strong><code>install.py</code>:</strong> run the install line again from a newer clone or release. The uninstall lines are under each agent above. Uninstall removes what the installer added; files you edited or added are left in place and named.</p>
-      <p class="cave"><strong><code>install.py</code>:</strong> run the put-in line again from new files. The take-out lines sit with each bot up top. Take-out drops what the tool put in. Your stuff stay, and gets named.</p>
+      <p class="cave"><strong><code>install.py</code>:</strong> run install line again from new files. Take-out lines sit with each bot up top. Take-out remove only what tool put in. Your own stuff stay, and tool say its name.</p>
     </li>
   </ul>
 </section>
@@ -658,7 +674,7 @@ python3 install.py --agent generic</code></pre>
 <section aria-labelledby="compat">
   <h2 id="compat">Compatibility</h2>
   <p class="plain">The skill follows the Agent Skills standard. Only Claude Code on Linux, including WSL, and OpenAI Codex under WSL have recorded live results. “Expected” means the host documents the skills folders the skill is put in, but no live session is recorded. “Host-limited” means the host needs an extra step or has a limit of its own.</p>
-  <p class="cave">Skill follows the shared skill rules. Just <code>Claude Code</code> on <code>Linux</code> and <code>WSL</code>, and <code>Codex</code> on <code>WSL</code>, were tried live. “Expected” means the bot says it reads that spot, but no one tried it live. “Host-limited” means the bot needs one more step, or has its own catch.</p>
+  <p class="cave">Skill follow shared skill rules. Caveman try live only <code>Claude Code</code> on <code>Linux</code> and <code>WSL</code>, and <code>Codex</code> on <code>WSL</code>. “Expected” mean bot maker say bot read that spot, but no one try it live. “Host-limited” mean bot need one more step, or have own catch.</p>
   <!-- grid must match the one in docs/COMPATIBILITY.md cell for cell; a test reads both. data-status only paints the cell -->
   <div class="table" tabindex="0" role="region" aria-labelledby="compat-caption">
     <table>
@@ -680,23 +696,23 @@ python3 install.py --agent generic</code></pre>
     </table>
   </div>
   <p class="plain">Gemini CLI asks you to allow a skill before it activates it, and its consumer service has ended. Ollama and other tools that cannot read skill folders need the system prompt that <code>install.py</code> writes. Details, notes and every recorded test: <a href="https://github.com/lostabet/caveman-comments/blob/main/docs/COMPATIBILITY.md"><code>COMPATIBILITY.md</code></a>.</p>
-  <p class="cave"><code>Gemini CLI</code> asks you to say yes before it turns a skill on, and its plan for home folk has shut down. <code>Ollama</code> and such can not read skill folders, so load the prompt <code>install.py</code> writes. All the facts: <a href="https://github.com/lostabet/caveman-comments/blob/main/docs/COMPATIBILITY.md"><code>COMPATIBILITY.md</code></a>.</p>
+  <p class="cave"><code>Gemini CLI</code> ask you say yes before skill turn on, and its plan for home folk shut down. <code>Ollama</code> and friends can not read skill folders, so load prompt that <code>install.py</code> write. All facts: <a href="https://github.com/lostabet/caveman-comments/blob/main/docs/COMPATIBILITY.md"><code>COMPATIBILITY.md</code></a>.</p>
 </section>
 
 <section aria-labelledby="releases">
   <h2 id="releases">Releases</h2>
   <p class="plain">The latest version is <code>0.1.0-alpha.1</code>. Releases and their source archives are listed on the <a href="https://github.com/lostabet/caveman-comments/releases">GitHub releases page</a>, and the <a href="https://github.com/lostabet/caveman-comments/blob/main/CHANGELOG.md">changelog</a> lists what each version changed.</p>
-  <p class="cave">Newest drop is <code>0.1.0-alpha.1</code>. All drops, with zips, sit on the <a href="https://github.com/lostabet/caveman-comments/releases">GitHub releases page</a>. The <a href="https://github.com/lostabet/caveman-comments/blob/main/CHANGELOG.md">changelog</a> tells what each one changed.</p>
+  <p class="cave">Newest drop is <code>0.1.0-alpha.1</code>. All drops, with zips, sit on <a href="https://github.com/lostabet/caveman-comments/releases">GitHub releases page</a>. <a href="https://github.com/lostabet/caveman-comments/blob/main/CHANGELOG.md">Changelog</a> tell what each one change.</p>
   <ol class="timeline">
     <li data-state="next">
       <p class="when">Next</p>
-      <p class="plain"><strong><code>0.1.0-alpha.2</code></strong> is in progress and not released yet. A clone of the main branch can be newer than the latest release.</p>
-      <p class="cave"><strong><code>0.1.0-alpha.2</code></strong> is being made. Not out yet. A clone of the main branch can be newer than the last drop.</p>
+      <p class="plain"><strong><code>0.1.0-alpha.2</code></strong> is in progress and not released yet. So far, work on the main branch adds the mandatory documentation rules and the optional context-injection hooks. A clone of the main branch can be newer than the latest release.</p>
+      <p class="cave"><strong><code>0.1.0-alpha.2</code></strong> still cooking on fire. Not out yet. Main branch so far add must-write-notes rules and reminder hooks. Clone of main branch can be newer than last drop.</p>
     </li>
     <li data-state="now">
       <p class="when">Latest</p>
       <p class="plain"><strong><code>0.1.0-alpha.1</code></strong> is the first public alpha: the two-file skill, <code>install.py</code>, and the Claude Code plugin files. To stay on it in a clone, run <code>git checkout v0.1.0-alpha.1</code>.</p>
-      <p class="cave"><strong><code>0.1.0-alpha.1</code></strong> is the first drop for all: the two-file skill, <code>install.py</code>, and the <code>Claude Code</code> plug-in files. To stay on it in a clone, run <code>git checkout v0.1.0-alpha.1</code>.</p>
+      <p class="cave"><strong><code>0.1.0-alpha.1</code></strong> first drop for all: two-file skill, <code>install.py</code>, and <code>Claude Code</code> plug-in files. Want stay on it in clone? Run <code>git checkout v0.1.0-alpha.1</code>.</p>
     </li>
   </ol>
 </section>
@@ -704,7 +720,7 @@ python3 install.py --agent generic</code></pre>
 <section aria-labelledby="alpha">
   <h2 id="alpha">Early alpha: what to expect</h2>
   <p class="plain"><code>0.1.0-alpha.1</code> is an early alpha. Community feedback shapes what the next versions change.</p>
-  <p class="cave">This is the first try. It is not done. You tell us what is bad, and we make the next one good.</p>
+  <p class="cave">This first try. Not done. You tell Caveman what bad, Caveman make next one good.</p>
   <!--
     Goal and maturity. Says where the project wants to go, that both musts are musts, and that alpha is not a
     lower bar. Words here must match README.md "Purpose and maturity"; test_docs_alpha2_purpose_and_maturity.py
@@ -712,68 +728,68 @@ python3 install.py --agent generic</code></pre>
   -->
   <h3 id="goal">Goal and maturity</h3>
   <p class="plain"><strong>The ultimate goal is consistently thorough, meaningful, technically accurate source-code documentation, written in an entertaining cartoon caveman voice.</strong> Every agent, every session.</p>
-  <p class="cave"><strong>Big goal: bot tells all about the code, tells it true, and talks like a funny cave man.</strong> Each bot. Each time.</p>
+  <p class="cave"><strong>Big dream: bot tell all about code, tell it true, and talk like funny cartoon Caveman.</strong> Every bot. Every time.</p>
   <p class="plain"><strong>Both requirements are mandatory.</strong> Thorough documentation in plain English fails the voice requirement. Funny comments that leave out what a maintainer needs fail the documentation requirement. The priority order only says what gives way inside one comment; it does not make either one optional.</p>
-  <p class="cave"><strong>Two musts, not one.</strong> Good notes in plain talk? Fail. Funny notes that skip what a dev needs? Fail too. The order of wants just says who wins in one note. It does not make one want go away.</p>
-  <p class="plain"><strong>The current alpha releases establish the foundation.</strong> Both requirements are under active development. Current behavior varies between agents: in the recorded test of the <code>0.1.0-alpha.2</code> candidate, Claude Code wrote thorough documentation in a strong voice, while OpenAI Codex documented every function in a weak or missing voice, which fails.</p>
-  <p class="cave"><strong>Alpha lays the first stones.</strong> Both musts are still being built. Each bot does it its own way. In the <code>0.1.0-alpha.2</code> try, <code>Claude Code</code> told all, in strong cave talk. <code>Codex</code> told all too, but talked plain. That is a fail.</p>
+  <p class="cave"><strong>Two musts, not one.</strong> Good notes in plain talk? Fail. Funny notes that skip what dev need? Fail too. Order of wants only say who win inside one note. Order no make one must go away.</p>
+  <p class="plain"><strong>The current alpha releases establish the foundation.</strong> Both requirements are under active development. Current behavior varies between agents: in the recorded test of the <code>0.1.0-alpha.2</code> candidate, Claude Code wrote thorough documentation in a strong voice, while OpenAI Codex documented every function in a weak or missing voice, which fails. The context-injection hooks are newer than that test, and no live session has run them yet.</p>
+  <p class="cave"><strong>Alpha lay first stones.</strong> Both musts still being built. Each bot do it own way. In <code>0.1.0-alpha.2</code> try, <code>Claude Code</code> tell all, in strong Caveman talk. <code>Codex</code> tell all too, but talk plain. Plain talk is fail. Reminder hooks came after that try. No live try of hooks yet.</p>
   <p class="plain"><strong>Public claims reflect demonstrated capabilities.</strong> This page says only what a recorded test showed. Being an alpha does not lower any acceptance criterion, does not turn a failure into a pass, does not authorize the <code>0.1.0-alpha.2</code> release, and does not put off the fixes.</p>
-  <p class="cave"><strong>We say only what tests show.</strong> Alpha is no excuse. A fail stays a fail. <code>0.1.0-alpha.2</code> is not cleared to ship, and the fixes do not wait.</p>
+  <p class="cave"><strong>Caveman only say what test show.</strong> Alpha no excuse. Fail stay fail. <code>0.1.0-alpha.2</code> not OK to ship, and fixes no wait.</p>
   <h3>Known limitations</h3>
   <ul class="limits">
     <li>
       <p class="plain"><strong>Inconsistent creative quality.</strong> The skill is an instruction to a model, so results vary between agents, models and sessions. Some comments will be funny and clear, some plain, and some awkward.</p>
-      <p class="cave"><strong>Not the same each time.</strong> Some notes are great. Some are meh. Some are odd. It hangs on the bot, the brain in it, and the day.</p>
+      <p class="cave"><strong>Not same each time.</strong> Some notes great. Some just OK. Some weird. Depend on bot, brain inside bot, and the day.</p>
     </li>
     <li>
       <p class="plain"><strong>Occasional incorrect Ug usage.</strong> Ug means the reader. Models do not always follow that. In the recorded tests they sometimes used Ug for the user of the program, or in a sentence that describes what happens instead of telling the reader what to do.</p>
-      <p class="cave"><strong>Bot can use Ug wrong.</strong> Ug is the one who reads. Now and then the bot calls the one who runs the tool Ug, or puts Ug in a line that tells what code does, not what the reader must do.</p>
+      <p class="cave"><strong>Bot can use Ug wrong.</strong> Ug is one who read code. Sometimes bot call person who run program Ug, or put Ug in line that only tell what code do. Bad bot!</p>
     </li>
     <li>
       <p class="plain"><strong>No claim of perfect accuracy.</strong> Nothing checks that a comment is true or complete. A caveman comment can drop or bend a fact, so review the diff.</p>
-      <p class="cave"><strong>We do not say it is always right.</strong> No one checks the notes. A cave note can lose a fact or bend it. Read the diff.</p>
+      <p class="cave"><strong>Caveman no say notes always right.</strong> No one check notes. Cave note can lose fact or bend it. Read diff!</p>
     </li>
     <li>
       <p class="plain"><strong>No claim of universal compatibility.</strong> Only Claude Code and Codex have live tests, on Linux under WSL. For the other agents only installing and uninstalling is tested.</p>
-      <p class="cave"><strong>We do not say it works on all bots.</strong> Just two bots were tried live. For the rest, we only know the files go in and come out.</p>
+      <p class="cave"><strong>Caveman no say skill fit every bot.</strong> Just two bots tried live. For rest, Caveman only know files go in and come out.</p>
     </li>
   </ul>
   <p class="plain">Install methods not yet tried live: release downloads, and installs on macOS and native Windows. <code>npx skills add</code> and the Claude Code plugin were tried live from a local clone, and install from GitHub. See <a href="#compat">Compatibility</a>.</p>
-  <p class="cave">Ways in not yet tried live: release files, and <code>macOS</code> and <code>Windows</code>. <code>npx skills add</code> and the <code>Claude Code</code> plug-in were tried live, and go in from GitHub. See <a href="#compat">Compatibility</a>.</p>
+  <p class="cave">Ways in not tried live yet: release files, <code>macOS</code>, and <code>Windows</code>. <code>npx skills add</code> and <code>Claude Code</code> plug-in were tried live, and go in from GitHub. See <a href="#compat">Compatibility</a>.</p>
 </section>
 
 <section aria-labelledby="feedback">
   <h2 id="feedback">Feedback and security</h2>
   <p class="plain">Report problems in Issues, ask and share in Discussions, and report vulnerabilities privately.</p>
-  <p class="cave">See a bad note? Tell us. Want to talk? Come talk. Find a hole? Tell us in a quiet way, not out loud.</p>
+  <p class="cave">See bad note? Tell Caveman. Want talk? Come sit by fire. Find hole? Tell Caveman quiet, not loud.</p>
   <ul class="links">
     <li>
       <p class="plain"><strong>Bugs, wrong Ug usage, weak comments, install problems:</strong> open a <a href="https://github.com/lostabet/caveman-comments/issues/new/choose">GitHub issue</a> and pick the form that fits.</p>
-      <p class="cave"><strong>Bugs, bad Ug, weak notes, files that will not go in:</strong> open a <a href="https://github.com/lostabet/caveman-comments/issues/new/choose">GitHub issue</a> and pick the form that fits.</p>
+      <p class="cave"><strong>Bugs, bad Ug, weak notes, files that no go in:</strong> open <a href="https://github.com/lostabet/caveman-comments/issues/new/choose">GitHub issue</a> and pick form that fit.</p>
     </li>
     <li>
       <p class="plain"><strong>Questions, ideas and examples of what your agent wrote:</strong> <a href="https://github.com/lostabet/caveman-comments/discussions">GitHub Discussions</a>.</p>
-      <p class="cave"><strong>Asks, thoughts, and notes your bot wrote:</strong> <a href="https://github.com/lostabet/caveman-comments/discussions">GitHub Discussions</a>.</p>
+      <p class="cave"><strong>Questions, ideas, and notes your bot wrote:</strong> <a href="https://github.com/lostabet/caveman-comments/discussions">GitHub Discussions</a>.</p>
     </li>
     <li>
       <p class="plain"><strong>Security vulnerabilities:</strong> do not open a public issue. Use <a href="https://github.com/lostabet/caveman-comments/security/advisories/new">private vulnerability reporting</a> (the repository’s Security tab, then Report a vulnerability). What counts and what to include: <a href="https://github.com/lostabet/caveman-comments/blob/main/SECURITY.md"><code>SECURITY.md</code></a>.</p>
-      <p class="cave"><strong>Holes that let bad folk in:</strong> no public issue. Use <a href="https://github.com/lostabet/caveman-comments/security/advisories/new">private vulnerability reporting</a> (the Security tab, then Report a vulnerability). What counts, and what to send: <a href="https://github.com/lostabet/caveman-comments/blob/main/SECURITY.md"><code>SECURITY.md</code></a>.</p>
+      <p class="cave"><strong>Hole that let bad folk in:</strong> NO public issue. Use <a href="https://github.com/lostabet/caveman-comments/security/advisories/new">private vulnerability reporting</a> (Security tab, then Report a vulnerability). What count, and what to send: <a href="https://github.com/lostabet/caveman-comments/blob/main/SECURITY.md"><code>SECURITY.md</code></a>.</p>
     </li>
   </ul>
   <p class="plain">How to help with code or docs: <a href="https://github.com/lostabet/caveman-comments/blob/main/CONTRIBUTING.md"><code>CONTRIBUTING.md</code></a>. Everyone who takes part agrees to the <a href="https://github.com/lostabet/caveman-comments/blob/main/CODE_OF_CONDUCT.md">code of conduct</a>.</p>
-  <p class="cave">Want to help with code or docs? Read <a href="https://github.com/lostabet/caveman-comments/blob/main/CONTRIBUTING.md"><code>CONTRIBUTING.md</code></a>. All who join in agree to the <a href="https://github.com/lostabet/caveman-comments/blob/main/CODE_OF_CONDUCT.md">code of conduct</a>.</p>
+  <p class="cave">Want help with code or docs? Read <a href="https://github.com/lostabet/caveman-comments/blob/main/CONTRIBUTING.md"><code>CONTRIBUTING.md</code></a>. All who join agree to <a href="https://github.com/lostabet/caveman-comments/blob/main/CODE_OF_CONDUCT.md">code of conduct</a>. Be nice in cave.</p>
 </section>
 
 <section aria-labelledby="safety">
   <h2 id="safety">Safety and privacy</h2>
   <p class="plain">Nothing verifies that a comment is true, or that the agent changed only comments. Use version control and review every change.</p>
-  <p class="cave">No one checks bot words. Bot can be wrong. Save code in <code>git</code> first. Read the diff.</p>
-  <p class="plain">The installer makes no network requests and sends no usage data. Your agent and its model provider handle your code under their own terms.</p>
-  <p class="cave">Put-in tool does not call out. Your bot may.</p>
+  <p class="cave">No one check bot words. Bot can be wrong. Save code in <code>git</code> first. Read diff.</p>
+  <p class="plain">The installer makes no network requests and sends no usage data. The hooks read the skill file on your machine and send nothing. Your agent and its model provider handle your code under their own terms.</p>
+  <p class="cave">Install tool no call out to net. Hooks only read skill file on your box, send nothing. Your bot and its brain maker might call out. Their rules, not Caveman rules.</p>
   <p class="plain">This page loads only its own three files from this site: the page, one style sheet and one small script. It loads nothing from other sites, sets no cookies, stores nothing in your browser and sends nothing. The host that serves it may log visits. With JavaScript turned off, every word, sample and command is still on the page; the script only adds the tabs, copy buttons and scroll effects.</p>
-  <p class="cave">This page pulls just its own three files, from here. No thing from far off. No cookie, no saved stuff, no call out. The host may still note that you came. Script off? All words, samples and lines still here. Script just adds tabs, copy knobs and the slide-in look.</p>
+  <p class="cave">This page pull just its own three files, from here. Nothing from far away. No cookie, no saved stuff, no call out. Host may still see you came. Script off? All words, samples and lines still here. Script only add tabs, copy buttons and slide-in fun.</p>
   <p class="plain"><strong>Provided as is, without warranty of any kind.</strong></p>
-  <p class="cave"><strong>You get it as it is. We do not swear it will work.</strong></p>
+  <p class="cave"><strong>You get it as it is. Caveman no swear it work.</strong></p>
   <p>More in the repository: <a href="https://github.com/lostabet/caveman-comments/blob/main/docs/SAFETY.md"><code>SAFETY.md</code></a>, <a href="https://github.com/lostabet/caveman-comments/blob/main/docs/PRIVACY.md"><code>PRIVACY.md</code></a>, <a href="https://github.com/lostabet/caveman-comments/blob/main/docs/COMPATIBILITY.md"><code>COMPATIBILITY.md</code></a>, <a href="https://github.com/lostabet/caveman-comments/blob/main/docs/INSTALL.md"><code>INSTALL.md</code></a> and <a href="https://github.com/lostabet/caveman-comments/blob/main/skills/caveman-comments/SKILL.md"><code>SKILL.md</code></a>, the text your agent reads.</p>
 </section>
 
@@ -786,6 +802,12 @@ python3 install.py --agent generic</code></pre>
 <footer>
   <div class="footer-inner">
     <p><a href="https://github.com/lostabet/caveman-comments/blob/main/LICENSE">MIT license</a>. <a href="https://github.com/lostabet/caveman-comments">Source on GitHub</a>.</p>
+    <!--
+      Thank-you line for the project that gave the idea for this page and its Caveman voice knob.
+      Quote is Nate's own words, letter for letter. Ug no fix the grammar: the caveman talk IS the joke.
+      Ug no swap "Pony" for the longer name either: tests/test_docs_token_redaction.py bans that word in site/.
+    -->
+    <p class="credit">Inspiration credit: this page and its Caveman voice take inspiration from Pony. In Nate’s words: “Pony, caveman see pony, caveman like pony, caveman steal pony, go use pony.”</p>
     <p>This project is not affiliated with or endorsed by any agent or model vendor named here, or by any other project that uses the word “Caveman”.</p>
   </div>
 </footer>
