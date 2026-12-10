@@ -906,6 +906,50 @@ Results by requirement:
 Overall acceptance: **FAIL**. The fix solved the Codex voice problem from Phase 13, but Codex and Claude still
 differ in `Ug` use and in documentation depth.
 
+### Retest findings in detail
+
+Three problems in the Codex files explain the failed consistency requirement. Each one is quoted from the stored
+evidence in [docs/qa/alpha-2-retest/sessions/](qa/alpha-2-retest/README.md).
+
+1. **Codex avoids `Ug`.** Codex wrote no `Ug` in any of its three code sessions in this retest, and none in its two
+   code sessions in Phase 13. That is not only an absence of misuse. Codex does write sentences that tell the
+   developer what to do, but as bare commands: `pomodoro.html` says "Phase lengths use ms to match Date.now(). Change
+   here to change pace." The skill at `610a5e4` said when `Ug` must not be used and gave few positive samples, so
+   leaving `Ug` out entirely never broke a rule it stated. Claude used `Ug` 4 times, each one an instruction.
+2. **`backup_rotate.py` deletes future-dated backups without saying so.** In Codex's `select_deletions()`, a backup
+   whose date is after today is skipped (`if ordinal > today_ordinal: continue`), so it never wins a retention slot,
+   and the function then returns every backup that won no slot for deletion. A backup dated in the future, for
+   example after a clock error, is therefore deleted. The docstring says only "Future dates get no bucket", which
+   leaves the deletion implicit. A destructive step is exactly where the documentation requirement matters most.
+   Claude's `backup_rotate.py`, on the same prompt, keeps future-dated backups and says so in its header ("Backup with
+   timestamp in future (clock skew, wrong `--now`): kept.").
+3. **Slang in place of a plain fact.** Codex's `find_backups()` docstring says "File mtime mean squat here." "Mean
+   squat" is an idiom that a child, or a reader still learning English, cannot decode. The plain fact is that the
+   file's modification time (`mtime`) is not used and the date comes from the file name. The voice requirement asks
+   for words a five-year-old could follow; opaque slang fails it just as formal English does. Claude's version states
+   the same fact plainly ("File mtime is NOT used: copy or restore change mtime, but name stay true.").
+
+What changed afterwards: commit `411fd95` ([change record](../changes/skill-alpha2-mandatory-doc-and-voice.md)) made
+`SKILL.md` require `Ug` in every sentence that instructs the developer, with positive samples; added a destructive
+boundaries item that asks every delete to say what goes, what stays and which edge cases (such as future dates)
+apply; and named opaque slang such as "mean squat" as a failure of the voice goal. **No live session has run against
+that text yet.** Whether Codex now follows it is unverified, and the Phase 14 result stays **FAIL**.
+
+These sessions were instruction-only. After this retest the owner approved Option 1, context-injection hooks at
+`SessionStart`, `SubagentStart` and `UserPromptSubmit` that repeat the skill's rules, and deferred any `PostToolUse` or
+`Stop` hook that checks or blocks output ([ENFORCEMENT_GATE.md](ENFORCEMENT_GATE.md)). No recorded session has run with
+those hooks.
+
+### Privacy of the published evidence
+
+- Local paths in the retest evidence are replaced with `<uat>`, `<home>` and `<tmp>`. Login files were copied into
+  each session's private home folder for the run, deleted afterwards, and are not in the evidence folder.
+- `tests/test_docs_history_and_privacy_continuity.py` scans every tracked file for home-folder paths, access-token
+  and private-key shapes, and agent login file names. At the time of writing it finds none.
+- That check covers the current files only. Commit `9689938` was published with local session paths in the Phase 13
+  evidence and remains in the repository history, which was deliberately not rewritten
+  ([path redaction after publication](qa/alpha-2/README.md#path-redaction-after-publication)).
+
 ## Project purpose and maturity: how to read these results
 
 This section states the purpose that every result on this page is measured against. It adds no new test result.
@@ -940,4 +984,6 @@ How this does **not** change the record:
 - No measured comparison of model output between version 1 and the minimal skill is recorded.
 - No other agent, no user-scope install, no interactive session, no subagent and no other model has a live test of
   `0.1.0-alpha.1`. For those, only the installer is tested.
-- The skill has no checker. Nothing verifies that a comment follows the style or is true.
+- The skill has no checker. Nothing verifies that a comment follows the style or is true. The optional context hooks
+  only repeat the rules; no live session with them is recorded.
+- No live session has run against the `SKILL.md` changes made after Phase 14 (commit `411fd95`).
