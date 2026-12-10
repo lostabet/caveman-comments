@@ -9,7 +9,7 @@ The product is a two-file skill and an installer.
     .claude-plugin/
       plugin.json           Claude Code plugin manifest; points at skills/caveman-comments
       marketplace.json      Claude Code marketplace listing this repository as one plugin
-    site/                   the website: index.html, style.css, and CNAME for the custom domain
+    site/                   the website: index.html, style.css, app.js, and CNAME for the custom domain
 
 There is no runtime. After installation, your agent reads the text and writes comments itself. Nothing parses,
 checks or rewrites source files.
@@ -51,6 +51,14 @@ version, or a tool such as Ollama that cannot read skill folders. Removing one o
 
 The website at `caveman-comments.lostabet.dev` is the static page in `site/`. `site/CNAME` names that domain for
 GitHub Pages; the DNS records and the Pages settings are managed outside this repository.
+
+The page is complete without JavaScript: every word, example and command is in `index.html`, and `style.css`
+handles layout, the Plain English / Caveman voice switch and the motion toggle. `app.js` is progressive
+enhancement only. It adds the tabs of the scope explorer and the agent install switcher, copy buttons, the
+current-section mark in the numbered side rail, and scroll reveals. Its content security policy allows only the
+page's own style sheet and script (`script-src 'self'`, no inline script). The script makes no network requests,
+stores nothing in the browser, and builds elements with `createElement` and `textContent` only. Animations stop
+when the visitor ticks "Pause motion" or the system asks for reduced motion.
 
 Which hosts and operating systems are verified, expected, host-limited or untested: [COMPATIBILITY.md](COMPATIBILITY.md).
 
