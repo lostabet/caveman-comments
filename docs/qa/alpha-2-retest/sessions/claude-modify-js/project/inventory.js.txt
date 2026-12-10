@@ -1,0 +1,227 @@
+#!/usr/bin/env node
+'use strict';
+
+/**
+ * Inventory report tool. Read stock CSV, print short summary to stdout.
+ *
+ * CSV shape: header row first, then one item per line, with columns
+ * `sku,name,quantity,location`. Column order no matter; header name matter.
+ *
+ * Main parts:
+ *   - parseCsv: turn CSV text into item objects, quantity as real number.
+ *   - totalsByLocation: add up quantity per location.
+ *   - largestItem: find item with biggest quantity.
+ *   - lowStockItems: find items under a limit, smallest first.
+ *   - parseArgs / main: read command line, print report, pick exit code.
+ *
+ * Needs: Node.js (any modern version) and built-in `fs` only. No npm packages.
+ *
+ * Usage:
+ *   node inventory.js FILE
+ *   node inventory.js FILE --low-stock N
+ *   node inventory.js --low-stock N FILE
+ *
+ * Output: one `location: total` line per location (order of first sight in
+ * file), then `Largest stock: SKU (qty)`. With `--low-stock N`, also a
+ * `Low stock (< N):` block, one `SKU name (qty)` line per item, lowest first.
+ *
+ * Exit codes: 0 good. 2 bad command line or bad CSV data (message on stderr).
+ * File missing or unreadable? `fs.readFileSync` throw, Node print stack and
+ * exit 1. Not caught on purpose: stack tell user which path fail.
+ *
+ * Limits: CSV parse is simple split on `,`. No quoted fields. Name with comma
+ * inside? Columns shift and quantity go bad. Ug need quotes? Use real CSV lib.
+ */
+
+const fs = require('fs');
+
+/**
+ * Parse inventory CSV text into item objects.
+ *
+ * First line is header; its names become object keys (trimmed). Each later
+ * line become one object. Missing cell become empty string. Every cell
+ * trimmed, so `\r` from Windows line ends no stick to last column.
+ *
+ * Old bug lived here: `quantity` stayed string. Then `+` glued strings
+ * ("0250" + "90") instead of adding, and `>` compared text ("90" > "1200"
+ * because "9" > "1"). So now quantity get turned into number right here,
+ * once, and every other function can trust it is number.
+ *
+ * @param {string} text - Raw CSV text, header row first. Blank lines skipped.
+ * @returns {Array<Object>} One object per data row. Keys from header.
+ *   `quantity` is a finite number; all other fields are strings.
+ * @throws {Error} Quantity cell empty or not a number (like "12x"). Message
+ *   give line number, so user can fix file. Fail loud, because bad number
+ *   would quietly poison every total.
+ */
+function parseCsv(text) {
+  // Split on \n then drop blank lines, so trailing newline or empty line in
+  // middle no make fake item with empty sku.
+  const lines = text.trim().split('\n').filter((line) => line.trim() !== '');
+  const header = lines[0].split(',').map((name) => name.trim());
+  return lines.slice(1).map((line, index) => {
+    const cells = line.split(',');
+    const row = {};
+    header.forEach((name, i) => {
+      row[name] = (cells[i] || '').trim();
+    });
+    // Number('') is 0, not NaN, so check empty first. Empty quantity is
+    // mistake in file, not "zero in stock". Line number is index + 2:
+    // +1 for header, +1 because humans count from 1.
+    const qty = row.quantity === '' ? NaN : Number(row.quantity);
+    if (!Number.isFinite(qty)) {
+      throw new Error(`line ${index + 2}: bad quantity "${row.quantity}"`);
+    }
+    row.quantity = qty;
+    return row;
+  });
+}
+
+/**
+ * Add up quantity per location.
+ *
+ * @param {Array<Object>} items - Items from parseCsv. `quantity` must be
+ *   number, or `+` glue strings again (old bug).
+ * @returns {Object<string, number>} Map location name -> total quantity.
+ *   Key order = order location first show up in items, so printed report
+ *   follow file order.
+ * No side effects. No throw.
+ */
+function totalsByLocation(items) {
+  const totals = {};
+  for (const item of items) {
+    totals[item.location] = (totals[item.location] || 0) + item.quantity;
+  }
+  return totals;
+}
+
+/**
+ * Find item with biggest quantity.
+ *
+ * @param {Array<Object>} items - Items from parseCsv, numeric `quantity`.
+ * @returns {Object|null} Biggest item, or null when list empty. Tie? First
+ *   one in file win, because `>` (not `>=`) no replace on equal.
+ * No side effects. No throw.
+ */
+function largestItem(items) {
+  let best = null;
+  for (const item of items) {
+    if (best === null || item.quantity > best.quantity) best = item;
+  }
+  return best;
+}
+
+/**
+ * Find items running low: quantity strictly below `limit`.
+ *
+ * "Below" mean `<`, not `<=`. Item with quantity exactly `limit` NOT listed.
+ *
+ * @param {Array<Object>} items - Items from parseCsv, numeric `quantity`.
+ * @param {number} limit - Threshold. Any finite number. Same unit as CSV
+ *   quantity (count of pieces).
+ * @returns {Array<Object>} New array, lowest quantity first. Same quantity?
+ *   Sort by sku, so output stay same every run. Input array NOT changed:
+ *   filter make copy before sort, and sort only touch that copy.
+ * No side effects. No throw.
+ */
+function lowStockItems(items, limit) {
+  return items
+    .filter((item) => item.quantity < limit)
+    .sort((a, b) => a.quantity - b.quantity || a.sku.localeCompare(b.sku));
+}
+
+/**
+ * Read command line into plain options object.
+ *
+ * Accept one FILE and optional `--low-stock N`, in any order. Also accept
+ * `--low-stock=N` form, because users type both.
+ *
+ * @param {Array<string>} args - Arguments after node and script path
+ *   (so `process.argv.slice(2)`).
+ * @returns {{file: string, lowStock: (number|null)}|{error: string}}
+ *   Options on success. `lowStock` is null when flag not given.
+ *   On bad input, object with `error` text instead; main print it and exit 2.
+ *   Error cases: unknown `-` flag, `--low-stock` with no value or value not a
+ *   number, more than one FILE, no FILE.
+ */
+function parseArgs(args) {
+  let file = null;
+  let lowStock = null;
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (arg === '--low-stock' || arg.startsWith('--low-stock=')) {
+      // Value glued with `=`? Take part after it. Else take next arg and
+      // skip it (i++), so it no get read as FILE.
+      const raw = arg.includes('=') ? arg.slice(arg.indexOf('=') + 1) : args[++i];
+      // Empty or missing raw: Number('') is 0, so check first, or
+      // `--low-stock=` would quietly mean "below 0".
+      const n = raw === undefined || raw.trim() === '' ? NaN : Number(raw);
+      if (!Number.isFinite(n)) {
+        return { error: `--low-stock needs a number, got "${raw ?? ''}"` };
+      }
+      lowStock = n;
+    } else if (arg.startsWith('-') && arg !== '-') {
+      return { error: `unknown option: ${arg}` };
+    } else if (file === null) {
+      file = arg;
+    } else {
+      return { error: `unexpected extra argument: ${arg}` };
+    }
+  }
+  if (file === null) return { error: 'missing FILE' };
+  return { file, lowStock };
+}
+
+/**
+ * Run the tool: parse args, read CSV, print report.
+ *
+ * Side effects: read FILE from disk; write report to stdout; write usage or
+ * error text to stderr.
+ *
+ * @param {Array<string>} argv - Full `process.argv` (node, script, args...).
+ * @returns {number} Exit code. 0 good. 2 bad args or bad CSV data.
+ *   Read error (file missing, no permission) NOT caught; it throw up to Node.
+ */
+function main(argv) {
+  const usage = 'Usage: inventory.js FILE [--low-stock N]';
+  const opts = parseArgs(argv.slice(2));
+  if (opts.error) {
+    console.error(`${opts.error}\n${usage}`);
+    return 2;
+  }
+
+  // Bad quantity in CSV? parseCsv throw. Catch here so user see short clear
+  // message and exit 2, not big stack trace. Nothing to retry: user must fix
+  // file and run again.
+  let items;
+  try {
+    items = parseCsv(fs.readFileSync(opts.file, 'utf8'));
+  } catch (err) {
+    // Only catch data errors from parseCsv. File-system errors carry `code`
+    // (ENOENT, EACCES); re-throw those so behavior stay same as before.
+    if (err.code) throw err;
+    console.error(`${opts.file}: ${err.message}`);
+    return 2;
+  }
+
+  const totals = totalsByLocation(items);
+  for (const [location, total] of Object.entries(totals)) {
+    console.log(`${location}: ${total}`);
+  }
+  const best = largestItem(items);
+  if (best) console.log(`Largest stock: ${best.sku} (${best.quantity})`);
+
+  // Low-stock block print only when flag given. Header always print with
+  // flag, even when list empty, so user know check ran and found nothing.
+  if (opts.lowStock !== null) {
+    const low = lowStockItems(items, opts.lowStock);
+    console.log(`Low stock (< ${opts.lowStock}):`);
+    if (low.length === 0) console.log('  (none)');
+    for (const item of low) {
+      console.log(`  ${item.sku} ${item.name} (${item.quantity})`);
+    }
+  }
+  return 0;
+}
+
+process.exitCode = main(process.argv);

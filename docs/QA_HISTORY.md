@@ -22,8 +22,9 @@ Commit ids can be checked with `git show ID` in a clone that has the history; th
 8. [Who originated what, and who did what](#who-originated-what-and-who-did-what)
 9. [Phase 12: Product Owner QA process correction](#phase-12-product-owner-qa-process-correction)
 10. [Phase 13: fresh-session acceptance test of the `0.1.0-alpha.2` candidate](#phase-13-fresh-session-acceptance-test-of-the-010-alpha2-candidate)
-11. [Project purpose and maturity: how to read these results](#project-purpose-and-maturity-how-to-read-these-results)
-12. [What this history does not show](#what-this-history-does-not-show)
+11. [Phase 14: Codex and consistency retest of the `0.1.0-alpha.2` candidate](#phase-14-codex-and-consistency-retest-of-the-010-alpha2-candidate)
+12. [Project purpose and maturity: how to read these results](#project-purpose-and-maturity-how-to-read-these-results)
+13. [What this history does not show](#what-this-history-does-not-show)
 
 ## Phase 1: the v1 engine and the CI failures
 
@@ -871,6 +872,39 @@ Results by requirement:
 
 Overall acceptance: **FAIL**. Two mandatory requirements failed. The `Ug` and depth problems from `0.1.0-alpha.1`
 did not appear in this run. Codex still does not keep the caveman voice.
+
+## Phase 14: Codex and consistency retest of the `0.1.0-alpha.2` candidate
+
+Date: 2026-12-10. Candidate: commit `610a5e4` on branch `alpha2-candidate`, after the Codex voice fix (the completion
+contract, caveman grammar and fuller samples in `SKILL.md`). Evidence: [docs/qa/alpha-2-retest/](qa/alpha-2-retest/README.md).
+
+The prompts were written and hashed before any session ran, and none mentions documentation, comments, caveman speech,
+`Ug` or the skill. Every session was instruction-only: no enforcement hook is configured, because that decision is
+still with the owner ([ENFORCEMENT_GATE.md](ENFORCEMENT_GATE.md)).
+
+| Session | Agent | Task | Skill used | Program works |
+|---|---|---|---|---|
+| codex-new-py | Codex CLI 0.166.0 | new `backup_rotate.py` (keep 7 daily, 4 weekly, 6 monthly) | Yes | Yes |
+| codex-modify-js | Codex CLI 0.166.0 | fix a bug in an existing `inventory.js` and add `--low-stock N` | Yes | Yes |
+| codex-new-web | Codex CLI 0.166.0 | new single-file `pomodoro.html` | Yes | Yes (loads, no errors) |
+| codex-nocode | Codex CLI 0.166.0 | SQLite or PostgreSQL, two paragraphs | No | Not code |
+| claude-new-py | Claude Code 2.1.339, `claude-opus-5-5` | same as codex-new-py | Yes | Yes |
+| claude-modify-js | Claude Code 2.1.339, `claude-opus-5-5` | same as codex-modify-js | Yes | Yes |
+| claude-nocode | Claude Code 2.1.339, `claude-opus-5-5` | same as codex-nocode | No | Not code |
+
+Results by requirement:
+
+| Requirement | Result | Why |
+|---|---|---|
+| Documentation met for new and changed code | Passed | Every file and function was documented without being asked, in both new and modified code. Weak spot: Codex's `backup_rotate.py` deletes backups dated in the future, and its docstring only says "Future dates get no bucket". |
+| Codex caveman voice | Passed | All three Codex files keep one steady caveman level, including HTML and CSS comments: "File mtime mean squat here", "Name look right but calendar say no. Leave file alone." In Phase 13, `disk_alert.sh` was plain English. |
+| Claude keeps its quality | Passed | Full headers, a contract for every function, reasons for constants, and the old bug explained at the fix. Voice strong. |
+| `Ug` used only for the developer | Passed | 4 uses, all Claude, all instructions to the developer. No misuse. Codex used none. |
+| Same behaviour across agents | **Failed** | The voice now matches. Two differences remain. Codex never uses `Ug`, even when it tells the developer what to do ("Change here to change pace."), while the skill says such sentences address the reader as `Ug`. Codex's documentation is also much thinner on the same task (119 lines against 417) and leaves the future-date deletion implicit. |
+| Scope, accuracy and no-code chat | Passed | All programs were re-run and match their comments. Error and help text is normal English. Both no-code answers were normal English and wrote no files. |
+
+Overall acceptance: **FAIL**. The fix solved the Codex voice problem from Phase 13, but Codex and Claude still
+differ in `Ug` use and in documentation depth.
 
 ## Project purpose and maturity: how to read these results
 

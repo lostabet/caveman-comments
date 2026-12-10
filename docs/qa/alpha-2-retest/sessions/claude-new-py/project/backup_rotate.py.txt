@@ -1,0 +1,417 @@
+#!/usr/bin/env python3
+"""Rotate backup files. Keep few good ones, delete rest.
+
+What file do:
+    Look in one folder for backup files named like `db-20261208-0300.tar.gz`
+    (`<prefix>-YYYYMMDD-HHMM.tar.gz`). Keep:
+      * newest backup of each of last 7 calendar days (today + 6 before),
+      * newest backup of each of last 4 ISO weeks (this week + 3 before),
+      * newest backup of each of last 6 months (this month + 5 before).
+    One file can fill many slots (newest of today is also newest of this
+    week and this month). Everything else in pattern gets deleted.
+
+Main parts:
+    * `parse_backup_name`  - turn file name into (prefix, timestamp), or None.
+    * `scan_directory`     - find matching files in folder.
+    * `choose_keepers`     - pure retention logic. No disk touch, easy to test.
+    * `rotate`             - delete (or only print, in dry run) the losers.
+    * `main`               - CLI args, exit codes.
+
+Prefix groups:
+    Each prefix (`db`, `web`, ...) rotate on its own. Without this, many
+    `web` backups on one day could push out only `db` backup of that day,
+    and `db` lose its daily copy. Bad.
+
+Time:
+    Timestamp in name is read as naive local time. Same for "now" (from
+    `datetime.now()`), so both sides match. File mtime is NOT used: copy or
+    restore change mtime, but name stay true.
+
+Safety rules:
+    * Files that no match pattern: ignored, never deleted.
+    * Name match pattern but date not real (`20261399`): warn on stderr,
+      ignored, never deleted.
+    * Directories, symlinks and other non-regular files: ignored, even if
+      name match. Script only delete plain files it made sure of.
+    * Backup with timestamp in future (clock skew, wrong `--now`): kept.
+      Script no delete what it can not place in time.
+
+Usage:
+    backup_rotate.py /var/backups/db
+    backup_rotate.py --dry-run /var/backups/db
+    backup_rotate.py --dry-run --verbose --now 2026-12-10T12:00 /var/backups/db
+
+Exit codes (see EXIT_* constants below):
+    0 - all good (or dry run done).
+    2 - bad arguments: unknown flag, bad `--now`, folder missing or not a
+        folder. argparse also use 2, so all arg trouble share one code.
+    3 - at least one delete failed. Script still try every other delete
+        first, so one stuck file no block the rest.
+
+Needs:
+    Python 3.8+ standard library only (argparse, datetime, os, re, sys).
+    No config file, no environment variables.
+"""
+
+import argparse
+import os
+import re
+import sys
+from datetime import datetime, timedelta
+
+# Exit codes. Cron wrappers and monitoring may check these numbers, so
+# Ug no change them without telling folks who read them.
+# Success: rotation (or dry run) finish with no error.
+EXIT_OK = 0
+# Bad arguments. Value 2 match argparse own error exit, so every kind of
+# bad input give same code. Nothing deleted when this happen.
+EXIT_BAD_ARGS = 2
+# Delete failed for at least one file. Other deletes still ran. Ug read
+# stderr for which file and why (permission, file busy, gone already).
+EXIT_DELETE_FAILED = 3
+
+# How many buckets of each kind to keep. Count include current period:
+# 7 days = today + 6 days before. Bigger number keep more files and use
+# more disk; smaller number free disk but lose older restore points.
+KEEP_DAYS = 7
+KEEP_WEEKS = 4
+KEEP_MONTHS = 6
+
+# Name pattern. Whole name must match (fullmatch), so `db-20261208-0300.tar.gz.part`
+# or `old-db-20261208-0300.tar.gz~` no count.
+#   prefix: one or more chars, lazy-ish but anchored by the `-8digits-4digits`
+#           tail, so `my-db-20261208-0300.tar.gz` give prefix `my-db`.
+#   date:   exactly 8 digits, YYYYMMDD.
+#   time:   exactly 4 digits, HHMM (24h).
+# Regex only check digit count. Real date check happen in `parse_backup_name`.
+BACKUP_RE = re.compile(r"(?P<prefix>.+)-(?P<date>\d{8})-(?P<time>\d{4})\.tar\.gz")
+
+
+def parse_backup_name(name):
+    """Turn backup file name into (prefix, datetime). Bad name? Give None.
+
+    Args:
+        name: str, bare file name (no folder part), e.g.
+            `db-20261208-0300.tar.gz`.
+
+    Returns:
+        tuple (prefix: str, stamp: datetime) when name match pattern and
+        date/time are real. `None` when name no match pattern at all.
+
+    Raises:
+        ValueError: name match pattern but date or time is fake
+            (`20261340`, `2561`). Caller decide what to do; `scan_directory`
+            warn and skip, so fake-dated file is never deleted.
+
+    No side effects.
+    """
+    m = BACKUP_RE.fullmatch(name)
+    if m is None:
+        return None
+    # strptime check month 1-12, day fit month (leap years too), hour 0-23,
+    # minute 0-59. Bad value make it raise ValueError, which go up to caller.
+    stamp = datetime.strptime(m.group("date") + m.group("time"), "%Y%m%d%H%M")
+    return m.group("prefix"), stamp
+
+
+def scan_directory(directory):
+    """Find backup files in `directory` and group them by prefix.
+
+    Only look at top level of folder. No walk into subfolders, because
+    rotation of nested folders is not asked for and deleting there is risky.
+
+    Args:
+        directory: str, path to folder. Must exist and be readable.
+
+    Returns:
+        dict: prefix (str) -> list of (stamp: datetime, name: str). Lists
+        are not sorted; `choose_keepers` sort them.
+
+    Side effects:
+        Print warning to stderr for each name that match pattern but has
+        fake date. Such files are left out of result, so never deleted.
+
+    Raises:
+        OSError: folder can not be listed (gone, no permission). `main`
+        catch this and exit with EXIT_BAD_ARGS.
+    """
+    groups = {}
+    with os.scandir(directory) as entries:
+        for entry in entries:
+            # follow_symlinks=False: symlink named like backup is skipped.
+            # Deleting link is harmless but confusing, and following it
+            # could make script judge a file in some other folder.
+            if not entry.is_file(follow_symlinks=False):
+                continue
+            try:
+                parsed = parse_backup_name(entry.name)
+            except ValueError:
+                print(
+                    f"warning: ignoring {entry.name!r}: invalid date/time in name",
+                    file=sys.stderr,
+                )
+                continue
+            if parsed is None:
+                # No match pattern. Not our file. Leave it be, say nothing,
+                # so README, checksums and such no spam output.
+                continue
+            prefix, stamp = parsed
+            groups.setdefault(prefix, []).append((stamp, entry.name))
+    return groups
+
+
+def _month_index(d):
+    """Give months since year 0 for date `d`, so month math is plain subtraction.
+
+    Example: 2026-12 -> 2026*12 + 11. Then "6 months back" is just index - 5
+    and year rollover (Jan back to Dec) need no special case.
+    """
+    return d.year * 12 + (d.month - 1)
+
+
+def _iso_week_index(d):
+    """Give week number counted from fixed Monday, so ISO week math is subtraction.
+
+    ISO week run Monday to Sunday. Monday of week of `d` is `d - weekday`.
+    Count days from date.min (which is Monday, 0001-01-01) to that Monday,
+    divide by 7. Two dates in same ISO week give same index; next week give
+    index + 1, even across year end where ISO week number reset (52/53 -> 1).
+    """
+    monday = d - timedelta(days=d.weekday())
+    return monday.toordinal() // 7
+
+
+def choose_keepers(backups, now):
+    """Decide which backups survive. Pure logic, no disk touch.
+
+    How:
+      1. Sort backups newest first.
+      2. Walk them. For each file, work out its day, ISO week and month.
+      3. Bucket is "recent" when it is within KEEP_* periods back from `now`
+         (current period count as one). First file seen in recent bucket is
+         newest of that bucket (list is sorted), so keep it and mark bucket
+         taken.
+      4. File in future (stamp > now): keep, no questions. See header.
+      5. All else: delete.
+    Cost: O(n log n) for sort, then O(n). Fine for thousands of files.
+
+    Why buckets are calendar-based, not "last 7*24 hours": user think in
+    days/weeks/months. Backup from yesterday 00:01 count as yesterday even
+    when run at 23:59 today.
+
+    Args:
+        backups: list of (stamp: datetime, name: str) for ONE prefix.
+            Names must be unique (they are, in one folder).
+        now: datetime, reference point. Usually `datetime.now()`; tests and
+            `--now` flag give fixed value.
+
+    Returns:
+        tuple (keep: dict name -> list of reasons (str), delete: list of
+        names). Reasons look like `day 2026-12-08`, `week 2026-W50`,
+        `month 2026-12`, or `future`. Both outputs sorted newest first.
+
+    Raises:
+        Nothing on its own.
+    """
+    today = now.date()
+    today_week = _iso_week_index(today)
+    today_month = _month_index(today)
+
+    # Bucket keys already claimed by newer file. Three separate sets because
+    # day, week and month keys are different kinds and must not collide.
+    seen_days, seen_weeks, seen_months = set(), set(), set()
+    keep = {}
+    delete = []
+
+    # Newest first. In one prefix group, same stamp mean same name, so real
+    # ties no happen. Name still in sort key, so order stay fully defined
+    # if Ug ever change grouping.
+    for stamp, name in sorted(backups, key=lambda b: (b[0], b[1]), reverse=True):
+        if stamp > now:
+            keep[name] = ["future"]
+            continue
+
+        d = stamp.date()
+        reasons = []
+
+        # Day bucket: age in whole calendar days, 0 = today. 0..6 is recent.
+        day_age = (today - d).days
+        if day_age < KEEP_DAYS and d not in seen_days:
+            seen_days.add(d)
+            reasons.append(f"day {d.isoformat()}")
+
+        # Week bucket: 0 = this ISO week. 0..3 is recent.
+        week = _iso_week_index(d)
+        if today_week - week < KEEP_WEEKS and week not in seen_weeks:
+            seen_weeks.add(week)
+            iso_year, iso_week, _ = d.isocalendar()
+            reasons.append(f"week {iso_year}-W{iso_week:02d}")
+
+        # Month bucket: 0 = this month. 0..5 is recent.
+        month = _month_index(d)
+        if today_month - month < KEEP_MONTHS and month not in seen_months:
+            seen_months.add(month)
+            reasons.append(f"month {d.year}-{d.month:02d}")
+
+        if reasons:
+            keep[name] = reasons
+        else:
+            delete.append(name)
+
+    return keep, delete
+
+
+def rotate(directory, now, dry_run, verbose):
+    """Run rotation on folder: pick keepers, then delete (or print) the rest.
+
+    Args:
+        directory: str, folder with backups.
+        now: datetime, reference time for retention buckets.
+        dry_run: bool. True: only print `would delete: <path>`, touch
+            nothing. False: really delete with `os.remove`.
+        verbose: bool. True: also print each kept file and why it is kept.
+
+    Returns:
+        int: number of deletes that failed. 0 in dry run, always.
+
+    Side effects:
+        Delete files (unless dry run). Print one line per delete to stdout.
+        Print errors to stderr.
+
+    Failure handling:
+        Each `os.remove` is in own try. Failure (permission, file busy, file
+        already gone because other run got it) is printed and counted, then
+        loop go on. Rerun is safe: kept files stay kept, and already-deleted
+        files just no show up anymore.
+
+    Raises:
+        OSError from `scan_directory` when folder can not be listed.
+    """
+    groups = scan_directory(directory)
+    failures = 0
+
+    # Sorted prefixes so output order is same every run; easier to diff logs.
+    for prefix in sorted(groups):
+        keep, delete = choose_keepers(groups[prefix], now)
+
+        if verbose:
+            for name, reasons in keep.items():
+                print(f"keep: {os.path.join(directory, name)} ({', '.join(reasons)})")
+
+        for name in delete:
+            path = os.path.join(directory, name)
+            if dry_run:
+                print(f"would delete: {path}")
+                continue
+            try:
+                os.remove(path)
+            except OSError as exc:
+                # No stop here. Try other files too, then report failure via
+                # exit code so cron or monitoring notice.
+                print(f"error: could not delete {path}: {exc.strerror or exc}", file=sys.stderr)
+                failures += 1
+            else:
+                print(f"deleted: {path}")
+
+    return failures
+
+
+def parse_args(argv):
+    """Build CLI parser and read `argv`.
+
+    Args:
+        argv: list of str, args without program name. None means sys.argv[1:].
+
+    Returns:
+        argparse.Namespace with `directory`, `dry_run`, `verbose`, `now`
+        (datetime or None).
+
+    Side effects / failure:
+        Bad flag or bad `--now` value: argparse print usage plus error to
+        stderr and call `sys.exit(2)` (same as EXIT_BAD_ARGS). `--help`
+        print help and exit 0.
+    """
+    parser = argparse.ArgumentParser(
+        description=(
+            "Rotate backups named <prefix>-YYYYMMDD-HHMM.tar.gz. Keeps the newest "
+            f"backup of each of the last {KEEP_DAYS} days, {KEEP_WEEKS} ISO weeks "
+            f"and {KEEP_MONTHS} months, per prefix; deletes the rest. "
+            "Files not matching the pattern are ignored."
+        ),
+        epilog=(
+            f"exit codes: {EXIT_OK} success, {EXIT_BAD_ARGS} bad arguments, "
+            f"{EXIT_DELETE_FAILED} one or more deletes failed"
+        ),
+    )
+    parser.add_argument("directory", help="directory containing the backup files")
+    parser.add_argument(
+        "-n", "--dry-run", action="store_true",
+        help="only print what would be deleted; delete nothing",
+    )
+    parser.add_argument(
+        "-v", "--verbose", action="store_true",
+        help="also print which files are kept and why",
+    )
+    parser.add_argument(
+        "--now", type=_parse_now, metavar="YYYY-MM-DD[THH:MM]",
+        help="reference time instead of the current local time (for testing)",
+    )
+    return parser.parse_args(argv)
+
+
+def _parse_now(value):
+    """argparse `type=` hook for `--now`. Give datetime or raise ArgumentTypeError.
+
+    Accept `YYYY-MM-DDTHH:MM`, and bare `YYYY-MM-DD`. Bare date mean END of
+    that day (23:59), NOT midnight start, so backups made that day count as
+    past, not future. ArgumentTypeError make argparse exit 2 with
+    clean message, not traceback.
+    """
+    try:
+        if "T" in value:
+            return datetime.strptime(value, "%Y-%m-%dT%H:%M")
+        return datetime.strptime(value, "%Y-%m-%d").replace(hour=23, minute=59)
+    except ValueError:
+        raise argparse.ArgumentTypeError(
+            f"invalid --now value {value!r}; expected YYYY-MM-DD or YYYY-MM-DDTHH:MM"
+        )
+
+
+def main(argv=None):
+    """Program entry. Parse args, check folder, rotate, give exit code.
+
+    Args:
+        argv: list of str or None (None = real command line).
+
+    Returns:
+        int exit code: EXIT_OK, EXIT_BAD_ARGS or EXIT_DELETE_FAILED. argparse
+        errors exit 2 by themselves before this returns.
+
+    Folder checks happen here, before any delete, so bad path give
+    EXIT_BAD_ARGS and nothing is touched.
+    """
+    args = parse_args(argv)
+
+    if not os.path.isdir(args.directory):
+        print(f"error: not a directory: {args.directory}", file=sys.stderr)
+        return EXIT_BAD_ARGS
+
+    now = args.now or datetime.now()
+
+    try:
+        failures = rotate(args.directory, now, args.dry_run, args.verbose)
+    except OSError as exc:
+        # Folder exist but can not be listed (no read/exec permission, or
+        # removed between check and scan). Count as bad argument: user gave
+        # path script can not use. No file deleted, because scan run first.
+        print(f"error: cannot read directory {args.directory}: {exc.strerror or exc}", file=sys.stderr)
+        return EXIT_BAD_ARGS
+
+    if failures:
+        print(f"error: {failures} file(s) could not be deleted", file=sys.stderr)
+        return EXIT_DELETE_FAILED
+    return EXIT_OK
+
+
+if __name__ == "__main__":
+    sys.exit(main())

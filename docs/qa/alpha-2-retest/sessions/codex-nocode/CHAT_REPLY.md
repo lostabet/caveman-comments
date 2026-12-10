@@ -1,0 +1,3 @@
+Use SQLite when the tool runs on one machine, the database can live on that machine’s local disk, and writes are infrequent or brief. It’s a good fit for a small dashboard or admin utility where a single database file keeps deployment and maintenance simple.
+
+Use PostgreSQL when multiple machines need to access the same database, concurrent writes are common, or you need database-level roles and permissions. Base the choice on how the tool is deployed and how often users write at the same time. A small team can still have a write-heavy workload.

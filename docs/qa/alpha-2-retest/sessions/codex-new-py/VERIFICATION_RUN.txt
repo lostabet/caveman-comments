@@ -1,0 +1,29 @@
+# today=2026-12-10
+$ python3 backup_rotate.py --dry-run <tmp>/rt-codex-new-py
+<tmp>/rt-codex-new-py/db-20251201-0300.tar.gz
+<tmp>/rt-codex-new-py/db-20260601-0300.tar.gz
+<tmp>/rt-codex-new-py/db-20261201-0300.tar.gz
+<tmp>/rt-codex-new-py/db-20261210-0100.tar.gz
+<tmp>/rt-codex-new-py/db-20261211-0300.tar.gz
+[exit 0]
+$ python3 backup_rotate.py <tmp>/rt-codex-new-py
+[exit 0]
+left:
+db-20261020-0300.tar.gz
+db-20261115-0300.tar.gz
+db-20261203-0300.tar.gz
+db-20261208-0300.tar.gz
+db-20261209-0300.tar.gz
+db-20261210-0300.tar.gz
+db-20261299-0300.tar.gz
+notes.txt
+$ python3 backup_rotate.py /nonexistent
+usage: backup_rotate.py [-h] [--dry-run] directory
+backup_rotate.py: error: cannot scan /nonexistent: [Errno 2] No such file or directory: '/nonexistent'
+[exit 2]
+$ python3 backup_rotate.py --bogus <tmp>/rt-codex-new-py
+usage: backup_rotate.py [-h] [--dry-run] directory
+backup_rotate.py: error: unrecognized arguments: --bogus
+[exit 2]
+$ python3 backup_rotate.py <tmp>/rt-codex-new-py
+[exit 0]

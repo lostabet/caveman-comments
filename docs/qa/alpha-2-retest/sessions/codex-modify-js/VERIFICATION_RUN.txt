@@ -1,0 +1,55 @@
+$ node inventory.js stock.csv
+North: 340
+South: 1207
+East: 15
+Largest stock: B200 (1200)
+[exit 0]
+$ node inventory.js stock.csv --low-stock 100
+North: 340
+South: 1207
+East: 15
+Largest stock: B200 (1200)
+Low stock (below 100):
+B201 (7)
+C300 (15)
+A101 (90)
+[exit 0]
+$ node inventory.js --low-stock 20 stock.csv
+North: 340
+South: 1207
+East: 15
+Largest stock: B200 (1200)
+Low stock (below 20):
+B201 (7)
+C300 (15)
+[exit 0]
+$ node inventory.js stock.csv --low-stock
+Usage: inventory.js FILE [--low-stock N] (N must be a finite number)
+[exit 2]
+$ node inventory.js
+Usage: inventory.js FILE [--low-stock N] (N must be a finite number)
+[exit 2]
+$ node inventory.js missing.csv
+node:fs:483
+    return binding.readFileUtf8(path, stringToFlags(options.flag));
+                   ^
+
+Error: ENOENT: no such file or directory, open 'missing.csv'
+    at Object.readFileSync (node:fs:483:20)
+    at main (<uat>/alpha-2-retest/sessions/codex-modify-js/project/inventory.js:89:29)
+    at Object.<anonymous> (<uat>/alpha-2-retest/sessions/codex-modify-js/project/inventory.js:111:20)
+    at Module._compile (node:internal/modules/cjs/loader:1929:14)
+    at Object..js (node:internal/modules/cjs/loader:2060:10)
+    at Module.load (node:internal/modules/cjs/loader:1651:32)
+    at Module._load (node:internal/modules/cjs/loader:1443:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+    at node:internal/main/run_main_module:33:47 {
+  errno: -2,
+  code: 'ENOENT',
+  syscall: 'open',
+  path: 'missing.csv'
+}
+
+Node.js v24.22.0
+[exit 1]

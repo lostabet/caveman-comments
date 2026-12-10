@@ -40,7 +40,9 @@ def scanned():
                 if leaf.endswith((".md", ".html", ".css", ".txt")):
                     names.append(os.path.relpath(os.path.join(root, leaf), REPO).replace(os.sep, "/"))
     skip = MADE | local_only()
-    return sorted(n for n in names if n not in skip)
+    # Files under docs/qa/**/project/ are program agent wrote, kept word for word as proof. Real code
+    # there can hold arrow like "53 -> 1". Edit it and proof go bad, so scan skip it. Ug no widen this skip.
+    return sorted(n for n in names if n not in skip and not (n.startswith("docs/qa/") and "/project/" in n))
 
 
 def local_only():

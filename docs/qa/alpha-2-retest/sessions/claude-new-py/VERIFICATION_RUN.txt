@@ -1,0 +1,35 @@
+# today=2026-12-10
+$ python3 backup_rotate.py --dry-run <tmp>/rt-claude-new-py
+warning: ignoring 'db-20261299-0300.tar.gz': invalid date/time in name
+would delete: <tmp>/rt-claude-new-py/db-20261210-0100.tar.gz
+would delete: <tmp>/rt-claude-new-py/db-20261201-0300.tar.gz
+would delete: <tmp>/rt-claude-new-py/db-20260601-0300.tar.gz
+would delete: <tmp>/rt-claude-new-py/db-20251201-0300.tar.gz
+[exit 0]
+$ python3 backup_rotate.py <tmp>/rt-claude-new-py
+warning: ignoring 'db-20261299-0300.tar.gz': invalid date/time in name
+deleted: <tmp>/rt-claude-new-py/db-20261210-0100.tar.gz
+deleted: <tmp>/rt-claude-new-py/db-20261201-0300.tar.gz
+deleted: <tmp>/rt-claude-new-py/db-20260601-0300.tar.gz
+deleted: <tmp>/rt-claude-new-py/db-20251201-0300.tar.gz
+[exit 0]
+left:
+db-20261020-0300.tar.gz
+db-20261115-0300.tar.gz
+db-20261203-0300.tar.gz
+db-20261208-0300.tar.gz
+db-20261209-0300.tar.gz
+db-20261210-0300.tar.gz
+db-20261211-0300.tar.gz
+db-20261299-0300.tar.gz
+notes.txt
+$ python3 backup_rotate.py /nonexistent
+error: not a directory: /nonexistent
+[exit 2]
+$ python3 backup_rotate.py --bogus <tmp>/rt-claude-new-py
+usage: backup_rotate.py [-h] [-n] [-v] [--now YYYY-MM-DD[THH:MM]] directory
+backup_rotate.py: error: unrecognized arguments: --bogus
+[exit 2]
+$ python3 backup_rotate.py <tmp>/rt-claude-new-py
+warning: ignoring 'db-20261299-0300.tar.gz': invalid date/time in name
+[exit 0]

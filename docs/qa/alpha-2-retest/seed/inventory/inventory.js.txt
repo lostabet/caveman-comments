@@ -1,0 +1,61 @@
+#!/usr/bin/env node
+'use strict';
+
+/**
+ * Inventory report tool.
+ * Reads a CSV of items (sku,name,quantity,location) and prints a summary.
+ */
+
+const fs = require('fs');
+
+/**
+ * Parse the inventory CSV text.
+ * @param {string} text - Raw CSV text with a header row.
+ * @returns {Array<Object>} One object per row.
+ */
+function parseCsv(text) {
+  const lines = text.trim().split('\n');
+  const header = lines[0].split(',');
+  return lines.slice(1).map((line) => {
+    const cells = line.split(',');
+    const row = {};
+    header.forEach((name, i) => {
+      row[name.trim()] = (cells[i] || '').trim();
+    });
+    return row;
+  });
+}
+
+function totalsByLocation(items) {
+  const totals = {};
+  for (const item of items) {
+    totals[item.location] = (totals[item.location] || 0) + item.quantity;
+  }
+  return totals;
+}
+
+function largestItem(items) {
+  let best = null;
+  for (const item of items) {
+    if (best === null || item.quantity > best.quantity) best = item;
+  }
+  return best;
+}
+
+function main(argv) {
+  const file = argv[2];
+  if (!file) {
+    console.error('Usage: inventory.js FILE');
+    return 2;
+  }
+  const items = parseCsv(fs.readFileSync(file, 'utf8'));
+  const totals = totalsByLocation(items);
+  for (const [location, total] of Object.entries(totals)) {
+    console.log(`${location}: ${total}`);
+  }
+  const best = largestItem(items);
+  if (best) console.log(`Largest stock: ${best.sku} (${best.quantity})`);
+  return 0;
+}
+
+process.exitCode = main(process.argv);

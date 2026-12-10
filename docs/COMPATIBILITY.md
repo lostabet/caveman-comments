@@ -505,6 +505,20 @@ Run on 2026-12-10 under WSL2 against commit `3441a9e`. The full results are in
 
 Overall acceptance for this candidate: **FAIL**.
 
+## Codex and consistency retest of the `0.1.0-alpha.2` candidate
+
+Run on 2026-12-10 under WSL2 against commit `610a5e4`, with project-scope `npx skills add` installs. The
+sessions had only the skill's instructions; nothing else checked their output. Full results: [QA_HISTORY.md](QA_HISTORY.md#phase-14-codex-and-consistency-retest-of-the-010-alpha2-candidate).
+Evidence: [docs/qa/alpha-2-retest/](qa/alpha-2-retest/README.md).
+
+- **OpenAI Codex** (CLI 0.166.0, three code sessions and one no-code session): the caveman voice now holds in Python,
+  JavaScript, HTML and CSS. Codex used no `Ug` and documented less deeply than Claude on the same task.
+- **Claude Code** (2.1.339, `claude-opus-5-5`, two code sessions and one no-code session): thorough documentation,
+  strong voice, correct `Ug`.
+- **No-code chat:** both agents answered in normal English and wrote no files.
+
+Overall acceptance for this candidate: **FAIL** (agents are not yet consistent in `Ug` use and documentation depth).
+
 ## Agents
 
 | Agent (`--agent`) | Installs skill | Turned on by |

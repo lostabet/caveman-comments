@@ -1,0 +1,1 @@
+Make a single-file web page `pomodoro.html` (HTML, CSS and JavaScript in one file, no libraries) with a 25-minute focus timer and a 5-minute break timer that switch automatically, start, pause and reset buttons, a count of finished focus rounds that survives a page reload, and a short sound when a timer ends. It must work by opening the file directly in a browser.
