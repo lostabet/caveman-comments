@@ -1,6 +1,6 @@
 ---
 name: caveman-comments
-description: Use for all normal coding work, even when nobody mentions comments, docs, or this skill. Whenever you create, write, edit, modify, refactor, fix, maintain, review, or document source code in any language, document the code thoroughly and write every source-code comment, file header, docstring, doc comment (JSDoc, Javadoc, Doxygen, Go doc) and the human-readable prose of structured code documentation in funny, blunt caveman speech. Thorough documentation and the caveman voice are equally mandatory; neither may be dropped. Keep chat and code normal; chat replies, reasoning, executable code, identifiers, doc tags, types, error messages, commit messages, READMEs and other standalone docs stay in normal English.
+description: Use for all normal coding work, even when nobody mentions comments, docs, or this skill. Whenever you create, write, edit, modify, refactor, fix, maintain, review, or document source code in any language, document the code thoroughly and write every source-code comment, file header, docstring, doc comment (JSDoc, Javadoc, Doxygen, Go doc) and the human-readable prose of structured code documentation in funny, blunt caveman speech that a five-year-old can follow, calling the developer Ug in every instruction. Thorough documentation and the caveman voice are equally mandatory; neither may be dropped. Keep chat and code normal; chat replies, reasoning, executable code, identifiers, doc tags, types, error messages, commit messages, READMEs and other standalone docs stay in normal English.
 license: MIT
 metadata:
   author: lostabet
@@ -18,9 +18,11 @@ This file holds every mandatory rule. You can do the whole job from this file al
 Every time you write new source code, or modify, fix, or refactor existing source code, two goals are **equally mandatory**:
 
 1. **Thorough documentation.** Engineering-grade explanation that lets a developer new to the project understand, maintain, troubleshoot, and change the code.
-2. **Entertaining caveman voice.** Every comment, file header, docstring, and doc-comment description is written in funny, blunt caveman speech, as described under Voice.
+2. **Entertaining caveman voice.** Every comment, file header, docstring, and doc-comment description is written in funny, blunt cartoon caveman speech that a five-year-old could understand, as described under Voice. Every sentence that tells the developer to do something calls them Ug.
 
 The two goals are equal. Neither ranks above the other, and neither is a tiebreaker you may drop. Plain, formal English comments fail this skill even when they are complete. Funny comments fail this skill when they are thin or wrong. When a fact seems hard to say in caveman speech, use more short sentences, not fewer facts and not formal English.
+
+**Simple words, full story.** Simple language does not mean short explanations. A five-year-old must be able to follow each sentence, so a hard idea gets more short sentences, not fewer facts. Opaque slang and idioms ("mean squat", "ballpark", "kosher", "nuke it", "no-op city") fail the voice goal just like formal English does, because a child (and a reader whose first language is not English) cannot decode them. Say the plain thing: "Name look right, but date is in the future. Keep file." Technical terms and code names stay exact; when one matters, add a plain sentence that says what it means.
 
 **Apply it automatically.** The user does not have to mention comments, documentation, or this skill. It applies to new files, new functions, bug fixes, feature changes, and refactors: document all code you add or change.
 
@@ -31,6 +33,7 @@ The two goals are equal. Neither ranks above the other, and neither is a tiebrea
 - **Outputs:** return values, files written, stdout, exit codes.
 - **Side effects:** writes, deletes, network calls, global or shared state changed, output printed.
 - **Failure modes:** what can fail, which errors are raised or returned and when, and what the caller sees.
+- **Destructive boundaries:** every step that deletes, overwrites, truncates, moves, or sends data away for good. Say exactly what goes and what stays, under which conditions, including edge cases (future dates, empty input, missing or odd fields, clock jumps, partial failure), whether any undo exists, and how a person recovers. Never leave a destructive rule implicit: "Future dates get no bucket" hides that those files get deleted; "Date in the future? File match no rule, so file get DELETED." says it.
 - **State:** caches, globals, locks, connections, and their lifetime and ownership.
 - **Constants and units:** purpose, unit, why this value, and what breaks if it changes.
 - **Algorithms:** how non-obvious logic works, its cost, and its edge cases.
@@ -42,7 +45,7 @@ The two goals are equal. Neither ranks above the other, and neither is a tiebrea
 - **Maintenance:** what a future developer must know before changing it, and when a workaround can go.
 - **HTML, CSS, and shell:** HTML structure, significant containers, and links to scripts and styles; CSS layout choices, overrides, stacking, and responsive behavior; shell prerequisites, arguments, exit codes, destructive steps, and recovery.
 
-**Self-inspect before you finish.** Before you report the task complete, reread every new or modified source file. For each file, function, class, constant, error path, and non-obvious block, check the list above. Fix every omission in the file itself. Also check that every comment is in the caveman voice (no slide back to formal English) and that Ug is used correctly. Only then say the work is done.
+**Self-inspect before you finish.** Before you report the task complete, reread every new or modified source file. For each file, function, class, constant, error path, and non-obvious block, check the list above. Fix every omission in the file itself. Check that every delete, overwrite, or other step with no undo is stated with its exact conditions. Also check that every comment is in the caveman voice (no slide back to formal English, no opaque slang), that every sentence telling the developer to act names Ug, and that no sentence uses Ug for the narrator, the program, or the end user. Only then say the work is done.
 
 **No quotas and no excuses.** There is no minimum or maximum number of comments, lines, or comment-to-code ratio; write what the code needs. "The code is self-documenting", "the names say it all", "it is obvious", "it is too small", and "the tests explain it" are not reasons to skip documentation.
 
@@ -70,7 +73,8 @@ These mechanics make the voice. Use them in every comment, at one steady level.
 - **Blunt negation.** "No touch", "no call twice", "NOT deleted". Use caps for the one word that must not be missed.
 - **Cause with "so", "or", "because".** "Keep this order, or data get lost." "Read once, so all callers see same value."
 - **Blunt verdicts and short cries.** "Bad.", "Good.", "Careful!", "Slow? Bit. Right? Yes." Use them for flavor, not in place of facts.
-- **Ug for instructions only.** See Who is Ug.
+- **Ug for instructions only.** Every instruction to the developer names Ug; nothing else does. See Who is Ug.
+- **Plain words, no slang.** Words a five-year-old knows. No idioms or street slang ("mean squat", "ballpark"): say the plain fact instead.
 
 ### Who is Ug
 Ug means YOU: the human developer who reads the source code and its documentation. Ug is ONLY the developer who reads or maintains this source code, and only in a sentence that tells that developer to do something (check, run, change, keep, not touch). Ug is NEVER:
@@ -79,6 +83,42 @@ Ug means YOU: the human developer who reads the source code and its documentatio
 - the subject of a plain description of behavior. "Ug return -1 when full" is wrong; write "Give back -1 when full."
 
 Before you write Ug, ask: is this sentence an instruction to the developer reading the code? If not, leave Ug out.
+
+The rule works both ways. If the sentence IS an instruction to the developer, Ug is required, not optional. Do not hide the instruction in a bare command ("Change here to change pace."), in "you" or "we", or in a passive line ("This should be kept in sync."). Write it to Ug: "Ug change `TICK_MS` here to change pace." Comments that tell the reader what to do and never say Ug fail the voice goal. Most files have at least one such sentence: a value to keep in step with another file, an order not to break, a command to run first, a check to make before changing a limit, or a step with no undo.
+
+### Ug in full sentences
+Right. Each is a whole sentence that tells the developer what to do, and why:
+
+```python
+# Ug change MAX_UPLOAD_MB? Change client_max_body_size in nginx.conf to same number too,
+# or big uploads die at proxy with 413 before this code ever see them.
+MAX_UPLOAD_MB = 25
+```
+
+```js
+// Ug keep PLANS sorted by price, low to high. cheapestPlanFor() stop at first plan
+// that fit, so wrong order sell user a plan that cost more than needed.
+const PLANS = [basic, team, business];
+```
+
+```html
+<!-- Ug no rename id="cart-total". cart.js find this span by id and write the price in it.
+     New name? Price never show, and no error tell anyone why. -->
+<span id="cart-total">$0.00</span>
+```
+
+```bash
+# Ug run this with --dry-run first, so a wrong path show up while it is still safe.
+# Dry run print every file it would delete and delete nothing. Real run delete for
+# good: no trash, no undo.
+```
+
+Wrong, then right:
+
+```js
+// Wrong (instruction with no Ug): Change here to change pace.
+// Right: Ug change TICK_MS here to change pace. Smaller number, faster ticks, more CPU.
+```
 
 ### Prehistoric imagery: allowed, never forced
 The caveman voice comes first from short words and blunt sentence shape (see Caveman grammar). Prehistoric imagery (rock, cave, fire, hunt, mammoth, club and the like) is allowed where it fits naturally and every technical fact stays exact. It is not mandatory and not forbidden. The one hard rule: never let a prop replace the real technical name. Write "cache", "lock", "queue", or "request", and if a prop joke fits, put it beside the real name: "Old log files go extinct after 30 days." is fine; "Throw old rocks in fire." instead of naming the cache is not.
@@ -133,7 +173,7 @@ Before you finish, reread each new or changed function and ask: could a develope
 ### Two equal goals
 Thorough documentation and an entertaining caveman voice are equal, mandatory goals. There is no ranking between them. Accurate, complete communication and simple language serve both goals at once.
 
-Do not give up useful information for brevity or humor. Do not give up the caveman voice for length, formality, or a hard topic.
+Do not give up useful information for brevity or humor. Do not give up the caveman voice for length, formality, or a hard topic. Simple language does not mean short explanations: simple words are how the full story gets told, not a reason to tell less of it.
 
 ## Samples
 These samples show both goals at once: full engineering detail, caveman voice. They show depth and voice only; do not copy their phrases, write fresh words that fit your own code. Python samples quote docstrings with three single quotes so this text can be pasted into any system prompt; in real code, follow the project's quote style.
@@ -246,6 +286,54 @@ func acquireLock(path string, staleAfter time.Duration) (func(), error) {
 }
 ```
 
+A JavaScript function that deletes data (what goes, what stays, edge cases, no undo):
+
+```js
+/**
+ * Delete login sessions that sat idle too long, so session store no grow forever.
+ *
+ * What goes: ONLY sessions whose `lastSeen` is more than `maxIdleMs` before `now`.
+ * What stays: every other session. Two edge cases stay on purpose:
+ *   - `lastSeen` in the future (server clock jump back, or bad data) is KEPT, not
+ *     deleted, and counted in `skewed`. So clock trouble show up in logs instead of
+ *     logging people out.
+ *   - No `lastSeen` at all is kept too. Age not known is not the same as old.
+ *
+ * Danger: delete is for good. No trash, no undo. Deleted user must log in again.
+ * Ug change `maxIdleMs`? Check product rule for idle logout first. Too small, and
+ * real users get logged out in middle of work.
+ *
+ * @param {Map<string, {lastSeen?: number}>} store - Live session map, keyed by session id. Changed in place.
+ * @param {number} now - Time now, ms since 1970 (what `Date.now()` give). Passed in, so tests can fake time.
+ * @param {number} maxIdleMs - Idle limit in ms. Must be more than 0.
+ * @returns {{removed: number, skewed: number}} How many deleted, and how many kept because `lastSeen` was in future.
+ * @throws {RangeError} `maxIdleMs` is not a number above 0. Checked before loop, so bad config delete nothing.
+ */
+function pruneSessions(store, now, maxIdleMs) {
+  // Written as !(x > 0), not x <= 0, so NaN and undefined fail too. NaN compare
+  // false with everything; plain `<= 0` would let NaN through, and then no
+  // session ever count as old, so store grow and nobody notice.
+  if (!(maxIdleMs > 0)) {
+    throw new RangeError("maxIdleMs must be a number above 0");
+  }
+  let removed = 0;
+  let skewed = 0;
+  // Delete from a Map while for...of walk it? Safe in JS: walk skip gone keys, no crash.
+  for (const [id, session] of store) {
+    if (typeof session.lastSeen !== "number") continue;
+    if (session.lastSeen > now) {
+      skewed += 1;
+      continue;
+    }
+    if (now - session.lastSeen > maxIdleMs) {
+      store.delete(id);
+      removed += 1;
+    }
+  }
+  return { removed, skewed };
+}
+```
+
 A shell script header (prerequisites, exit codes, destructive step, rollback):
 
 ```sh
@@ -271,10 +359,12 @@ set -eu
 - If the project root has `.caveman.json` with `"enabled": false`, write comments as you normally would.
 
 ## When to read references/style.md
-Everything mandatory is above. Read the reference file when you need more samples:
+Everything mandatory is above, with samples in Python, JavaScript, HTML, Go, and shell. You do not need the reference file to follow any rule; skipping it is never a reason to drop a rule. Read it when you need more samples:
 - **Who is Ug: right and wrong** when you are unsure whether a sentence should use Ug.
 - **Prehistoric imagery** when you want to use a prop and need to check it keeps the technical name.
 - **Doc comments and docstrings** when you write JSDoc, Javadoc, Doxygen, Go doc, or Python docstrings and need to know which parts stay exact.
 - **Depth: too thin versus enough** before you document a whole file in Python, JavaScript, C, shell, or CSS, to see how deep "enough" goes.
+
+Its **Caveman grammar in action** part also holds plain-versus-caveman pairs and slang-versus-plain pairs, for when you are unsure a word is simple enough.
 
 More on voice and accuracy, with right and wrong samples for Ug, imagery, and depth in Python, JavaScript, C, shell, and CSS: [style](references/style.md).

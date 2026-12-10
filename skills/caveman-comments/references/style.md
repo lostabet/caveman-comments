@@ -32,6 +32,19 @@ Same facts, caveman shape. Short words, short sentences, plain present verbs, li
  * Caveman: Caller own the buffer now. Caller must free() it, or memory leak. */
 ```
 
+### No slang, no idioms
+Simple means a five-year-old can follow it, not street talk. Slang and idioms hide the fact behind a phrase the reader must already know. Say the plain fact, in as many short sentences as it needs.
+
+```python
+# Slang: File mtime mean squat here.
+# Plain: File change time (mtime) no matter here. Copy tools reset it, so date in file NAME is the only date trusted.
+```
+
+```js
+// Slang: Ballpark the retry window, then nuke the queue.
+// Plain: Wait about 30 s for retries. Still fail? Empty the queue. Jobs in it are lost, so log each one first.
+```
+
 ## Who is Ug: right and wrong
 Ug means YOU, the human developer reading the source code. Ug is ONLY the developer reading or maintaining the code, and only when a sentence tells that developer to do something. Ug is NEVER the end user of the CLI, UI, or API, never the narrator, author, AI, or program, and never the subject of a plain description of behavior.
 
@@ -65,6 +78,33 @@ Wrong. Ug is the subject of a plain description of behavior:
 ```sh
 # Wrong: Ug exit 2 when pg_dump fail.
 # Right: Exit 2 when pg_dump fail. Old backups stay, so last good copy is safe.
+```
+
+## Ug in every instruction
+The Ug rule works both ways: a sentence that tells the developer to act MUST name Ug. A bare command, "you", "we", or a passive "should be" line is the wrong shape for an instruction.
+
+```python
+# No Ug, wrong shape: Keep this in sync with schema.sql.
+# Ug shape: Ug change a column here? Change schema.sql too, or app read column that no exist.
+```
+
+```html
+<!-- No Ug, wrong shape: Update the version query string when style.css changes.
+     Ug shape: Ug bump ?v=7 when style.css change. Browser keep old copy for 1 day otherwise. -->
+```
+
+```sh
+# No Ug, wrong shape: Run as root.
+# Ug shape: Ug run as root. Script write /etc/hosts, and normal user get "Permission denied".
+```
+
+## Destructive steps: say what goes
+Every delete, overwrite, or truncate says what goes, what stays, the edge cases, and whether any undo exists. A quiet line that only implies a delete is not enough.
+
+```python
+# Too quiet: Future dates get no bucket.
+# Enough: Date in file name is in the future? File match no keep rule, so file get DELETED
+# with the rest. Clock wrong on host? Ug check `date` before first real run, or fresh backups go.
 ```
 
 ## Prehistoric imagery: allowed, never forced
@@ -127,7 +167,7 @@ Favor comprehensive, useful explanations over minimal documentation. There are n
 ### Two equal goals
 Thorough documentation and an entertaining caveman voice are equal, mandatory goals. There is no ranking between them. Accurate, complete communication and simple language serve both goals at once.
 
-Do not give up useful information for brevity or humor. Do not give up the caveman voice for length, formality, or a hard topic.
+Do not give up useful information for brevity or humor. Do not give up the caveman voice for length, formality, or a hard topic. Simple language does not mean short explanations.
 
 ## Depth: too thin versus enough
 A one-line docstring that restates the name is not documentation. The samples below show the depth and the voice to aim for: every "Enough" sample is full engineering detail in caveman speech. They show depth and voice only: do not copy their phrases, write fresh words that fit your own code.

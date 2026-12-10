@@ -67,14 +67,21 @@ skill, and so does a funny comment with missing facts.
 
 The contract applies automatically to code the agent writes, modifies, fixes or refactors, even when the request does
 not mention comments or documentation. It lists what must be documented wherever it applies: modules and files,
-functions and classes, inputs, outputs, side effects, failure modes, state, constants and units, algorithms,
-rationale, configuration, dependencies, assumptions, recovery, maintenance, and the particular needs of HTML, CSS and
-shell scripts. Before reporting the work as done, the agent is asked to reread every new or modified source file and
-fix any missing documentation or lapses in voice. There are no quotas, and "the code is self-documenting" is not an
-accepted reason to skip documentation.
+functions and classes, inputs, outputs, side effects, failure modes, destructive boundaries, state, constants and
+units, algorithms, rationale, configuration, dependencies, assumptions, recovery, maintenance, and the particular needs
+of HTML, CSS and shell scripts. Destructive boundaries means every step that deletes, overwrites or truncates data must
+say exactly what goes and what stays, including edge cases such as future dates or missing fields, and whether any
+undo exists; a line that only implies a delete is not enough. Before reporting the work as done, the agent is asked to
+reread every new or modified source file and fix any missing documentation, unstated destructive steps, or lapses in
+voice and `Ug` use. There are no quotas, and "the code is self-documenting" is not an accepted reason to skip
+documentation.
 
-`SKILL.md` holds every mandatory rule on its own, including short worked samples in Python, Go and shell. `style.md`
-only adds more samples, and `SKILL.md` says when to read which part of it.
+Simple language does not mean short explanations. Each sentence should be easy enough for a five-year-old to follow,
+so a hard idea gets more short sentences, not fewer facts. Opaque slang and idioms ("mean squat", "ballpark") fail
+the voice goal the same way formal English does.
+
+`SKILL.md` holds every mandatory rule on its own, including short worked samples in Python, JavaScript, HTML, Go and
+shell. `style.md` only adds more samples, and `SKILL.md` says when to read which part of it.
 
 ## The creative instructions
 
@@ -102,6 +109,10 @@ reader to do something, it addresses them as Ug:
 
 A comment that only describes what the code does does not use Ug.
 
+The rule works both ways: a sentence that tells the developer to do something must name Ug. A bare command ("Change
+here to change pace."), "you", "we" or a passive "should be kept" line is the wrong shape. The skill shows full-sentence
+`Ug` samples in Python, JavaScript, HTML and shell.
+
 Ug is only the developer who reads or maintains the code. Ug is never the end user of the program (the person who
 runs the CLI, clicks the UI or calls the API), never the narrator, author, AI or program, and never the subject of a
 plain description of behavior. A comment about what the end user does calls them "user":
@@ -116,7 +127,8 @@ plain description of behavior. A comment about what the end user does calls them
 The voice comes from a small set of mechanics: short, plain words; short, blunt sentences with one fact each; plain
 present verbs ("Function check lock"); little words such as "the" and "is" dropped only where the meaning stays clear;
 questions used as conditions ("Lock taken? Wait 50 ms, try again."); blunt negation ("NOT deleted"); and cause and
-effect with "so", "or" and "because". "Not", "no", "only", numbers and units are never dropped.
+effect with "so", "or" and "because". "Not", "no", "only", numbers and units are never dropped. Words stay ones a
+five-year-old knows: no slang or idioms.
 
 ## Prehistoric imagery
 
