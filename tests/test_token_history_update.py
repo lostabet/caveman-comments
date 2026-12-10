@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-# Token tale and QA tale must say what they know, keep three sources apart, and leak naught.
+# Token sums gone, fix note there, QA tale says what it knows, and naught leaks.
 import os
 import re
 import unittest
@@ -20,21 +20,21 @@ def flat(name):
         return " ".join(handle.read().split())
 
 
-class TokenCase(unittest.TestCase):
-    def test_three_sources(self):
-        text = flat(HISTORY)
-        for words in ("50.5 million", "Ponytail counter", "VS Code alone", "4,310,261", "154,965", "4,465,226",
-                      "26,504,753", "30,969,979", "231 steps", "in flight", "ChatGPT usage: unavailable",
-                      "reported by the owner", "44.2 million", "48.6 million"):
-            with self.subTest(words=words):
-                self.assertIn(words, text)
+NOTE = ("**Editorial correction:** A humorous remark by the Product Owner was mistakenly interpreted by the AI team "
+        "as a formal documentation requirement. The resulting token consumption statistics have been redacted.")
+FIGURES = (r"\b\d+(?:\.\d+)?\s?(?:M|million|billion)\b", r"\b\d{1,3}(?:,\d{3}){2,}\b", r"(?i)\bponytail\b",
+           r"(?i)\bcache reads\b", r"(?i)\d[\d,.]*\s*(?:input|output|cached|uncached)\s+tokens?\b")
 
-    def test_no_combined_total(self):
-        text = flat(HISTORY)
-        self.assertIn("No combined total is presented", text)
-        # The sum of the counter and the transcript count must not appear.
-        self.assertNotIn("81.4", text)
-        self.assertNotIn("81,4", text)
+
+class TokenCase(unittest.TestCase):
+    def test_editorial_note(self):
+        self.assertIn(NOTE, flat(HISTORY))
+
+    def test_no_token_figures(self):
+        for name in (HISTORY, "changes/token-history-update.md"):
+            for shape in FIGURES:
+                with self.subTest(doc=name, shape=shape):
+                    self.assertIsNone(re.search(shape, flat(name)))
 
 
 class RoleCase(unittest.TestCase):
