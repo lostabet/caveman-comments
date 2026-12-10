@@ -293,10 +293,10 @@ class DocsCase(unittest.TestCase):
                 self.assertIn(row[1], LABELS)
 
     def test_cache_scope_is_told(self):
-        # Plugin source is repo top, so whole repo land in plugin cache. Docs must say so, plain.
+        # Plugin source is skill folder, so only skill files land in plugin cache. Docs must say what gets copied.
         body = " ".join(section(self.install, "## Claude Code plugin").split())
-        self.assertIn('"source": "./"', body)
-        self.assertIn("whole repository", body)
+        self.assertIn('"source": "./skills/caveman-comments"', body)
+        self.assertIn("only `SKILL.md` and `references/style.md`", body)
 
 
 if __name__ == "__main__":
