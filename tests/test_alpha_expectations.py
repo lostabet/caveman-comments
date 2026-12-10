@@ -219,7 +219,7 @@ class StillStandsCase(unittest.TestCase):
         self.assertIn("statistics have been redacted", text)
 
     def test_skill_is_two_files(self):
-        top = os.path.join(REPO, "skill", "caveman-comments")
+        top = os.path.join(REPO, "skills", "caveman-comments")
         self.assertEqual(sorted(os.path.relpath(p, top).replace(os.sep, "/") for p in tree(top)
                                 if os.path.isfile(p)), ["SKILL.md", "references/style.md"])
 

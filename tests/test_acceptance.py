@@ -16,7 +16,7 @@ class CleanCloneCase(unittest.TestCase):
             clone, work, home = (os.path.join(top, name) for name in ("clone", "work", "home"))
             os.makedirs(work)
             os.makedirs(home)
-            shutil.copytree(os.path.join(REPO, "skill"), os.path.join(clone, "skill"))
+            shutil.copytree(os.path.join(REPO, "skills"), os.path.join(clone, "skills"))
             shutil.copy(os.path.join(REPO, "install.py"), clone)
             env = dict(os.environ, HOME=home, USERPROFILE=home, PYTHONDONTWRITEBYTECODE="1")
 

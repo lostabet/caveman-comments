@@ -5,7 +5,7 @@ import re
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SKILL = os.path.join(REPO, "skill", "caveman-comments")
+SKILL = os.path.join(REPO, "skills", "caveman-comments")
 PARAS = (
     "Document source code thoroughly as you write it. Do not assume that descriptive names or readable code eliminate the need for documentation.",
     "Write explanations that allow another developer, unfamiliar with the project, to understand, maintain, troubleshoot, and modify the software.",

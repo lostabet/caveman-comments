@@ -50,7 +50,7 @@ def in_order(test, text, items):
 class SkillAnchorCase(unittest.TestCase):
     # Docs lean on these skill words. Skill lose them? Docs tests mean less, so fail here first.
     def test_skill_still_says_it(self):
-        skill = flat(read("skill/caveman-comments/SKILL.md"))
+        skill = flat(read("skills/caveman-comments/SKILL.md"))
         self.assertIn(MOTTO.rstrip(".").lower(), skill.lower())
         self.assertIn("Scope follows purpose, not syntax", skill.replace("**", ""))
         in_order(self, skill, ORDER + ("Entertaining caveman personality.",))

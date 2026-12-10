@@ -240,8 +240,10 @@ Known limitations of this release:
 
 ## More
 
-- What the agent is told: [SKILL.md](skill/caveman-comments/SKILL.md) and
-  [style.md](skill/caveman-comments/references/style.md)
+- What the agent is told: [SKILL.md](skills/caveman-comments/SKILL.md) and
+  [style.md](skills/caveman-comments/references/style.md)
+- Claude Code plugin and marketplace manifests: [.claude-plugin/](.claude-plugin/plugin.json). They point at the same
+  `skills/caveman-comments/` folder; there is no second copy of the skill.
 - The style rules explained: [docs/LANGUAGE.md](docs/LANGUAGE.md); design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - Contributing: [CONTRIBUTING.md](CONTRIBUTING.md); conduct: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
 - Security reports: [SECURITY.md](SECURITY.md); who decides: [docs/GOVERNANCE.md](docs/GOVERNANCE.md)

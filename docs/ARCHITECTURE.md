@@ -2,19 +2,34 @@
 
 The product is a two-file skill and an installer.
 
-    skill/caveman-comments/
+    skills/caveman-comments/
       SKILL.md              what the agent is told: scope, how to write, examples, what to leave alone
       references/style.md   voice and accuracy detail
     install.py              puts the skill and an always-on rule where an agent looks; takes them out again
+    .claude-plugin/
+      plugin.json           Claude Code plugin manifest; points at skills/caveman-comments
+      marketplace.json      Claude Code marketplace listing this repository as one plugin
 
 There is no runtime. After installation, your agent reads the text and writes comments itself. Nothing parses,
 checks or rewrites source files.
 
 ## Portability
 
-`skill/caveman-comments/` is independent of any agent or model vendor. Its front matter uses only `name`,
-`description` and `license`, and its text names no vendor feature. Everything specific to a host lives in
-`install.py`.
+`skills/caveman-comments/` is the one canonical copy of the skill and is independent of any agent or model vendor.
+Its front matter follows the [Agent Skills specification](https://agentskills.io/specification) and uses only
+`name`, `description`, `license` and `metadata` (`author`, `version`); its text names no vendor feature.
+Everything specific to a host lives in `install.py` or in `.claude-plugin/`.
+
+The `description` is what an agent sees before it loads the skill, so it says when the skill applies: whenever the
+agent creates, modifies, maintains or documents source code. It also says what stays normal English, so the skill is
+not taken as a rule for chat or standalone docs. It must stay at or under 1024 characters.
+
+## Claude Code plugin
+
+`.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` are meant to let Claude Code add this repository
+as a marketplace and install it as a plugin. The tests check their shape offline; installing through them has not yet
+been tried in a live Claude Code session. Both list `./skills/caveman-comments` as the plugin's only skill. They hold
+no copy of `SKILL.md`, so there is nothing to keep in sync. `install.py` does not read them.
 
 ## How the skill gets used
 

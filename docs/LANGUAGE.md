@@ -3,7 +3,7 @@
 A fictional pop-culture caveman voice. It is not an imitation of any real people or language.
 
 These rules are guidance to a model. No program enforces them. The text the agent actually reads is
-[SKILL.md](../skill/caveman-comments/SKILL.md) and [style.md](../skill/caveman-comments/references/style.md); if this
+[SKILL.md](../skills/caveman-comments/SKILL.md) and [style.md](../skills/caveman-comments/references/style.md); if this
 page differs from them, they win.
 
 ## Governing idea

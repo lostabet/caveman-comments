@@ -17,7 +17,7 @@ if sys.version_info < (3, 9):
     sys.exit("install.py needs Python 3.9 or newer")
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SOURCE = os.path.join(HERE, "skill", "caveman-comments")
+SOURCE = os.path.join(HERE, "skills", "caveman-comments")
 
 NAME = "caveman-comments"
 AGENTS = ("antigravity", "claude", "copilot", "codex", "cursor", "windsurf", "gemini", "generic")

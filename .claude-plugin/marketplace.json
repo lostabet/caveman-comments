@@ -1,0 +1,23 @@
+{
+  "name": "caveman-comments",
+  "owner": {
+    "name": "lostabet"
+  },
+  "metadata": {
+    "description": "Caveman Comments: one Agent Skill for source-code comments in caveman speech.",
+    "version": "0.1.0-alpha.1"
+  },
+  "plugins": [
+    {
+      "name": "caveman-comments",
+      "source": "./",
+      "description": "Write source-code comments and docstrings in funny, blunt caveman speech and document code thoroughly, while chat, code and standalone docs stay in normal English.",
+      "version": "0.1.0-alpha.1",
+      "author": {
+        "name": "lostabet"
+      },
+      "license": "MIT",
+      "skills": ["./skills/caveman-comments"]
+    }
+  ]
+}
