@@ -14,6 +14,9 @@ The product is a two-file skill and an installer.
 There is no runtime. After installation, your agent reads the text and writes comments itself. Nothing parses,
 checks or rewrites source files.
 
+No host hook is shipped or installed. Adding an optional native enforcement hook, a dependency or a new permission
+requirement needs an explicit owner decision first: see [ENFORCEMENT_GATE.md](ENFORCEMENT_GATE.md).
+
 ## Portability
 
 `skills/caveman-comments/` is the one canonical copy of the skill and is independent of any agent or model vendor.
