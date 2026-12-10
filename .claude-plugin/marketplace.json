@@ -16,7 +16,10 @@
       "author": {
         "name": "lostabet"
       },
+      "homepage": "https://github.com/lostabet/caveman-comments",
+      "repository": "https://github.com/lostabet/caveman-comments",
       "license": "MIT",
+      "keywords": ["comments", "docstrings", "documentation", "caveman", "agent-skills"],
       "skills": ["./skills/caveman-comments"]
     }
   ]

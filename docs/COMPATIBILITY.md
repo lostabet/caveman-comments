@@ -56,14 +56,39 @@ Notes:
 
 ### By install method
 
-| Method | Status |
-|---|---|
-| `install.py` | Automated tests on Linux; CI set up for Linux, macOS and Windows; live use with Claude Code at project scope |
-| `npx skills add lostabet/caveman-comments` | Verified from a local clone (`npx skills add <path>`): `add`, `list` and `remove` in project and user (`-g`) scope; live use with Claude Code and Codex. `update` does not update a local-path install (it prints the re-add command). From GitHub: `add`, `list`, `update`, `remove` verified in project scope |
-| Claude Code plugin | Verified from a local marketplace: validate, install, live use, uninstall. From GitHub (`claude plugin marketplace add lostabet/caveman-comments`): install, list, uninstall verified; cloned over SSH |
-| `install.py` together with `npx skills add` | Verified: no duplicate skill; each tool removes only what it put there (details below) |
-| Manual copy of `skills/caveman-comments/` | Expected: the same files `install.py` copies |
-| Release archive | Expected: the same files. No release has been installed in a recorded test |
+| Method | Status | Details |
+|---|---|---|
+| `install.py` | Verified | Automated tests on Linux; CI set up for Linux, macOS and Windows; live use with Claude Code at project scope |
+| `npx skills add lostabet/caveman-comments` | Verified | From a local clone (`npx skills add <path>`): `add`, `list` and `remove` in project and user (`-g`) scope; live use with Claude Code and Codex. `update` does not update a local-path install (it prints the re-add command). From GitHub over HTTPS: `add`, `list`, `update`, `remove` in project scope |
+| Claude Code plugin | Verified | From a local marketplace: validate, install, live use, uninstall. From GitHub (`claude plugin marketplace add lostabet/caveman-comments`): install, list, uninstall; cloned over SSH. The HTTPS form is untested |
+| `install.py` together with `npx skills add` | Verified | No duplicate skill; each tool removes only what it put there (details below) |
+| Manual copy of `skills/caveman-comments/` | Expected | The same files `install.py` copies |
+| Release archive | Untested | The same files, but no release archive has been installed in a recorded test |
+
+## Install methods from the public repository
+
+This table answers one question: can someone with no access to this repository beyond the public GitHub page
+install the skill? Each cell uses one of four labels:
+
+- **Verified:** a recorded run worked.
+- **Failed:** a recorded run was tried and did not work.
+- **Expected:** it should work for a documented reason, but no run is recorded.
+- **Untested:** nothing is recorded.
+
+| Install method and source | Status | Evidence or reason |
+|---|---|---|
+| `npx skills add lostabet/caveman-comments`, from GitHub over HTTPS, project scope | Verified | [from-github-log.txt](qa/standard-distribution/from-github-log.txt): cloned from `https://github.com/...` in an empty home folder; `add`, `list`, `update`, `remove` |
+| `npx skills add lostabet/caveman-comments -g`, from GitHub, user scope | Expected | User scope was verified from a local clone, and project scope from GitHub; this pairing has no recorded run |
+| Claude Code plugin, `owner/repo` form, machine with a GitHub SSH key | Verified | Same log: Claude Code cloned the repository over SSH; install, list, uninstall |
+| Claude Code plugin, `owner/repo` form, machine without a GitHub SSH key | Untested | Our run used SSH; whether Claude Code falls back to HTTPS when SSH fails was not observed |
+| Claude Code plugin, `https://github.com/lostabet/caveman-comments.git` form | Expected | Claude Code accepts a git URL as a marketplace source, and a public HTTPS clone needs no credentials; no recorded run |
+| Release archive download | Untested | No release archive has been installed in a recorded test |
+| `git clone https://github.com/lostabet/caveman-comments`, then `install.py` or a manual copy | Expected | Public HTTPS clone; `install.py` and a copy without `.git` are covered by the automated tests |
+| Live session after a GitHub install (any host) | Untested | Live sessions ran only on installs from a local clone or marketplace |
+| Gemini CLI live session after `npx skills add` | Failed | The account was refused with `IneligibleTierError` before the model ran ([error](qa/standard-distribution/04-gemini-npx-error.txt)) |
+
+Offline methods (manual copy, `install.py` from a downloaded archive or clone) use no network and no credentials at
+all once the files are on the machine.
 
 ## Live test: Claude Code
 
