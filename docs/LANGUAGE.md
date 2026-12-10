@@ -39,6 +39,21 @@ logic, HTML, CSS, shell scripts, configuration, error handling, workarounds and 
 where they apply, not a template or a checklist for every file. There are no comment-length limits and no
 comment-density quotas.
 
+The skill also says how deep to go for code the agent writes or changes, so a terse agent cannot get by with one-line
+docstrings that restate the function name:
+
+- **File headers:** every source file starts (after any shebang, encoding and SPDX lines) with a header saying what
+  the file is for, what it holds, what it needs and how it is used or run.
+- **Function and method docstrings:** purpose and reason, each parameter (units, allowed values), return value, side
+  effects, and which errors are raised or returned and when. A one-line summary is enough only for a trivial private
+  helper.
+- **Constants:** purpose, unit, why this value, and what breaks if it changes.
+- **Error handling:** what can fail, why it is handled there, and what happens next.
+- **Non-obvious logic:** how it works and why it is done that way.
+- **Inline comments:** why, not a repeat of the line.
+
+`style.md` shows a too-thin and an enough sample in Python, JavaScript, C and shell.
+
 ## Priority order
 
 When the goals pull against each other, they come in this order:
@@ -52,7 +67,9 @@ Useful information is never given up for brevity or humor.
 
 ## The creative instructions
 
-The agent gets three short paragraphs of creative instruction. They carry no example tables and no step lists.
+The agent gets three short paragraphs of creative instruction, followed by three short rules: who Ug is, plain words
+over props, and one steady voice across a whole file. There are no example tables and no step lists; `style.md` has
+short right-and-wrong code samples instead.
 
 1. **Voice.** Write comments in funny cartoon caveman speech using simple, mostly one-syllable words. Keep the
    complete meaning and intent. Keep technical terms and identifiers when replacing them would change or obscure
@@ -73,6 +90,26 @@ reader to do something, it addresses them as Ug:
 | Ug no touch | Do not touch |
 
 A comment that only describes what the code does does not use Ug.
+
+Ug is only the developer who reads or maintains the code. Ug is never the end user of the program (the person who
+runs the CLI, clicks the UI or calls the API), never the narrator, author, AI or program, and never the subject of a
+plain description of behavior. A comment about what the end user does calls them "user":
+
+```js
+// Wrong: Ug type --force to skip the prompt.
+// Right: User pass --force to skip the "are you sure?" prompt. Use with care: no undo.
+```
+
+## Plain words over props
+
+The caveman voice comes from simple words and blunt sentence shape. Comments avoid rock, cave, fire, meat and similar
+props when plain technical words (file, cache, lock, queue, request) are clearer. A prop is allowed only rarely, as a
+real joke that keeps every fact exact, and never repeated across comments.
+
+## One steady voice
+
+Every comment in a file uses the same voice, from the header to the last inline comment. Long docstrings do not slip
+back into normal English, and short comments do not swing into heavy baby talk.
 
 ## Leave alone
 
