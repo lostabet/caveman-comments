@@ -1,5 +1,19 @@
 # Installing
 
+The recommended way to install the skill is the Agent Skills tool:
+
+    npx skills add lostabet/caveman-comments
+
+`install.py` is an optional alternative, not an obsolete one. Use it when you:
+
+- work offline, or without Node.js;
+- want an explicit always-on rule that tells your agent to use the skill in every session;
+- want a system prompt file for Ollama or another tool that cannot read skill folders (`--agent ollama`).
+
+Use one method per skills folder. See [Next to `npx skills add`](#next-to-npx-skills-add).
+
+## install.py
+
 From a clone of this repository, with Python 3.9 or newer (`python3`, `python` or `py`):
 
     python3 install.py --agent claude
@@ -114,3 +128,24 @@ the committed `.install.json` tells it what was installed. Committing that remov
 Use the same `--scope` or `--project` as at install. Uninstall removes the rule it added and, when no other agent
 shares the folder (`codex` and `antigravity` share `.agents/skills` in a project), the skill and the empty folders it
 made. Files you edited or added are left and named. Comments already written into your code are not changed back.
+
+Uninstall works from what `.install.json` lists, so it also removes an install made by an earlier version of
+`install.py`, including the earlier rule text and skill files that are no longer part of the skill. Installing again
+over such an install updates it in place.
+
+## Next to `npx skills add`
+
+- `install.py` does not overwrite a `caveman-comments` skill folder that it did not create, such as one from
+  `npx skills add`. Install refuses and changes nothing. In user scope a linked skill folder is also refused.
+- `install.py uninstall` leaves such a folder in place and says so. Remove it with the tool that put it there.
+- When `install.py` installs and finds a `caveman-comments` skill that it did not create in another skills folder
+  from the tables above, it names that folder. An agent that reads both folders may load the skill twice, so keep
+  one copy.
+- Uninstall does not touch other skills, other rule files, settings files, or your text outside the
+  `caveman-comments` marks.
+
+To switch from `install.py` to `npx skills add`, uninstall first with the same `--agent` and `--scope` or `--project`,
+then run `npx skills add`:
+
+    python3 install.py uninstall --agent claude
+    npx skills add lostabet/caveman-comments
