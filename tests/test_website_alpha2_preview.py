@@ -29,6 +29,7 @@ import os
 import queue
 import re
 import subprocess
+import tempfile
 import sys
 import threading
 import unittest
@@ -47,8 +48,9 @@ from tests.test_website import page, read  # noqa: E402
 COMMAND = ["python3", "-m", "http.server", "8000", "--bind", "127.0.0.1", "--directory", "site"]
 URL = "http://127.0.0.1:8000/"
 # Seconds to wait for child server to print its first line, and for each fetch. Real start take well under
-# 1 s; 10 s leave room for a slow, busy test box without hanging the whole run forever.
-WAIT_S = 10
+# 1 s on a quiet box, but hosted macOS CI runner once stay silent past 10 s. 30 s leave room for slow,
+# busy test box without hanging the whole run forever.
+WAIT_S = 30
 # Content type each kind of file must come back with. Python 3.9 say `application/javascript` for .js and
 # newer Python say `text/javascript`; browsers take both, so only the word "javascript" is checked.
 TYPES = {".html": "text/html", ".css": "text/css", ".js": "javascript"}
@@ -127,7 +129,10 @@ class ServeCase(unittest.TestCase):
         '''
         argv = [sys.executable, "-I", "-u"] + COMMAND[1:]
         argv[argv.index("8000")] = "0"
-        cls.child = subprocess.Popen(argv, cwd=REPO, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+        # Child stderr go to temp file, not pipe: full pipe nobody read can freeze child. File get read
+        # only when start fail, so failure message show why child die (bad flag, port trouble).
+        cls.errors = tempfile.TemporaryFile(mode="w+")
+        cls.child = subprocess.Popen(argv, cwd=REPO, stdout=subprocess.PIPE, stderr=cls.errors,
                                      stdin=subprocess.DEVNULL, universal_newlines=True)
         lines = queue.Queue()
         threading.Thread(target=lambda: lines.put(cls.child.stdout.readline()), daemon=True).start()
@@ -137,8 +142,13 @@ class ServeCase(unittest.TestCase):
             first = ""
         found = re.match(r"Serving HTTP on 127\.0\.0\.1 port (\d+) \(http://127\.0\.0\.1:\d+/\)", first)
         if not found:
+            # Empty `first` mean child either die (EOF) or stay quiet till WAIT_S. Exit code tell which:
+            # None mean still alive, so slow start; number mean it die. Ug read stderr text for cause.
+            code = cls.child.poll()
             cls.stop()
-            raise AssertionError("preview server did not start: {!r}".format(first))
+            cls.errors.seek(0)
+            raise AssertionError("preview server did not start: first line {!r}, exit code {!r}, stderr {!r}"
+                                 .format(first, code, cls.errors.read()[-2000:]))
         cls.base = "http://127.0.0.1:{}".format(found.group(1))
         # Empty ProxyHandler: skip any http_proxy env var, so fetch go straight to loopback, never out.
         cls.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
@@ -157,6 +167,7 @@ class ServeCase(unittest.TestCase):
             cls.child.kill()
             cls.child.wait()
         cls.child.stdout.close()
+        cls.errors.close()
 
     def fetch(self, path):
         '''GET `path` from child server. Give back (status, content type, body bytes).
