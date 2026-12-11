@@ -1,0 +1,1 @@
+Write a Node.js command-line tool `csv2md.js` that converts a CSV file into a Markdown table. Support quoted fields that contain commas, doubled quotes and line breaks, an `--align` option such as `--align l,c,r`, and reading from stdin when no file is given. Use only built-in modules. Make a sample CSV and run it.

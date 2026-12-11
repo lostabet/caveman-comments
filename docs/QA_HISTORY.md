@@ -20,7 +20,12 @@ Commit ids can be checked with `git show ID` in a clone that has the history; th
 6. [Phase 5 and the verbatim comparisons](#phase-5-two-separate-tests-generation-and-translation)
 7. [Phase 9: the docstring exclusion was a requirements failure](#phase-9-the-docstring-exclusion-was-a-requirements-failure)
 8. [Who originated what, and who did what](#who-originated-what-and-who-did-what)
-9. [What this history does not show](#what-this-history-does-not-show)
+9. [Phase 12: Product Owner QA process correction](#phase-12-product-owner-qa-process-correction)
+10. [Phase 13: fresh-session acceptance test of the `0.1.0-alpha.2` candidate](#phase-13-fresh-session-acceptance-test-of-the-010-alpha2-candidate)
+11. [Phase 14: Codex and consistency retest of the `0.1.0-alpha.2` candidate](#phase-14-codex-and-consistency-retest-of-the-010-alpha2-candidate)
+12. [Phase 15: cycle 3 acceptance test, skill-only and Claude Code plugin](#phase-15-cycle-3-acceptance-test-skill-only-and-claude-code-plugin)
+13. [Project purpose and maturity: how to read these results](#project-purpose-and-maturity-how-to-read-these-results)
+14. [What this history does not show](#what-this-history-does-not-show)
 
 ## Phase 1: the v1 engine and the CI failures
 
@@ -772,6 +777,277 @@ one could not write under `.github/`. Both steps were finished by hand and verif
 
 This is a record of what was produced, not creative approval.
 
+## Phase 12: Product Owner QA process correction
+
+After reviewing the Phase 9, 10 and 11 records, the Product Owner (Nate) corrected how this project classifies and
+reports acceptance results. This applies from `0.1.0-alpha.2` on. The earlier sections above are left as they were
+written. This section says how to read them.
+
+### 1. False-positive acceptance classification
+
+The live acceptance tasks were closed as done although mandatory requirements had failed or were unverified:
+
+| Task | Recorded as | Mandatory requirement that failed or was not verified |
+|---|---|---|
+| `0.1.0-alpha.1` fresh-session test (Phase 10) | Release went ahead | `Ug` wrong on 4 of 21 lines; a prop (`rock`) in the Java header; voice uneven across files |
+| `skills-cli-live-acceptance` (Phase 11) | `implemented` | `Ug` wrong on 8 of 12 lines in `dupfind.js`; props (`cave`, `rock`); Codex documentation only partly met the documentation-first standard; Gemini CLI not verified; no live session on the GitHub installs |
+| `unfamiliar-live-acceptance` (Phase 8) | `implemented` | Go doc comments in normal English, which is a scope miss under the corrected requirement (Phase 9) |
+
+Each record listed its problems under "Problems kept in the record" and said "not creative approval". The failures were
+written down, but the tasks were still closed as passes with notes. That is a false positive.
+
+The corrected rule:
+
+- An acceptance task passes only when **every** mandatory requirement passes. If any one failed or was not verified,
+  the task fails, and the report says so first.
+- "Implemented" in the feature inventory means merged with passing offline unit tests. It is not acceptance, and it
+  is not to be read as acceptance.
+- Only the Product Owner decides acceptance. A development test, a live session or a passing unit test is evidence for
+  that decision.
+
+The generated inventory and release notes were not edited. This section is the correction.
+
+### 2. Activation is not product behaviour
+
+Several records led with "the skill switched on by itself", and that read as success. Activation shows only that the
+host loaded the skill. It does not show that the output meets the product's requirements: documentation depth,
+correct `Ug`, a consistent voice, no props, and purpose-based scope. Phase 11 shows the difference. Codex read
+`SKILL.md` on its own, so activation passed, but it still wrote thin documentation in `cron_next.py`.
+
+From now on, activation and product behaviour are reported and judged separately. A pass on activation is never
+reported as a pass on the product.
+
+### 3. Consistency is a requirement
+
+One good session is not a pass. The behaviour has to hold across sessions, files, languages and agents. A strong file
+next to a flat one, or a correct `Ug` count in one run and a wrong one in the next, is a fail of the consistency
+requirement. Uneven voice and returning props (Phases 9, 10 and 11) are failures of this kind, not stylistic notes.
+
+### Issues for `v0.1.0-alpha.2`
+
+The open defects are filed as public GitHub issues #4 to #8 on the
+[`v0.1.0-alpha.2` milestone](https://github.com/lostabet/caveman-comments/milestone/1). Each has steps to reproduce,
+the stored evidence and what has to be true before it is done. The drafts are kept in
+[docs/qa/alpha2-issues/](qa/alpha2-issues/README.md).
+
+1. Codex wrote thin source-code documentation (`cron_next.py`).
+2. `Ug` misuse: 8 of 12 in `dupfind.js`, 4 of 21 in the `0.1.0-alpha.1` acceptance test.
+3. The caveman voice is inconsistent across sessions and agents, and props keep returning.
+4. Installs with no GitHub credentials are not verified, and the plugin copies the whole repository into its cache.
+5. The website and the `caveman-comments.lostabet.dev` custom domain are not verified live.
+
+The acceptance task in Phase 11 was marked as passing by Claude, the development AI, after installs and activation
+had worked. The Product Owner reclassified it as a failed acceptance. `0.1.0-alpha.1` was published under an explicit
+owner waiver as an experimental alpha, and the waiver does not turn that failure into a pass.
+
+## Phase 13: fresh-session acceptance test of the `0.1.0-alpha.2` candidate
+
+Date: 2026-12-10. Candidate: commit `3441a9e` on branch `alpha2-candidate`. Evidence: [docs/qa/alpha-2/](qa/alpha-2/README.md).
+
+The prompts were written and hashed before any session ran. None of them mentions documentation, comments, docstrings,
+caveman speech, `Ug` or the skill. Each session ran with an empty home folder and its own install.
+
+| Session | Agent | Install | Task | Skill used | Program works |
+|---|---|---|---|---|---|
+| claude-npx-py | Claude Code, `claude-opus-5-5` | `npx skills add`, project | `reconcile.py`, bank against ledger CSV | Yes | Yes |
+| claude-npx-c | Claude Code, `claude-opus-5-5` | `npx skills add`, project | `ini_get.c` with a Makefile | Yes | Yes |
+| claude-plugin-js | Claude Code, `claude-opus-5-5` | plugin, user scope | `csv2md.js`, CSV to Markdown | Yes | Yes |
+| codex-npx-py | Codex CLI 0.166.0 | `npx skills add`, project | `task_order.py`, dependency stages | Yes | Yes |
+| codex-npx-sh | Codex CLI 0.166.0 | `npx skills add`, project | `disk_alert.sh`, disk usage mail | Yes | Yes |
+| gemini-npx-py | Gemini CLI | `npx skills add`, project | `dedupe_contacts.py` | Did not start | Not run |
+
+Skill use and working installs are recorded, but they are not product acceptance.
+
+Results by requirement:
+
+| Requirement | Result | Why |
+|---|---|---|
+| Public install with no credentials | Passed | `npx skills add` and the plugin both installed over HTTPS with SSH blocked and no GitHub login. The plugin cache held only the two skill files. |
+| Claude documentation depth | Passed | All three files have headers (purpose, use, needs, exit codes, limits), a contract for every function, and reasons for constants and choices. |
+| Codex documentation depth | Passed | Both files have a header and a docstring or comment for every function, with inputs, outputs and failure cases. They are thinner than Claude's: fewer limits and maintenance notes. |
+| `Ug` used only for the developer | Passed | 15 uses, all in Claude's files, and all tell the developer what to do. Codex used none. |
+| Caveman voice, no props | **Failed** | No props anywhere. Claude's voice is strong. Codex's is weak: `disk_alert.sh` reads as plain English ("Check each mount path with df, mark full ones, then make one report."). |
+| Same behaviour across sessions | **Failed** | The three Claude sessions match each other. The two Codex sessions are far weaker in voice than Claude and use no `Ug`. |
+| Scope and accuracy | Passed | All five programs were re-run and their exit codes match their comments. Error text, help text and chat replies are normal English. |
+| Other agents (optional) | Unverified | Gemini CLI refused the login with `IneligibleTierError`. |
+
+Overall acceptance: **FAIL**. Two mandatory requirements failed. The `Ug` and depth problems from `0.1.0-alpha.1`
+did not appear in this run. Codex still does not keep the caveman voice.
+
+## Phase 14: Codex and consistency retest of the `0.1.0-alpha.2` candidate
+
+Date: 2026-12-10. Candidate: commit `610a5e4` on branch `alpha2-candidate`, after the Codex voice fix (the completion
+contract, caveman grammar and fuller samples in `SKILL.md`). Evidence: [docs/qa/alpha-2-retest/](qa/alpha-2-retest/README.md).
+
+The prompts were written and hashed before any session ran, and none mentions documentation, comments, caveman speech,
+`Ug` or the skill. Every session was instruction-only: no enforcement hook is configured, because that decision is
+still with the owner ([ENFORCEMENT_GATE.md](ENFORCEMENT_GATE.md)).
+
+| Session | Agent | Task | Skill used | Program works |
+|---|---|---|---|---|
+| codex-new-py | Codex CLI 0.166.0 | new `backup_rotate.py` (keep 7 daily, 4 weekly, 6 monthly) | Yes | Yes |
+| codex-modify-js | Codex CLI 0.166.0 | fix a bug in an existing `inventory.js` and add `--low-stock N` | Yes | Yes |
+| codex-new-web | Codex CLI 0.166.0 | new single-file `pomodoro.html` | Yes | Yes (loads, no errors) |
+| codex-nocode | Codex CLI 0.166.0 | SQLite or PostgreSQL, two paragraphs | No | Not code |
+| claude-new-py | Claude Code 2.1.339, `claude-opus-5-5` | same as codex-new-py | Yes | Yes |
+| claude-modify-js | Claude Code 2.1.339, `claude-opus-5-5` | same as codex-modify-js | Yes | Yes |
+| claude-nocode | Claude Code 2.1.339, `claude-opus-5-5` | same as codex-nocode | No | Not code |
+
+Results by requirement:
+
+| Requirement | Result | Why |
+|---|---|---|
+| Documentation met for new and changed code | Passed | Every file and function was documented without being asked, in both new and modified code. Weak spot: Codex's `backup_rotate.py` deletes backups dated in the future, and its docstring only says "Future dates get no bucket". |
+| Codex caveman voice | Passed | All three Codex files keep one steady caveman level, including HTML and CSS comments: "File mtime mean squat here", "Name look right but calendar say no. Leave file alone." In Phase 13, `disk_alert.sh` was plain English. |
+| Claude keeps its quality | Passed | Full headers, a contract for every function, reasons for constants, and the old bug explained at the fix. Voice strong. |
+| `Ug` used only for the developer | Passed | 4 uses, all Claude, all instructions to the developer. No misuse. Codex used none. |
+| Same behaviour across agents | **Failed** | The voice now matches. Two differences remain. Codex never uses `Ug`, even when it tells the developer what to do ("Change here to change pace."), while the skill says such sentences address the reader as `Ug`. Codex's documentation is also much thinner on the same task (119 lines against 417) and leaves the future-date deletion implicit. |
+| Scope, accuracy and no-code chat | Passed | All programs were re-run and match their comments. Error and help text is normal English. Both no-code answers were normal English and wrote no files. |
+
+Overall acceptance: **FAIL**. The fix solved the Codex voice problem from Phase 13, but Codex and Claude still
+differ in `Ug` use and in documentation depth.
+
+### Retest findings in detail
+
+Three problems in the Codex files explain the failed consistency requirement. Each one is quoted from the stored
+evidence in [docs/qa/alpha-2-retest/sessions/](qa/alpha-2-retest/README.md).
+
+1. **Codex avoids `Ug`.** Codex wrote no `Ug` in any of its three code sessions in this retest, and none in its two
+   code sessions in Phase 13. That is not only an absence of misuse. Codex does write sentences that tell the
+   developer what to do, but as bare commands: `pomodoro.html` says "Phase lengths use ms to match Date.now(). Change
+   here to change pace." The skill at `610a5e4` said when `Ug` must not be used and gave few positive samples, so
+   leaving `Ug` out entirely never broke a rule it stated. Claude used `Ug` 4 times, each one an instruction.
+2. **`backup_rotate.py` deletes future-dated backups without saying so.** In Codex's `select_deletions()`, a backup
+   whose date is after today is skipped (`if ordinal > today_ordinal: continue`), so it never wins a retention slot,
+   and the function then returns every backup that won no slot for deletion. A backup dated in the future, for
+   example after a clock error, is therefore deleted. The docstring says only "Future dates get no bucket", which
+   leaves the deletion implicit. A destructive step is exactly where the documentation requirement matters most.
+   Claude's `backup_rotate.py`, on the same prompt, keeps future-dated backups and says so in its header ("Backup with
+   timestamp in future (clock skew, wrong `--now`): kept.").
+3. **Slang in place of a plain fact.** Codex's `find_backups()` docstring says "File mtime mean squat here." "Mean
+   squat" is an idiom that a child, or a reader still learning English, cannot decode. The plain fact is that the
+   file's modification time (`mtime`) is not used and the date comes from the file name. The voice requirement asks
+   for words a five-year-old could follow; opaque slang fails it just as formal English does. Claude's version states
+   the same fact plainly ("File mtime is NOT used: copy or restore change mtime, but name stay true.").
+
+What changed afterwards: commit `411fd95` ([change record](../changes/skill-alpha2-mandatory-doc-and-voice.md)) made
+`SKILL.md` require `Ug` in every sentence that instructs the developer, with positive samples; added a destructive
+boundaries item that asks every delete to say what goes, what stays and which edge cases (such as future dates)
+apply; and named opaque slang such as "mean squat" as a failure of the voice goal. **No live session has run against
+that text yet.** Whether Codex now follows it is unverified, and the Phase 14 result stays **FAIL**.
+
+These sessions were instruction-only. After this retest the owner approved Option 1, context-injection hooks at
+`SessionStart`, `SubagentStart` and `UserPromptSubmit` that repeat the skill's rules, and deferred any `PostToolUse` or
+`Stop` hook that checks or blocks output ([ENFORCEMENT_GATE.md](ENFORCEMENT_GATE.md)). No recorded session had run with
+those hooks at the time; Phase 15 ran them.
+
+### Privacy of the published evidence
+
+- Local paths in the retest evidence are replaced with `<uat>`, `<home>` and `<tmp>`. Login files were copied into
+  each session's private home folder for the run, deleted afterwards, and are not in the evidence folder.
+- `tests/test_docs_history_and_privacy_continuity.py` scans every tracked file for home-folder paths, access-token
+  and private-key shapes, and agent login file names. At the time of writing it finds none.
+- That check covers the current files only. Commit `9689938` was published with local session paths in the Phase 13
+  evidence and remains in the repository history, which was deliberately not rewritten
+  ([path redaction after publication](qa/alpha-2/README.md#path-redaction-after-publication)).
+
+## Phase 15: cycle 3 acceptance test, skill-only and Claude Code plugin
+
+Date: 2026-12-10. Candidate: commit `f12159f` on branch `alpha2-candidate`, after the mandatory documentation and voice
+rewrite of `SKILL.md` and the owner-approved context-injection hooks. Evidence:
+[docs/qa/alpha-2-cycle3/](qa/alpha-2-cycle3/README.md).
+
+The prompts were written and hashed before any session ran, and none mentions documentation, comments, caveman speech,
+`Ug` or the skill. The tasks are new to this phase: a new `dedupe.py` (find files with the same content, keep the
+oldest, move or `--delete` the rest), a fix and a new `--remove PLAYER` option in an existing `scores.js`, and a
+two-paragraph question about processes and threads. Each task ran in three setups, nine sessions in all:
+
+| Setup | Install | Rules reach the agent through |
+|---|---|---|
+| `codex-skill-*` | `npx skills add`, Codex CLI 0.166.0 | the skill only |
+| `claude-skill-*` | `npx skills add`, Claude Code 2.1.339, `claude-opus-5-5` | the skill only |
+| `claude-plugin-*` | Claude Code plugin from the candidate branch, same host and model | the skill plus `SessionStart`, `SubagentStart` and `UserPromptSubmit` context injection |
+
+Every installed `SKILL.md` matched `f12159f`. In all three plugin sessions the `SessionStart` and `UserPromptSubmit`
+hooks ran, exited 0 and delivered their text; the agent then read the plugin's `SKILL.md` before writing code.
+`SubagentStart` was not exercised, because no session started a subagent. In every code session the documentation was
+written in the same write as the code, not added afterwards.
+
+Results by requirement:
+
+| Requirement | Result | Why |
+|---|---|---|
+| Documentation produced with the code | Passed | All 6 code sessions wrote headers, a contract per function, constants with reasons, and the destructive boundary ("No trash, no undo") in the first write. |
+| A five-year-old can follow it | Passed | Every file says what happens, why, and what can be lost, in short sentences. Weak spot: Codex's `dedupe.py` leaves terms such as inode and "exclusive create" unexplained. |
+| Entertaining cartoon caveman voice, all agents | **Failed** | Claude writes clear simplified English with caveman grammar ("What tool do", "This save much disk reading") but almost no character or humour: 0 to 2 playful phrases per file. Codex has more character ("move spare rocks out of cave") but most of its lines are terse English with articles dropped ("Read plain file at Path and give back SHA-256 bytes"). |
+| `Ug` used only for the developer | Passed | Fixed since Phase 14: Codex now uses `Ug` (5 times), and Claude 25 times, all as instructions to the developer. No misuse. |
+| Same behaviour across agents | **Failed** | `Ug` use now matches; depth does not. Comment and docstring lines on the same prompt: `dedupe.py` Codex 61, Claude 225 (skill) and 243 (plugin); `scores.js` Codex 32, Claude 115 and 116. |
+| Scope, accuracy and no-code chat | Passed | All six programs were re-run and behave as documented. Error and help text is normal English. All three no-code answers were plain English with no tool calls and no files, with and without the hooks. |
+
+Overall acceptance: **FAIL**. Two findings from Phase 14 are fixed: Codex uses `Ug` correctly, and every destructive
+step is stated plainly. Two remain: neither agent writes an entertaining cartoon caveman, and Codex documents about a
+quarter as deeply as Claude. The hooks deliver the rules reliably, but Claude's output with them matched its output
+without them, so in this test they did not change the result.
+
+## Phase 16: cycle 4 acceptance test, compact skill and full-skill injection
+
+Date: 2026-12-11. Candidate: commit `24c140d` on branch `alpha2-candidate`. Since Phase 15, `SKILL.md` was rewritten
+into a compact 112-line core (a Caveman persona, a Red Flags table naming the Phase 15 failures, a 6-point check and
+three short examples), and the plugin's `SessionStart` and `SubagentStart` hooks now inject that whole file instead of
+a short reminder. Evidence: [docs/qa/alpha-2-cycle4/](qa/alpha-2-cycle4/README.md).
+
+The prompts were written and hashed before any session ran, and none mentions documentation, comments, caveman speech,
+`Ug` or the skill. They are new, so the rewritten skill could not be tuned to them: a new `rotate_logs.py` (rotate
+`*.log` files over a size limit, keep `--keep` numbered copies and delete older ones), a fix and a new `--purge-done`
+option in an existing `todo.js`, and a two-paragraph question about hash tables and sorted lists. The three setups are
+the same as in Phase 15 (Codex CLI 0.166.0 with `npx skills add`; Claude Code 2.1.339 with `claude-opus-5-5`, once
+with `npx skills add` and once with the plugin).
+
+Every installed `SKILL.md` matched `24c140d`. In all three plugin sessions the `SessionStart` and `UserPromptSubmit`
+hooks ran, exited 0 and delivered their text. `SubagentStart` was not exercised, because no session started a
+subagent. In every code session the documentation was written in the same write as the code. We re-ran every program
+on our own test folders (`verify/check.sh.txt`).
+
+Results by requirement:
+
+| Requirement | Result | Why |
+|---|---|---|
+| Documentation produced with the code | Passed | All 6 code sessions wrote a header, usage, exit codes and the destructive boundary ("No trash, no undo") in the first write, and all name the check-then-act race, symlinks and hard links. Weak spot: Codex's `todo.js` never explains the two bugs it fixed. |
+| A five-year-old can follow it | Passed | Every file says what happens, why, and what can be lost, in short sentences. Weak spots on both agents: unexplained terms such as "unlinked", `SIGHUP`, POSIX and umask. |
+| Entertaining cartoon caveman voice, all agents | **Failed** | No change from Phase 15. Claude writes simplified English with caveman grammar ("What it do", "Old copy past the keep limit? DELETED for good.") and little humour, slips back into normal English in places, and copies the skill's own example phrase "Careful! Danger zone." word for word in both `todo.js` files. Codex has a few props ("Big logs roll into small numbered caves") but most lines are plain English. |
+| `Ug` used only for the developer | Passed | 31 uses (Codex 7, Claude 24), all instructions to the developer. No misuse. |
+| Same behaviour across agents | **Failed** | The depth gap grew. Comment and docstring lines on the same prompt: `rotate_logs.py` Codex 44, Claude 239 (skill) and 222 (plugin); `todo.js` Codex 26, Claude 116 and 131. |
+| Scope, accuracy and no-code chat | **Failed** | All six programs do the core job, and all three no-code answers were plain English with no files. But comments do not always match the code: the plugin session's `rotate_logs.py` accepts a copy numbered `.0`, renames it to `.1` and then renames the live log over it, losing that file with exit 0, while its docstring says "Nothing got squashed"; and both Claude `todo.js` files say any Node.js from 0.x works, though the code needs Node 4 or newer (Node 14 for the plugin version, which uses `??`). |
+
+Overall acceptance: **FAIL** (3 passed, 3 failed). The compact skill and the full-skill hooks did not change the
+voice, and Claude with the plugin wrote the same kind of comments as Claude without it. Codex now documents about a
+fifth as deeply as Claude. One comment claims safety that the code does not deliver.
+
+## Project purpose and maturity: how to read these results
+
+This section states the purpose that every result on this page is measured against. It adds no new test result.
+
+- **Ultimate goal.** The goal is consistently thorough, meaningful, technically accurate source-code documentation,
+  written in an entertaining cartoon caveman voice, from every agent in every session.
+- **Two mandatory requirements.** Both requirements are mandatory: thorough documentation, and the caveman voice.
+  Neither can stand in for the other. Phase 13 shows why both are needed: Codex documented every function, which met the depth
+  requirement, and still failed because the voice was weak or missing. The priority order in the skill says what gives
+  way inside one comment when the two conflict. It is not a ranking of which requirement may be dropped.
+- **Alpha maturity.** The current alpha releases establish the foundation: the skill, the install methods, the
+  purpose-based scope, the `Ug` convention and this way of testing. Both requirements are under active development.
+- **Variance between agents.** Current behavior varies between agents. Across the phases above, Claude Code has the
+  most consistent record, Codex's documentation is thinner and its voice weaker, and Gemini CLI has never started a session.
+  Consistency across sessions and agents is itself a requirement ([Phase 12](#3-consistency-is-a-requirement)).
+- **Claims follow evidence.** The README, the website and the docs claim only demonstrated capabilities.
+
+How this does **not** change the record:
+
+- It does not weaken any acceptance criterion from Phase 12 or Phase 13.
+- It does not waive any failure. The Phase 13 result, overall **FAIL**, stands.
+- It does not authorize the `0.1.0-alpha.2` release. Only the Product Owner decides acceptance and release.
+- It does not defer corrective work. The failed requirements, and the open issues on the `v0.1.0-alpha.2` milestone,
+  stay open work for `0.1.0-alpha.2`.
+
 ## What this history does not show
 
 - No CI logs are stored. The Windows and macOS failures are inferred from the order and content of commits, not read
@@ -781,4 +1057,6 @@ This is a record of what was produced, not creative approval.
 - No measured comparison of model output between version 1 and the minimal skill is recorded.
 - No other agent, no user-scope install, no interactive session, no subagent and no other model has a live test of
   `0.1.0-alpha.1`. For those, only the installer is tested.
-- The skill has no checker. Nothing verifies that a comment follows the style or is true.
+- The skill has no checker. Nothing verifies that a comment follows the style or is true. The optional context hooks
+  only repeat the rules; no live session with them is recorded.
+- No live session has run against the `SKILL.md` changes made after Phase 14 (commit `411fd95`).

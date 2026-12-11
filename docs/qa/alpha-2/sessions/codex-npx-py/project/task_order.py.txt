@@ -1,0 +1,175 @@
+"""Read task JSON, build run stages, and name tasks stuck in cycles.
+
+Need Python 3.9 or newer and just its standard library. Run
+`python3 task_order.py FILE`, or call `load_tasks` and `plan_tasks` from
+other Python code. File is UTF-8 JSON with task names as keys and lists
+of prerequisite names as values. Empty list means task can start first.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from collections.abc import Iterator
+from pathlib import Path
+
+
+class DependencyCycleError(ValueError):
+    """Tell caller why no full plan can work.
+
+    `groups` holds sorted lists of tasks that can reach each other through
+    dependencies. A lone task gets a group only if it needs itself.
+    """
+
+    def __init__(self, groups: list[list[str]]) -> None:
+        """Keep cycle `groups` for code and build a plain message for user.
+
+        Each list in `groups` holds one set of linked cycle tasks.
+        """
+        self.groups = groups
+        super().__init__(
+            "Dependency cycles detected. Tasks in each cycle group: "
+            + "; ".join(json.dumps(group) for group in groups)
+        )
+
+
+def load_tasks(path: Path) -> dict[str, list[str]]:
+    """Read task map from UTF-8 file at `path` and give it back.
+
+    File only gets read. Bad JSON or wrong shape raises ValueError.
+    File read can raise OSError. `plan_tasks` checks that names link up.
+    """
+    with path.open(encoding="utf-8") as source:
+        tasks = json.load(source)
+    if not isinstance(tasks, dict):
+        raise ValueError("Expected a JSON object mapping task names to dependency lists.")
+    for task, dependencies in tasks.items():
+        if not isinstance(dependencies, list) or not all(
+            isinstance(dependency, str) for dependency in dependencies
+        ):
+            raise ValueError(f"Dependencies for {task!r} must be a list of task names.")
+    return tasks
+
+
+def plan_tasks(tasks: dict[str, list[str]]) -> tuple[list[str], list[list[str]]]:
+    """Give back run order and parallel stages for task map `tasks`.
+
+    Each key names a task. Its list names all tasks that must finish first.
+    Sort each stage by name so same graph gives same plan. Full order is
+    stages laid end to end. Leave input alone. Raise ValueError for a
+    missing dependency and DependencyCycleError if no full order can work.
+    """
+    prerequisites = {task: set(dependencies) for task, dependencies in tasks.items()}
+    dependents: dict[str, list[str]] = {task: [] for task in tasks}
+    pending = {task: len(dependencies) for task, dependencies in prerequisites.items()}
+    for task, dependencies in prerequisites.items():
+        for dependency in sorted(dependencies):
+            if dependency not in tasks:
+                raise ValueError(f"Task {task!r} depends on unknown task {dependency!r}.")
+            dependents[dependency].append(task)
+
+    ready = [task for task, count in pending.items() if count == 0]
+    order: list[str] = []
+    stages: list[list[str]] = []
+    while ready:
+        stage = sorted(ready)
+        stages.append(stage)
+        order.extend(stage)
+        ready = []
+        # Free tasks for next stage only. Same stage must be safe to run at once.
+        for task in stage:
+            for dependent in dependents[task]:
+                pending[dependent] -= 1
+                if pending[dependent] == 0:
+                    ready.append(dependent)
+
+    if len(order) != len(tasks):
+        # Leftovers can include tasks that just wait on a cycle. Find true members.
+        remaining = {task for task, count in pending.items() if count}
+        raise DependencyCycleError(_cycle_groups(prerequisites, dependents, remaining))
+    return order, stages
+
+
+def _cycle_groups(
+    prerequisites: dict[str, set[str]],
+    dependents: dict[str, list[str]],
+    remaining: set[str],
+) -> list[list[str]]:
+    """Find sorted cycle groups in `remaining`, the tasks with no run slot.
+
+    `prerequisites` gives links to needs. `dependents` gives links back.
+    Two walks (Kosaraju's algorithm) find sets where each task can reach
+    each other task. Use stacks so deep graphs do not hit recursion limit.
+    All three inputs stay as they came in.
+    """
+    visited: set[str] = set()
+    finished: list[str] = []
+    for task in remaining:
+        if task in visited:
+            continue
+        visited.add(task)
+        stack: list[tuple[str, Iterator[str]]] = [(task, iter(prerequisites[task]))]
+        while stack:
+            current, neighbors = stack[-1]
+            for neighbor in neighbors:
+                if neighbor in remaining and neighbor not in visited:
+                    visited.add(neighbor)
+                    stack.append((neighbor, iter(prerequisites[neighbor])))
+                    break
+            else:
+                # Save finish order only once all links from this task got checked.
+                finished.append(current)
+                stack.pop()
+
+    groups: list[list[str]] = []
+    unassigned = remaining.copy()
+    # Walk links back in reverse finish order. Each walk grabs one whole group
+    # and cannot wander into a group that still needs its turn.
+    for task in reversed(finished):
+        if task not in unassigned:
+            continue
+        group = [task]
+        unassigned.remove(task)
+        frontier = [task]
+        while frontier:
+            for neighbor in dependents[frontier.pop()]:
+                if neighbor in unassigned:
+                    unassigned.remove(neighbor)
+                    frontier.append(neighbor)
+                    group.append(neighbor)
+        if len(group) > 1 or task in prerequisites[task]:
+            groups.append(sorted(group))
+    return sorted(groups)
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Run CLI with `argv` after program name, or read real args if None.
+
+    Print plan to stdout and give back 0. File or graph bad? Print why to
+    stderr and give back 1. Argument parser handles help and bad CLI args.
+    """
+    parser = argparse.ArgumentParser(
+        description="Print a task execution order and parallel stages.",
+        epilog='JSON format example: {"build": [], "test": ["build"]}',
+    )
+    parser.add_argument("file", type=Path, help="UTF-8 JSON file containing task dependencies")
+    args = parser.parse_args(argv)
+    try:
+        order, stages = plan_tasks(load_tasks(args.file))
+    except (OSError, ValueError) as error:
+        # File or graph bad. Show one error and stop before printing a plan.
+        print(f"{args.file}: {error}", file=sys.stderr)
+        return 1
+
+    print(f"Execution order: {json.dumps(order)}")
+    print("Parallel stages:")
+    for number, stage in enumerate(stages, start=1):
+        print(f"  {number}. {json.dumps(stage)}")
+    if not stages:
+        print("  (none)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

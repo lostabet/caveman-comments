@@ -40,7 +40,9 @@ def scanned():
                 if leaf.endswith((".md", ".html", ".css", ".txt")):
                     names.append(os.path.relpath(os.path.join(root, leaf), REPO).replace(os.sep, "/"))
     skip = MADE | local_only()
-    return sorted(n for n in names if n not in skip)
+    # Files under docs/qa/**/project/ are program agent wrote, kept word for word as proof. Real code
+    # there can hold arrow like "53 -> 1". Edit it and proof go bad, so scan skip it. Ug no widen this skip.
+    return sorted(n for n in names if n not in skip and not (n.startswith("docs/qa/") and "/project/" in n))
 
 
 def local_only():
@@ -112,6 +114,26 @@ class KeptCase(unittest.TestCase):
                 self.assertIn(words, text)
         self.assertEqual(len(re.findall(r"^\d+\. \*\*", read(HISTORY).split("### What Nate contributed")[1]
                                         .split("###")[0], re.M)), 14)
+
+
+class HomePathCase(unittest.TestCase):
+    # Test proof under docs/qa go out to whole world. A path through a home folder tell world whose box made it,
+    # so no such path may sit in any proof file, of any kind. Ug: swap path for <home> before you save proof.
+    def test_no_home_paths_in_qa_proof(self):
+        top = os.path.join(REPO, "docs", "qa")
+        seen = 0
+        for root, _dirs, files in os.walk(top):
+            for leaf in files:
+                name = os.path.relpath(os.path.join(root, leaf), REPO).replace(os.sep, "/")
+                # Read bytes and turn bad ones to marks, so odd files still get looked at, not skipped.
+                with open(os.path.join(root, leaf), "rb") as handle:
+                    text = handle.read().decode("utf-8", errors="replace")
+                seen += 1
+                with self.subTest(doc=name):
+                    found = re.search(r"/home/", text)
+                    self.assertIsNone(found, found and text[max(0, found.start() - 40):found.end() + 40])
+        # No files seen mean walk look in wrong cave. That not count as clean.
+        self.assertGreater(seen, 0)
 
 
 if __name__ == "__main__":

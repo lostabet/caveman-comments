@@ -1,0 +1,4 @@
+Headless Chrome load of pomodoro.html (file://)
+Rendered: id="phase" aria-live="polite">Focus id="time" role="timer">25:00 id="rounds">0 
+Uncaught JS errors: 0
+Not tested: timer expiry, sound, persistence across reload (need an interactive browser).

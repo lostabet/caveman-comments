@@ -1,0 +1,135 @@
+#!/usr/bin/env python3
+"""Big logs roll into small numbered caves. Fresh log starts empty.
+
+Ug run python3 rotate_logs.py FOLDER [--max-kb N] [--keep N] [--dry-run].
+Tool needs Python 3.8+ and its standard library. No other gear.
+Tool lists one folder, checks log size, then moves or drops old copies.
+Dry run prints each planned move, drop, and fresh file to stdout.
+Real run stays quiet on success. Errors go to stderr.
+Exit 0 means all good. Exit 2 means bad arguments. Exit 1 means file trouble.
+"""
+
+import argparse
+from pathlib import Path
+import re
+import stat
+import sys
+
+
+# One CLI KB holds 1024 bytes. File size comes in bytes, so this rock turns
+# the user's limit into the same unit. Change it and logs roll at a new size.
+BYTES_PER_KB = 1024
+
+
+def rotate_log(log, entries, keep, dry_run):
+    """Roll one big log so next write has an empty file.
+
+    log is the Path of a big regular file. entries holds the folder's Paths
+    from before the run. keep is the count of old copies allowed, zero or more.
+    dry_run is true when tool only prints. Function gives back None.
+    File read, move, drop, create, or print fails? OSError goes to caller.
+    """
+
+    archives = []
+    prefix = log.name + "."
+    for entry in entries:
+        if not entry.name.startswith(prefix):
+            continue
+        suffix = entry.name[len(prefix):]
+        # A copy has a plain positive number. Other names stay put.
+        if re.fullmatch(r"[1-9][0-9]*", suffix):
+            if not stat.S_ISREG(entry.lstat().st_mode):
+                raise OSError(f"Archive path is not a regular file: {entry}")
+            archives.append((int(suffix), entry))
+
+    # Biggest number moves first. Smaller copy then finds its next spot free.
+    # Number at keep or higher? Its next spot falls past the fence. That name
+    # gets unlinked for good, with no trash or undo. A hard link still holds
+    # the same bytes at its other name. Holes in the numbers stay holes.
+    # Ug check the folder after a failure. Earlier changes stay in place.
+    for number, archive in sorted(archives, reverse=True):
+        if number >= keep:
+            if dry_run:
+                print(f"Delete {archive}")
+            else:
+                archive.unlink()
+        else:
+            destination = log.with_name(f"{prefix}{number + 1}")
+            if dry_run:
+                print(f"Rename {archive} -> {destination}")
+            else:
+                archive.rename(destination)
+
+    # Zero copies? Old log name gets unlinked for good too. Otherwise its
+    # bytes move to .1. New file uses normal create permissions and is empty.
+    # A writer with the old file open may still write into the old file.
+    # No lock guards the folder. A new name can show up after the first scan,
+    # and rename can replace that name. Ug run with other rotators stopped
+    # and writers ready to reopen their logs. If create fails after a move,
+    # old bytes still live at .1. Ug make the fresh log before writes resume.
+    if keep:
+        destination = log.with_name(f"{prefix}1")
+        if dry_run:
+            print(f"Rename {log} -> {destination}")
+        else:
+            log.rename(destination)
+    elif dry_run:
+        print(f"Delete {log}")
+    else:
+        log.unlink()
+
+    if dry_run:
+        print(f"Create empty file {log}")
+    else:
+        with log.open("xb"):
+            pass
+
+
+def main(argv=None):
+    """Read CLI args, scan one folder, and roll each big regular log.
+
+    argv is a list of CLI words with no script name. None takes sys.argv.
+    Tool may change files and print plans or errors. Return 0 for success
+    and 1 for file trouble. argparse raises SystemExit with 2 for bad args
+    or 0 for help. One log fails? Other logs still get their turn.
+    """
+
+    parser = argparse.ArgumentParser(description="Rotate oversized .log files.")
+    parser.add_argument("folder", type=Path, help="Folder containing the logs")
+    # Defaults roll above 512 KB and leave up to three numbered old copies.
+    # Zero is useful too. It sets a zero-byte limit or keeps no old files.
+    parser.add_argument("--max-kb", type=int, default=512, help="Size limit in KB (default: 512)")
+    parser.add_argument("--keep", type=int, default=3, help="Old copies to keep (default: 3)")
+    parser.add_argument("--dry-run", action="store_true", help="Print actions without changing files")
+    args = parser.parse_args(argv)
+    if args.max_kb < 0 or args.keep < 0:
+        parser.error("--max-kb and --keep must be non-negative")
+
+    try:
+        entries = sorted(args.folder.iterdir())
+    except (FileNotFoundError, NotADirectoryError):
+        parser.error(f"folder is not an existing directory: {args.folder}")
+    except OSError as error:
+        print(f"{args.folder}: {error}", file=sys.stderr)
+        return 1
+
+    # One flat scan. Empty folder does no work. Big file costs only a size
+    # check and a move, with no read of its guts. lstat sees the link itself,
+    # so a .log symlink never sends tool after a file in some other cave.
+    limit = args.max_kb * BYTES_PER_KB
+    status = 0
+    for entry in entries:
+        if not entry.name.endswith(".log"):
+            continue
+        try:
+            details = entry.lstat()
+            if stat.S_ISREG(details.st_mode) and details.st_size > limit:
+                rotate_log(entry, entries, args.keep, args.dry_run)
+        except OSError as error:
+            print(f"{entry}: {error}", file=sys.stderr)
+            status = 1
+    return status
+
+
+if __name__ == "__main__":
+    sys.exit(main())

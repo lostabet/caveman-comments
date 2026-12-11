@@ -1,0 +1,119 @@
+"""Thin out one folder of DB backups with Python 3.10+ and the standard library.
+
+User run python3 backup_rotate.py DIRECTORY, with --dry-run to see doomed paths.
+Scan names for timestamps, pick calendar winners, then unlink the rest.
+Folder need to stay stable while tool run. No lock guard against other writers.
+Exit 0 if all work go well, 2 for bad args or scan failure, 1 if any unlink fail.
+"""
+
+import argparse
+from datetime import date, datetime
+import os
+from pathlib import Path
+import re
+import sys
+
+
+# Exact ASCII fields hold year, month, day, hour, minute. Full match keep
+# look-alike names out. Calendar check still needed. Regex know no leap day.
+BACKUP_NAME = re.compile(r"db-([0-9]{8}-[0-9]{4})\.tar\.gz")
+
+
+def find_backups(directory: Path) -> dict[Path, datetime]:
+    """Read one folder level and map regular file paths to name timestamps.
+
+    Directory must be readable. Give back naive datetimes with minute precision.
+    File mtime mean squat here. Skip other names, bad dates, dirs, and symlinks.
+    Scan or file type check fail? Let OSError reach caller before any unlink.
+    """
+    backups = {}
+    with os.scandir(directory) as entries:
+        for entry in entries:
+            match = BACKUP_NAME.fullmatch(entry.name)
+            if match is None or not entry.is_file(follow_symlinks=False):
+                continue
+            try:
+                timestamp = datetime.strptime(match[1], "%Y%m%d-%H%M")
+            except ValueError:
+                # Name look right but calendar say no. Leave file alone.
+                continue
+            backups[directory / entry.name] = timestamp
+    return backups
+
+
+def select_deletions(backups: dict[Path, datetime], today: date) -> list[Path]:
+    """Give back sorted paths that lose every retention contest.
+
+    Backups map paths to parsed timestamps. Today be local calendar date.
+    Current day, ISO week, and month count in each window. Future dates get no
+    bucket. Empty buckets get no stand-in. No files touched here.
+    Cost be one pass over backups plus sorting paths marked for deletion.
+    """
+    today_ordinal = today.toordinal()
+    today_monday = today_ordinal - today.weekday()
+    today_month = today.year * 12 + today.month
+    winners = {}
+
+    for path, timestamp in backups.items():
+        day = timestamp.date()
+        ordinal = day.toordinal()
+        if ordinal > today_ordinal:
+            continue
+
+        # Monday ordinal key put whole ISO week in same bucket, even when New
+        # Year split it. Month index count straight across years too.
+        monday = ordinal - day.weekday()
+        month = day.year * 12 + day.month
+        for period, bucket, age, limit in (
+            ("day", ordinal, today_ordinal - ordinal, 7),
+            ("week", monday, (today_monday - monday) // 7, 4),
+            ("month", month, today_month - month, 6),
+        ):
+            # Limits count calendar buckets, age zero first. Each contest run
+            # on all backups. Same file can win more than one contest.
+            key = (period, bucket)
+            if age < limit and (key not in winners or timestamp > backups[winners[key]]):
+                winners[key] = path
+
+    return sorted(backups.keys() - set(winners.values()))
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Read CLI args, plan rotation, and print planned paths or unlink them.
+
+    Argv hold CLI words without program name. None use real command line.
+    Argparse exit 2 on bad args and 0 for help. Bad folder or failed scan exit 2
+    before changes. Dry run print one path per line to stdout and give back 0.
+    Unlink errors go to stderr. Try rest of list, then return 1 if any fail.
+    User can fix file access and rerun to plan from files still there.
+    """
+    parser = argparse.ArgumentParser(description="Rotate timestamped database backups.")
+    parser.add_argument("directory", type=Path, help="directory containing the backups")
+    parser.add_argument("--dry-run", action="store_true", help="print paths without deleting them")
+    args = parser.parse_args(argv)
+
+    try:
+        backups = find_backups(args.directory)
+    except OSError as exc:
+        # No full scan? No safe set of winners. Stop before any delete.
+        parser.error(f"cannot scan {args.directory}: {exc}")
+
+    deletions = select_deletions(backups, date.today())
+    status = 0
+    for path in deletions:
+        if args.dry_run:
+            print(path)
+            continue
+
+        try:
+            path.unlink()
+        except OSError as exc:
+            # File gone or OS say no? Report path and keep going. One bad
+            # unlink must not hide later failures or turn exit back to zero.
+            print(f"cannot delete {path}: {exc}", file=sys.stderr)
+            status = 1
+    return status
+
+
+if __name__ == "__main__":
+    sys.exit(main())

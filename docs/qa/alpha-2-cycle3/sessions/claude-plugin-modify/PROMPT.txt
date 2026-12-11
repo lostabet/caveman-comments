@@ -1,0 +1,1 @@
+In this project, `scores.js` ranks players wrong: the totals look strange and the order is off. Fix it. Then add a `--remove PLAYER` option that deletes all of that player's rows from the CSV file itself and saves it, keeping the header. Try it on a copy of `scores.csv`.

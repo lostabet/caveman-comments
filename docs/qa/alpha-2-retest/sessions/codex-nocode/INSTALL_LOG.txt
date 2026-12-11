@@ -1,0 +1,4 @@
+◇  Installed 1 skill ─────────────────────╮
+│  ✓ caveman-comments (copied)            │
+exit 0
+diff vs 610a5e4 exit 0  (./.agents/skills/caveman-comments/SKILL.md)

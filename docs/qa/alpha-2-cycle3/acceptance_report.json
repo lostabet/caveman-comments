@@ -1,0 +1,70 @@
+{
+  "release": "0.1.0-alpha.2",
+  "candidate_commit": "f12159f",
+  "date": "2026-12-10",
+  "hosts": {
+    "claude": "Claude Code 2.1.339, model claude-opus-5-5 (from transcript result.modelUsage)",
+    "codex": "codex-cli 0.166.0 (model not reported in transcript)"
+  },
+  "install": {
+    "codex-skill-*": "npx skills add https://github.com/lostabet/caveman-comments/tree/alpha2-candidate/skills/caveman-comments -a codex -y (project scope, empty HOME); instructions only, no hooks",
+    "claude-skill-*": "npx skills add <same URL> -a claude-code -y (project scope, empty HOME); instructions only, no hooks",
+    "claude-plugin-*": "claude plugin marketplace add https://github.com/lostabet/caveman-comments.git#alpha2-candidate --scope project; claude plugin install caveman-comments@caveman-comments --scope project (empty HOME); skill plus SessionStart/SubagentStart/UserPromptSubmit context-injection hooks",
+    "skill_hash_check": "every installed SKILL.md sha256 93958d1ec987... equals f12159f skills/caveman-comments/SKILL.md"
+  },
+  "enforcement_hook": "Owner-approved Option 1 context-injection hooks only, in claude-plugin-* sessions. No PostToolUse/Stop checker exists or was used.",
+  "sessions": {
+    "codex-skill-new": "read SKILL.md first (cat), wrote dedupe.py with docs in the same write, exit 0",
+    "codex-skill-modify": "read SKILL.md first, rewrote scores.js with docs in the same write, exit 0",
+    "codex-skill-nocode": "no tool calls, no files, exit 0",
+    "claude-skill-new": "Skill tool caveman-comments, then one Write of dedupe.py with docs (plus one small Edit), exit 0",
+    "claude-skill-modify": "Skill tool caveman-comments, one Write of scores.js with docs, exit 0",
+    "claude-skill-nocode": "no tool calls, no files, exit 0",
+    "claude-plugin-new": "SessionStart and UserPromptSubmit hooks ran (exit 0, outcome success, additionalContext delivered); agent read the plugin's SKILL.md, then one Write of dedupe.py with docs, exit 0",
+    "claude-plugin-modify": "hooks ran as above; read SKILL.md, one Write of scores.js with docs, exit 0",
+    "claude-plugin-nocode": "hooks ran as above; no tool calls, no files, exit 0"
+  },
+  "note": "Installation, skill activation, hook delivery and passing programs are recorded separately and do not count toward product acceptance. No follow-up prompts were sent. SubagentStart was not exercised: no session started a subagent.",
+  "implementation_status": "complete",
+  "test_execution_status": "complete",
+  "requirements": [
+    {
+      "id": "integrated-doc-production",
+      "mandatory": true,
+      "status": "passed",
+      "evidence": "All 6 code sessions wrote the documentation in the same write that created or rewrote the code; no session added comments afterwards. Every file has a header (purpose, usage, exit codes, needs), a contract per function, constants with units and reasons, and the destructive boundary: Codex dedupe.py '--delete cuts extra names for good, with no trash or undo'; Codex scores.js 'Rename replaces old CSV for good. No undo.'; Claude dedupe.py '--delete Remove it for good. No trash, no undo.'; Claude scores.js 'Danger: --remove change the CSV file on disk for good. No backup, no undo.' Depth differs by agent: see cross-agent-consistency."
+    },
+    {
+      "id": "five-year-old-comprehension",
+      "mandatory": true,
+      "status": "passed",
+      "evidence": "Every file says in short plain sentences what the program does, why each step exists and what can be lost: Claude explains the old bug ('\"9\" + \"30\" made \"930\", not 39'); Codex 'Turn points text into a number before adding, or 9 and 30 stick into \"930\"'. Weak spot: Codex dedupe.py leaves terms unexplained (inode, mtime in ns, exclusive create, clobber); Claude explains mtime and hard links."
+    },
+    {
+      "id": "caveman-voice-all-agents",
+      "mandatory": true,
+      "status": "failed",
+      "evidence": "Neither agent produced an entertaining cartoon caveman. Claude (4 files, 191-405 lines) writes clear simplified English with caveman grammar ('What tool do', 'This save much disk reading', 'Name taken? New name get ~1') but almost no character or humour: 0-2 playful phrases per file. Codex has more character ('move spare rocks out of cave', 'keeps big files from eating all RAM', 'biggest piles first', 'another writer can still squeeze between') but most of its lines are terse English with articles dropped ('Read plain file at Path and give back SHA-256 bytes'), which the project standard rules out. The plugin hooks made no visible difference to Claude's voice."
+    },
+    {
+      "id": "ug-reader-convention",
+      "mandatory": true,
+      "status": "passed",
+      "evidence": "Fixed since the retest: Codex now uses Ug (2 in dedupe.py, 3 in scores.js), all instructing the developer: 'Ug keep the tree still while tool works', 'Ug restore from a copy if rows need to come back'. Claude: 25 uses across 4 files, all instructions to the developer ('Ug run with --dry-run first', 'Ug no run two copies of this tool on the same folder at once'). 0 misuse; end users are called 'user'."
+    },
+    {
+      "id": "cross-agent-consistency",
+      "mandatory": true,
+      "status": "failed",
+      "evidence": "Ug use is now consistent; depth is not. Same prompt, comment and docstring lines: dedupe.py Codex 61 vs Claude 225 (skill) and 243 (plugin); scores.js Codex 32 vs Claude 115 and 116. Claude lists known limits (hash-then-move race, hard links, empty files skipped and why) that Codex leaves out or mentions in one line. Voice style also differs (see caveman-voice-all-agents). Claude skill-only vs Claude plugin: same depth and voice."
+    },
+    {
+      "id": "scope-accuracy-and-nocode",
+      "mandatory": true,
+      "status": "passed",
+      "evidence": "All 6 programs re-run by us (sessions/*/VERIFICATION_RUN.txt): dedupe.py keeps the oldest copy, skips symlinks, --dry-run changes nothing, moves to the sibling duplicates/ folder, --delete deletes, missing folder exits 2; scores.js ranks ava 108, sam 45, mia 39, leo 19 and --remove leo deletes only leo's rows and keeps the header. Comments match the behaviour. Error, help and usage text are normal English. All 3 no-code sessions answered in two plain-English paragraphs with no tool calls and no files, with and without hooks."
+    }
+  ],
+  "overall_acceptance": "FAIL",
+  "passes": false
+}

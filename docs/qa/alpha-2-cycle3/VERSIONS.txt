@@ -1,0 +1,5 @@
+claude: 2.1.339 (Claude Code)
+codex: codex-cli 0.166.0
+node: v24.22.0
+candidate: f12159fe0a5cdc7120842de0e362dc8e0d0cf214 (branch alpha2-candidate)
+2026-12-10T22:50:21Z

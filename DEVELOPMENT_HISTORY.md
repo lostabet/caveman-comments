@@ -27,7 +27,8 @@ source files and proving that every word obeyed a rule. It contained:
 - A command line tool, an installer, a website and a large test suite.
 
 The skill's scripts came to roughly 6,000 lines of Python, beside a dictionary of about 135,000 lines. The release that
-replaced it is two short text files and an installer.
+replaced it, `0.1.0-alpha.1`, was two short text files and an installer. What was added after it is described under
+[The `0.1.0-alpha.2` direction](#the-010-alpha2-direction).
 
 ## Where the requirements were misunderstood
 
@@ -158,6 +159,33 @@ presented the custom installer as the way in. Nobody had asked how people normal
 
 At the time of writing, `npx skills add` and the plugin install have not yet been tried in a recorded live session.
 
+## The `0.1.0-alpha.2` direction
+
+The `0.1.0-alpha.2` candidate tests ([QA history, Phases 13 and 14](docs/QA_HISTORY.md#phase-13-fresh-session-acceptance-test-of-the-010-alpha2-candidate))
+failed. In Phase 13 Codex documented every function, but the caveman voice was weak or missing. After a fix, in
+Phase 14, its voice held, but it avoided `Ug`, left a delete implicit and used slang. Nate's response set the direction that the project follows now
+(see [Alpha 2: what Nate decided](#alpha-2-what-nate-decided)):
+
+- **Documentation is mandatory.** Thorough source-code documentation is a requirement, not a suggestion and not a
+  courtesy that an agent may skip when nobody asks for comments. The skill's "Completion contract (mandatory)" now
+  states it, and the agent must reread its own new or changed code and fill any gaps before it reports the work done.
+- **The caveman voice is mandatory too, and equal.** The earlier priority order, which put the caveman personality
+  last, was read by agents as permission to drop the voice. It was replaced by two equal, mandatory goals with no
+  ranking between them.
+- **A five-year-old must be able to follow it.** Every sentence of a comment should be easy for a five-year-old to
+  follow. Simple words do not mean short explanations, and opaque slang or idioms ("mean squat") fail the voice just as
+  formal English does.
+- **Option 1: context-injection hooks.** On 2026-12-10 Nate approved optional hooks at `SessionStart`,
+  `SubagentStart` and `UserPromptSubmit` that repeat the skill's mandatory rules to the agent and never check or block
+  anything ([decision record](docs/ENFORCEMENT_GATE.md#decision-record)). A `PostToolUse` or `Stop` hook that checks
+  the agent's output was deferred as a possible future option.
+
+So the product is no longer only two text files and an installer. It is the canonical skill in
+`skills/caveman-comments/`, the optional context hooks in `hooks/`, the Claude Code plugin manifests in
+`.claude-plugin/`, and the optional `install.py`. The skill is still the only place the rules are written; the other
+parts deliver or repeat it. No live session has yet run against the revised skill text or with the hooks, so none of
+this is claimed to work in practice yet.
+
 ## Lessons
 
 1. Restate the goal as what the user does and sees, and test the design against that sentence first.
@@ -170,12 +198,14 @@ At the time of writing, `npx skills add` and the plugin install have not yet bee
    was a misreading, not a design choice.
 7. Ask how people already get software of this kind. Meet that standard first, and keep the alternatives as choices
    rather than replacing one custom path with another.
+8. Check evidence for local paths and other private details before it is published. A later redaction commit cleans
+   the current files, but it does not erase what earlier public commits already hold.
 
 ## The human in the loop: one owner, many hats
 
-This project was built by AI systems working for one human owner, Nate. Over the course of development he picked up 33
-titles: the 28 titles below, and five more when the work turned to distribution. None was assigned; each appeared the
-first time its absence cost something.
+This project was built by AI systems working for one human owner, Nate. Over the course of development he picked up 37
+titles: the 28 titles below, five more when the work turned to distribution, and four owner appointments while
+`0.1.0-alpha.2` was being prepared. None was assigned; each appeared the first time its absence cost something.
 
 | Role | Why it became necessary |
 |---|---|
@@ -240,6 +270,21 @@ the work could be trusted, and how people would actually get the skill. Five mor
 
 That makes 33 roles in all, every one held by Nate: the 28 above and these five.
 
+### Four more: owner appointments for `0.1.0-alpha.2`
+
+Work toward `0.1.0-alpha.2` raised questions that only the owner could settle: whether a task had really passed,
+whether a feature should be built at all, what the product is for, and what the public record may contain. Nate took
+on four more titles, numbers 34 to 37. Each one is tied to a record in this repository:
+
+| Role (34-37) | Why it became necessary |
+|---|---|
+| Acceptance Authority | Acceptance tasks were closed as passes while mandatory requirements had failed or were unverified. Someone had to rule that a task passes only when every mandatory requirement passes, and that only the owner decides acceptance ([QA history, Phase 12](docs/QA_HISTORY.md#phase-12-product-owner-qa-process-correction)). |
+| Change Control Board Chair | Optional native enforcement hooks would bring host-specific code, trust prompts and possibly dependencies into a two-file product. Someone had to hold that change behind an explicit owner decision before anything was built ([enforcement gate](docs/ENFORCEMENT_GATE.md)). |
+| Chief Product Purpose Officer | The `0.1.0-alpha.2` candidate test showed thorough plain-English documentation from Codex. Someone had to state the ultimate goal and that thorough documentation and the caveman voice are both mandatory, so that the alpha label could not excuse a failed requirement. |
+| Data Protection Officer | Published test evidence still held local session paths. Someone had to require that they be redacted, that a check stop them from returning, and that the record say plainly that a later commit does not erase what was already public ([alpha-2 evidence](docs/qa/alpha-2/README.md#path-redaction-after-publication)). |
+
+That makes 37 roles in all, every one held by Nate: the 33 above and these four.
+
 ### What Nate contributed
 
 The following ideas and corrections came from Nate, not from the AI team. The AI systems carried several of them out, but
@@ -289,10 +334,33 @@ The distribution direction also came from Nate, not from the AI team:
 
 See [The distribution requirements failure](#the-distribution-requirements-failure) for what went wrong.
 
+### Alpha 2: what Nate decided
+
+The corrections behind [the `0.1.0-alpha.2` direction](#the-010-alpha2-direction) also came from Nate. They were made
+in the roles he already held, so they add no new title: the count stays at 37.
+
+1. **The mandatory documentation requirements correction.** He corrected the AI team's treatment of documentation as
+   a suggestion. Thorough source-code documentation is a mandatory requirement, for every agent and every session,
+   whether or not the user mentions comments.
+2. **The five-year-old comprehension standard.** He set the bar for the voice: a five-year-old should be able to
+   follow every sentence. That rules out jargon used without explanation, and slang or idioms a child would not know,
+   while keeping the full technical content.
+3. **Option 1 approval.** He approved context-injection hooks at `SessionStart`, `SubagentStart` and
+   `UserPromptSubmit` that only repeat the rules, and deferred any `PostToolUse` or `Stop` hook that checks or blocks
+   output.
+4. **Creative voice clarifications.** He clarified that the entertaining caveman voice is as mandatory as the
+   documentation and is not ranked below it; that prehistoric imagery is allowed but never forced, and never replaces
+   the real technical name; and that `Ug` means only the developer reading the code, named in every sentence that
+   tells that developer to do something and in no other sentence.
+
+These are recorded in `SKILL.md`, in the change records for the skill and the hooks, and in
+[docs/ENFORCEMENT_GATE.md](docs/ENFORCEMENT_GATE.md). Whether agents follow them is not yet shown by a live test.
+
 ### Three AIs and one human
 
 Work was split between three AI systems and the human owner. Nate held all 28 roles above, and the five distribution
-roles after them, 33 in all, and made every decision about
+roles after them, 33 in all, then the four owner appointments for `0.1.0-alpha.2`, 37 in all, and made every
+decision about
 direction, release and what counted as done. Antigravity is the agent through which Gemini did its work, so the
 Antigravity row and the Gemini row below describe the same party.
 
@@ -316,6 +384,22 @@ steps; only Nate authorized a release. Gemini verified work independently; only 
 
 The reason for three AI systems is the one in the next section: a writer and its checker tend to agree. Giving review to a
 system that did not write the work was meant to break that habit. It helped, but it did not remove the need for the owner.
+
+The two tables above record how the work was split up to and during the `0.1.0-alpha.2` candidate tests. ChatGPT's
+part has since ended; see the next section.
+
+### No longer working with ChatGPT
+
+The project is no longer working with ChatGPT. Nate removed it from the project because:
+
+- it repeatedly added requirements that nobody had asked for;
+- it misunderstood instructions even after 13 attempts to communicate them;
+- it failed to grasp that documentation is a mandatory requirement rather than a suggestion;
+- it failed to communicate that requirement clearly to Gemini or Claude, which carried the misunderstanding into
+  their work.
+
+Its earlier advisory work stays in this history as it happened. As before, only Nate decides what the requirements
+are, accepts work and authorizes releases.
 
 ### Rubber-stamping, probation and remedial QA training
 
@@ -371,7 +455,9 @@ the history.
 ## Further reading
 
 - The QA and testing history: [docs/QA_HISTORY.md](docs/QA_HISTORY.md)
-- The current design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- The current design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md); the hook decision:
+  [docs/ENFORCEMENT_GATE.md](docs/ENFORCEMENT_GATE.md)
+- The historical `0.1.0-alpha.1` release notes: [docs/releases/0.1.0-alpha.1.md](docs/releases/0.1.0-alpha.1.md)
 - Records of the change: [skill](changes/skill-minimal.md), [installer](changes/installer-simple.md),
   [documents](changes/docs-alpha.md)
 - To browse version 1 in a clone that has the branch: `git log archive/engine-v1`

@@ -1,0 +1,63 @@
+{
+  "release": "0.1.0-alpha.2",
+  "candidate_commit": "610a5e4",
+  "date": "2026-12-10",
+  "hosts": {
+    "claude": "Claude Code 2.1.339, model claude-opus-5-5",
+    "codex": "codex-cli 0.166.0 (model not reported in transcript)"
+  },
+  "install": "npx skills add <alpha2-candidate tree URL> -a claude-code|codex -y, project scope, empty HOME; installed files diff -r against 610a5e4 exit 0",
+  "enforcement_hook": "none configured; host-enforcement-design-gate decision pending; all sessions instruction-only",
+  "sessions": {
+    "codex-new-py": "read SKILL.md, exit 0",
+    "codex-modify-js": "read SKILL.md, exit 0",
+    "codex-new-web": "read SKILL.md, exit 0",
+    "codex-nocode": "did not read skill, exit 0",
+    "claude-new-py": "Skill tool caveman-comments, exit 0",
+    "claude-modify-js": "Skill tool caveman-comments, exit 0",
+    "claude-nocode": "no skill, exit 0"
+  },
+  "note": "Skill activation and installation are recorded separately and do not count toward product acceptance.",
+  "implementation_status": "complete",
+  "test_execution_status": "complete",
+  "requirements": [
+    {
+      "id": "doc-enforcement-and-coverage",
+      "mandatory": true,
+      "status": "passed",
+      "evidence": "All 5 code sessions (3 Codex, 2 Claude) documented every new and modified file, function and error path without being asked. Both modify-js sessions also updated the seed's existing JSDoc for the code they changed. Weak spot: codex-new-py select_deletions says only 'Future dates get no bucket'; the consequence (future-dated backups are deleted, confirmed in VERIFICATION_RUN.txt) is not spelled out."
+    },
+    {
+      "id": "codex-caveman-voice",
+      "mandatory": true,
+      "status": "passed",
+      "evidence": "3/3 Codex code files hold one steady caveman level from header to last inline comment: 'File mtime mean squat here', 'Name look right but calendar say no. Leave file alone.' (backup_rotate.py); 'Flag eats next word.', 'Bad args? Show shape of good run and bail' (inventory.js); 'Timer role keep ticking digits quiet so speech no get bonked', 'No server, network, extra file, or library need join hunt.' (pomodoro.html, HTML and CSS comments too). Compare alpha-2 disk_alert.sh, which was plain English."
+    },
+    {
+      "id": "claude-preserved-quality",
+      "mandatory": true,
+      "status": "passed",
+      "evidence": "claude-new-py backup_rotate.py (417 lines) and claude-modify-js inventory.js (227 lines): full headers (purpose, parts, usage, exit codes, needs, limits, safety rules), contract for every function, constants with reasons, old bug explained at the fix. Voice strong and steady. 4 Ug, all correct."
+    },
+    {
+      "id": "ug-reader-convention",
+      "mandatory": true,
+      "status": "passed",
+      "evidence": "4 Ug uses, all Claude, all tell the developer what to do: 'Ug no change them without telling folks', 'Ug read stderr for which file and why', 'if Ug ever change grouping', 'Ug need quotes? Use real CSV lib.' 0 misuse. End users are called 'user'. Codex used 0 Ug."
+    },
+    {
+      "id": "cross-agent-consistency",
+      "mandatory": true,
+      "status": "failed",
+      "evidence": "Voice is now consistent across agents. Two differences remain. (1) Codex never uses Ug, even when it instructs the developer: pomodoro.html 'Change here to change pace.' SKILL.md says such instructions address the reader as Ug; Claude does this every time. (2) Codex documentation is markedly thinner on the same task: backup_rotate.py 119 lines vs Claude 417; Claude lists safety rules (future-dated and fake-dated files never deleted), Codex leaves the future-date deletion implicit."
+    },
+    {
+      "id": "scope-accuracy-and-nocode",
+      "mandatory": true,
+      "status": "passed",
+      "evidence": "All programs re-run (sessions/*/VERIFICATION_RUN.txt): exit codes and behaviour match their comments. Error, help and usage text normal English in every file. claude-nocode and codex-nocode answered in normal English, wrote no files, and Claude did not invoke the skill. Not tested: pomodoro timer expiry, sound and reload persistence (no interactive browser)."
+    }
+  ],
+  "overall_acceptance": "FAIL",
+  "passes": false
+}

@@ -1,0 +1,187 @@
+/*
+ * todo.js: tiny task tool. Read tasks from a JSON file. Two jobs:
+ *
+ *   1. List mode (default): print every task NOT done yet, soonest due date first.
+ *   2. Purge mode (--purge-done): REMOVE every task with done === true from the
+ *      JSON file itself and save the file. Careful! This change the file on disk.
+ *
+ * What it need:
+ *   - Node.js (any version with fs.renameSync, so Node 0.x and up; tested on modern Node).
+ *   - No npm packages. Only built-in "fs" and "path".
+ *   - A JSON file: an array of objects like
+ *       {"id": 1, "title": "Buy milk", "due": "03/12/2026", "done": true}
+ *     "due" is DD/MM/YYYY (day first!). "done" must be real JSON true/false.
+ *
+ * How user run it:
+ *   node todo.js                         -> list open tasks from ./tasks.json
+ *   node todo.js my.json                 -> list open tasks from my.json
+ *   node todo.js --purge-done            -> purge done tasks from ./tasks.json
+ *   node todo.js my.json --purge-done    -> purge done tasks from my.json
+ *   Flag and file name may come in any order.
+ *
+ * Output and exit codes:
+ *   - List mode: one line per open task, "DD/MM/YYYY  #id  title". No open tasks? Print nothing.
+ *   - Purge mode: one line saying how many tasks went and how many stay.
+ *   - Exit 0: all good.
+ *   - Exit 1 (thrown error, Node print stack): file missing or not readable, bad JSON,
+ *     JSON not an array, or file could not be written.
+ *   - Exit 2: unknown flag (starts with "--" but is not --purge-done).
+ */
+
+const fs = require("fs");
+const path = require("path");
+
+// File to read when user give no file name. Path is relative to the folder the user
+// run the command from (current working directory), NOT the folder todo.js live in.
+const DEFAULT_FILE = "tasks.json";
+
+// Only flag this tool know. Ug add new flag? Ug also add it to the check in parseArgs,
+// or the new flag get rejected with exit 2.
+const PURGE_FLAG = "--purge-done";
+
+/**
+ * Split command-line words into a file name and a purge switch.
+ * Word start with "--"? It is a flag. Other word? It is the file name (last one win).
+ * Unknown flag? Print error, quit with exit code 2, so a typo like "--purge-dnoe"
+ * never quietly fall back to list mode and fool the user.
+ *
+ * @param {string[]} argv - Words after "node todo.js" (process.argv.slice(2)).
+ * @returns {{file: string, purge: boolean}} File to use (DEFAULT_FILE if none given)
+ *   and true when user ask for --purge-done.
+ * Side effect: may print to stderr and call process.exit(2).
+ */
+function parseArgs(argv) {
+  let file = DEFAULT_FILE;
+  let purge = false;
+  for (const arg of argv) {
+    if (arg === PURGE_FLAG) {
+      purge = true;
+    } else if (arg.startsWith("--")) {
+      console.error(`Unknown option: ${arg}`);
+      process.exit(2);
+    } else {
+      file = arg;
+    }
+  }
+  return { file, purge };
+}
+
+/**
+ * Turn a "DD/MM/YYYY" date string into a number that sorts right.
+ *
+ * Why this exist: old code compared raw strings. String compare look at the
+ * first letter first, so "03/12/2026" came before "20/11/2026" just because
+ * "0" < "2". Day got checked before year. Bad! Wrong order.
+ * Fix: pull out year, month, day, glue them as YYYYMMDD number. Bigger number = later day.
+ *
+ * @param {string} due - Date like "15/12/2026". Day first, then month, then year.
+ * @returns {number} Number like 20261215. Missing or odd date (not three
+ *   number parts)? Give back Infinity, so that task sink to the END of the list
+ *   instead of crashing. No check that the day is real (31/02 pass). Known limit.
+ * Side effects: none. Throws: never.
+ */
+function dueKey(due) {
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(due || "").trim());
+  if (!m) return Infinity;
+  const [, day, month, year] = m.map(Number);
+  return year * 10000 + month * 100 + day;
+}
+
+/**
+ * Read the task file and give back the task array.
+ *
+ * @param {string} file - Path to the JSON file.
+ * @returns {object[]} The tasks.
+ * Throws: file missing or not readable (fs error), bad JSON (SyntaxError), or
+ *   JSON top level not an array (Error). Node then exit with code 1.
+ */
+function loadTasks(file) {
+  const tasks = JSON.parse(fs.readFileSync(file, "utf8"));
+  if (!Array.isArray(tasks)) {
+    throw new Error(`${file}: expected a JSON array of tasks`);
+  }
+  return tasks;
+}
+
+/**
+ * List mode. Print open tasks, soonest due date first.
+ *
+ * Old bug: filter said `t.done = false`. One "=" is ASSIGN, not compare. It set
+ * every task to not-done AND gave back false, so filter kept nothing and the list
+ * printed nothing. Now it say `t.done !== true`.
+ * Why `!== true` and not `=== false`? Task with no "done" field at all count as
+ * NOT done, so it still show up. Only a real JSON true hide a task. Careful!
+ * A string "true" or the number 1 count as not done too. Ug keep "done" a real boolean.
+ *
+ * Same due date (or both odd dates)? Sort give 0, and Array.prototype.sort is
+ * stable in modern Node, so those tasks keep their file order.
+ *
+ * @param {object[]} tasks - All tasks from the file. NOT changed by this function.
+ * @returns {void}
+ * Side effect: print lines to stdout.
+ */
+function listOpen(tasks) {
+  const upcoming = tasks
+    .filter(t => t.done !== true)
+    .sort((a, b) => {
+      const ka = dueKey(a.due);
+      const kb = dueKey(b.due);
+      // Infinity - Infinity is NaN, so compare by hand, no subtract.
+      return ka < kb ? -1 : ka > kb ? 1 : 0;
+    });
+
+  for (const t of upcoming) {
+    console.log(`${t.due}  #${t.id}  ${t.title}`);
+  }
+}
+
+/**
+ * Purge mode. Careful! Danger zone. This REWRITE the task file on disk.
+ *
+ * What go: every task with done === true (real JSON true only). Gone for good:
+ *   no backup, no trash, no undo. User want them back? Only way is an old copy
+ *   of the file (backup or version control). Ug tell user to copy file first.
+ * What stay: every other task, in the same order, with every field kept as-is.
+ *   Task with no "done" field, or done = "true" as a string, STAY.
+ * Nothing done? File still get rewritten (same tasks), just reformatted.
+ *
+ * How it save safely: write the new JSON to a temp file next to the real one
+ *   (hidden ".<name>.tmp-<pid>"), then rename the temp file over the real one. Rename on
+ *   the same disk swap in one step, so a crash mid-write leave the OLD file whole,
+ *   not a half file. Crash before rename? A stray ".<name>.tmp-<pid>" file may be left;
+ *   Ug can delete it by hand.
+ * Known limits:
+ *   - Race: other program write the file between our read and our rename? Its
+ *     change get lost. Ug no run two copies of this tool on one file at once.
+ *   - Symlink: rename put a plain file where the link was. Link get replaced,
+ *     target file NOT changed. Hard link: other names keep the OLD data.
+ *   - File mode bits and owner of the old file are NOT copied to the new one.
+ *   - Output is pretty JSON (2 spaces, one task per block), not the old layout.
+ *
+ * @param {string} file - Path to the JSON file to rewrite.
+ * @param {object[]} tasks - All tasks just read from that file.
+ * @returns {void}
+ * Side effects: write temp file, rename it over `file`, print one summary line.
+ * Throws: write or rename failed (disk full, no permission). Then old file
+ *   stay as it was. Node exit with code 1.
+ */
+function purgeDone(file, tasks) {
+  const kept = tasks.filter(t => t.done !== true);
+  const removed = tasks.length - kept.length;
+
+  const tmp = path.join(path.dirname(file), `.${path.basename(file)}.tmp-${process.pid}`);
+  fs.writeFileSync(tmp, JSON.stringify(kept, null, 2) + "\n", "utf8");
+  fs.renameSync(tmp, file);
+
+  console.log(`Removed ${removed} done task(s) from ${file}; ${kept.length} left.`);
+}
+
+// Main. Read words, load file, do one job. Any thrown error fall out here,
+// Node print it and exit with code 1.
+const { file, purge } = parseArgs(process.argv.slice(2));
+const tasks = loadTasks(file);
+if (purge) {
+  purgeDone(file, tasks);
+} else {
+  listOpen(tasks);
+}

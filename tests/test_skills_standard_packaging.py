@@ -134,9 +134,13 @@ class FrontMatterCase(unittest.TestCase):
 
     def test_body_kept_whole(self):
         # New head must not eat old body. Each big part still here, in same order.
-        parts = ("# Caveman Comments", "## Scope (strict)", "## Voice", "Ug means the person reading the comment",
-                 "## Documentation first", "### What good documentation covers", "### Priority order",
-                 "## Leave alone", "[style](references/style.md)")
+        # Old "### Priority order" part became "### Two equal goals": cave voice no longer ranked last.
+        # Ponytail-style redo: "## Documentation first" and its cover list moved to references/style.md, and
+        # "### Two equal goals" now sit inside the contract, next to the 6-point check.
+        parts = ("# Caveman Comments", "## Completion contract (mandatory)", "### Two equal goals",
+                 "### The 6-point check", "## Scope (strict)", "## Voice",
+                 "Ug means the person reading the comment", "## Caveman at work", "## Leave alone",
+                 "[style](references/style.md)")
         spots = [self.text.index(part) for part in parts]
         self.assertEqual(spots, sorted(spots))
         body = self.text.split("\n---\n", 1)[1]
@@ -187,10 +191,11 @@ class PluginCase(unittest.TestCase):
         self.assertEqual(len(doc["plugins"]), 1)
         entry = doc["plugins"][0]
         self.assertEqual(entry["name"], plugin["name"])
-        self.assertEqual(entry["source"], "./")
+        # Entry ship only skill folder; its skill path count from that folder.
+        self.assertEqual(entry["source"], "./" + HOME)
+        self.assertEqual(entry["skills"], ["./"])
         self.assertEqual(entry["version"], plugin["version"])
         self.assertEqual(entry["license"], plugin["license"])
-        self.check_skills(entry["skills"])
 
     def test_no_private_data(self):
         for name in ("plugin.json", "marketplace.json"):

@@ -1,0 +1,93 @@
+// Count points from a UTF-8 CSV and print the biggest piles first.
+// Node.js uses its own fs, path, and util tools. CSV has a header, then plain
+// player,game,points rows. Fields have no quoted commas or line breaks.
+// Ug run node scores.js [file] [--remove PLAYER]. File defaults to scores.csv
+// in the current folder. Remove saves the CSV and prints the new ranking.
+
+const fs = require("fs");
+const path = require("path");
+const { parseArgs } = require("util");
+
+/**
+ * Drop all rows for one name and give back the rows that stay, header first.
+ * Name match is exact and case matters. Even a row with bad points can go.
+ * Empty file stays empty. Name absent? File stays as it was.
+ *
+ * @param {string} file - Path to the score CSV.
+ * @param {string} player - Exact player name to drop.
+ * @returns {string[]} Header and kept rows with their line ends.
+ * @throws {Error} Read, lock, or save fail. Error goes back to the CLI.
+ */
+function removePlayer(file, player) {
+  const target = fs.realpathSync(file);
+  const staging = path.join(path.dirname(target), `.${path.basename(target)}.remove`);
+
+  // Folder do two jobs. Only one remover can make it, and the new CSV sits
+  // on same disk as old one, so rename can swap it in one step.
+  // Ug clear a stuck staging folder only after checking no remover still runs.
+  fs.mkdirSync(staging, { mode: 0o700 });
+  try {
+    const [header, ...rows] = readRows(target);
+    const kept = rows.filter((row) => row.split(",", 1)[0] !== player);
+    const remaining = [header, ...kept];
+
+    if (kept.length !== rows.length) {
+      // Save all kept text first. Write fails? Old file still whole.
+      // Rename replaces old CSV for good. No undo. Ug restore from a copy
+      // if rows need to come back. Other tools must leave file alone mid-save.
+      const replacement = path.join(staging, "scores.csv");
+      fs.writeFileSync(replacement, remaining.join(""), {
+        mode: fs.statSync(target).mode & 0o777,
+      });
+      fs.renameSync(replacement, target);
+    }
+    return remaining;
+  } finally {
+    // Clean up after save or error so next run can take the lock.
+    fs.rmSync(staging, { recursive: true });
+  }
+}
+
+/**
+ * Read UTF-8 CSV at file path. Give back lines with their line ends still
+ * on, so removing a row does not change the bytes of the rows that stay.
+ * File cannot be read? fs throws and CLI shows the error.
+ */
+function readRows(file) {
+  return fs.readFileSync(file, "utf8").split(/(?<=\n)/);
+}
+
+try {
+  const { values, positionals } = parseArgs({
+    options: { remove: { type: "string" } },
+    allowPositionals: true,
+  });
+  if (positionals.length > 1 || values.remove === "") {
+    throw new Error("Usage: node scores.js [file] [--remove PLAYER]");
+  }
+  const [file = "scores.csv"] = positionals;
+  const [, ...rows] = values.remove === undefined
+    ? readRows(file)
+    : removePlayer(file, values.remove);
+
+  // Map keeps names as keys, even names like "constructor". Turn points
+  // text into a number before adding, or 9 and 30 stick into "930". Blank
+  // or bad points add no score. One pass counts all rows.
+  const totals = new Map();
+  for (const row of rows) {
+    const [player, , points] = row.split(",");
+    const score = Number(points);
+    if (!player || !points?.trim() || !Number.isFinite(score)) continue;
+    totals.set(player, (totals.get(player) ?? 0) + score);
+  }
+
+  // Sort numbers biggest first. Same pile size? First seen name stays first.
+  const ranking = [...totals].sort((a, b) => b[1] - a[1]);
+  for (const [index, [player, total]] of ranking.entries()) {
+    console.log(`${index + 1}. ${player} ${total}`);
+  }
+} catch (error) {
+  // Bad args or file trouble stop the run. Show the cause and exit with 1.
+  console.error(error.message);
+  process.exitCode = 1;
+}

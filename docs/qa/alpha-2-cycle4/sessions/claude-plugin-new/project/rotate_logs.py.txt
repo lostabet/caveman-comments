@@ -1,0 +1,383 @@
+#!/usr/bin/env python3
+"""Spin fat log files in one folder so they no grow forever.
+
+What this tool do
+-----------------
+Tool look in ONE folder (not sub-folders). For each `*.log` file there that
+is bigger than `--max-kb` KiB, tool do a "rotate":
+
+    1. Old copy past the keep limit? DELETED for good. No trash, no undo.
+    2. Old copies move one slot up: `name.log.2` -> `name.log.3`,
+       then `name.log.1` -> `name.log.2`.
+    3. `name.log` itself become `name.log.1`.
+    4. Fresh, empty `name.log` get made, so the app can keep writing.
+
+Copy number 1 is always the newest old copy. Big number = old. Copy past
+`--keep` = gone.
+
+Small file (size at or under the limit) get NOT touched at all. Its old
+copies get NOT touched either, even if there are too many of them.
+
+Main parts
+----------
+- `parse_args()`      : read the command line, check numbers are sane.
+- `find_old_copies()` : find `name.log.<number>` files for one log.
+- `rotate_one()`      : do steps 1-4 above for one log file.
+- `main()`            : walk the folder, rotate fat files, pick exit code.
+
+What it need
+------------
+- Python 3.8 or newer. Standard library only. No pip, no env vars.
+- Read and write rights on the folder and on the log files.
+
+How to run
+----------
+    python3 rotate_logs.py LOG_DIR [--max-kb N] [--keep N] [--dry-run]
+
+    LOG_DIR     folder that hold the `*.log` files.
+    --max-kb N  size limit in KiB (1 KiB = 1024 bytes). Default 512.
+                File must be BIGGER than this (not equal) to rotate.
+                0 mean "rotate any file that is not empty".
+    --keep N    how many old copies to keep per log. Default 3.
+                0 mean "keep no old copy": fat log get DELETED and a
+                fresh empty one take its place.
+    --dry-run   only print what would happen. Nothing on disk change.
+
+Each action print one line to stdout. Each failure print one line to
+stderr, starting with "error:".
+
+Exit codes
+----------
+    0  all good. Every fat file got rotated (or nothing was fat).
+    1  at least one file step (delete, rename, create) failed. Other
+       files still got their turn; see stderr for which one broke.
+    2  bad command line: unknown flag, number not a whole number,
+       negative number, or LOG_DIR missing or not a folder. Nothing
+       on disk got touched.
+
+Known limits (Ug read before trusting this in prod)
+---------------------------------------------------
+- No lock. App may still hold `name.log` open while it get renamed. On
+  Linux the app then keep writing into `name.log.1` until it reopen the
+  file. Ug tell the app to reopen logs after rotate (often SIGHUP), or
+  some lines land in the old copy. On Windows the rename may just fail
+  because the file is open; tool report it and exit 1.
+- Check-then-act race: tool look at size, then rename. If another
+  program make, move or delete files in between, a step can fail or,
+  on POSIX, a rename can land on a file that showed up a moment ago and
+  squash it. Ug run only one rotate at a time per folder.
+- Symlinks named `*.log` get SKIPPED, so the tool never rename a link
+  and leave its real target behind. Other non-regular things (folders
+  named `x.log`, pipes) get skipped too.
+- Hard links: rotate rename only this one name. Other hard-link names
+  still point at the same data, and that data no shrink.
+- Fresh `name.log` get the same permission bits as the old one. Owner
+  and group are NOT copied (needs root), so it belongs to whoever runs
+  this tool.
+- Name matching is case-sensitive on Linux: `APP.LOG` no match `*.log`.
+"""
+
+import argparse
+import os
+import re
+import stat
+import sys
+
+# Exit codes. Ug keep these in step with the header list above, or the
+# docs lie to whoever script around this tool.
+EXIT_OK = 0  # every step worked
+EXIT_FILE_ERROR = 1  # at least one delete / rename / create failed
+EXIT_BAD_ARGS = 2  # same code argparse use for bad flags, so all bad-arg paths match
+
+# Default size limit, in KiB. 512 KiB = half a MiB: small enough to open
+# in any editor, big enough that rotate no run on every tiny log.
+DEFAULT_MAX_KB = 512
+
+# Default count of old copies kept per log. 3 mean `.1`, `.2`, `.3` stay;
+# `.4` and up get DELETED. Bigger number = more disk used.
+DEFAULT_KEEP = 3
+
+# Bytes in one KiB. Tool use 1024 (KiB), not 1000 (kB). Ug change this
+# and every --max-kb limit shift by about 2.4%.
+BYTES_PER_KB = 1024
+
+
+def non_negative_int(text):
+    """Turn one command-line word into a whole number that is 0 or more.
+
+    argparse call this for `--max-kb` and `--keep`.
+
+    Args:
+        text (str): raw word the user typed, like "512".
+
+    Returns:
+        int: the number, 0 or bigger.
+
+    Raises:
+        argparse.ArgumentTypeError: word is not a whole number, or is
+            below 0. argparse catch it, print usage, and exit 2.
+
+    Side effects: none.
+    """
+    try:
+        value = int(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"invalid integer: {text!r}")
+    if value < 0:
+        raise argparse.ArgumentTypeError(f"must be 0 or greater, got {value}")
+    return value
+
+
+def parse_args(argv):
+    """Read the command line and check it.
+
+    Args:
+        argv (list[str]): words after the program name (like
+            `sys.argv[1:]`).
+
+    Returns:
+        argparse.Namespace: has `log_dir` (str), `max_kb` (int, KiB),
+        `keep` (int, count of old copies), `dry_run` (bool).
+
+    Side effects: on bad input, print usage and error to stderr.
+
+    Raises:
+        SystemExit(2): bad flag, bad number, or LOG_DIR missing or not a
+            folder. argparse.error() do the exit. Ug no catch this in
+            `main()`, or bad args stop giving exit 2.
+    """
+    parser = argparse.ArgumentParser(
+        description="Rotate *.log files in a folder that exceed a size limit.",
+    )
+    parser.add_argument("log_dir", help="folder containing the *.log files")
+    parser.add_argument(
+        "--max-kb",
+        type=non_negative_int,
+        default=DEFAULT_MAX_KB,
+        help=f"rotate files larger than this many KiB (default {DEFAULT_MAX_KB})",
+    )
+    parser.add_argument(
+        "--keep",
+        type=non_negative_int,
+        default=DEFAULT_KEEP,
+        help=f"number of old copies to keep (default {DEFAULT_KEEP})",
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="only print what would happen; change nothing",
+    )
+    args = parser.parse_args(argv)
+
+    # Folder missing? That is a bad argument, not a file-step failure, so
+    # it get exit 2 through parser.error(). isdir() follow symlinks, so a
+    # link to a real folder is fine.
+    if not os.path.isdir(args.log_dir):
+        parser.error(f"not a directory: {args.log_dir}")
+    return args
+
+
+def find_old_copies(log_path):
+    """Find every old copy of one log, like `app.log.1`, `app.log.7`.
+
+    Only names that are EXACTLY `<log name>.<digits>` count. So
+    `app.log.1.gz`, `app.log.bak` and `app.log.01x` are NOT counted and
+    are NEVER deleted by this tool. Leading zeros count as the number:
+    `app.log.01` is copy 1. Careful! That mean `app.log.01` and
+    `app.log.1` both claim slot 1. Rotate move or delete them on their
+    own, so one can land on the other slot name. Ug no make zero-padded
+    copies by hand in a rotated folder.
+
+    Args:
+        log_path (str): path to the live log, like "/var/x/app.log".
+
+    Returns:
+        list[tuple[int, str]]: (copy number, full path) pairs, sorted
+        with the BIGGEST number first. Big first is on purpose: the
+        caller shift copies up, and must move `.3` before `.2` so `.2`
+        no land on top of `.3`.
+
+    Side effects: reads the folder listing only.
+
+    Raises:
+        OSError: folder can not be listed (gone, no rights).
+    """
+    folder, base = os.path.split(log_path)
+    # re.escape so dots in "app.log" match only a real dot. fullmatch so
+    # "app.log.1.gz" no sneak in as copy 1.
+    pattern = re.compile(re.escape(base) + r"\.(\d+)")
+    copies = []
+    for entry in os.listdir(folder or "."):
+        match = pattern.fullmatch(entry)
+        if match:
+            copies.append((int(match.group(1)), os.path.join(folder, entry)))
+    copies.sort(reverse=True)
+    return copies
+
+
+def rotate_one(log_path, keep, dry_run):
+    """Rotate one fat log file: trim, shift, rename, make fresh.
+
+    Steps, in this exact order (order matter, see notes inline):
+        1. DELETE each old copy with number >= `keep`. The shift would
+           push it past the limit, so it go now, for good. With
+           `keep` = 0, every old copy go.
+        2. Rename copies `keep-1` down to 1, each one slot up.
+        3. `keep` > 0: rename live log to `.1`.
+           `keep` = 0: DELETE the live log. Its data is gone, no undo.
+        4. Make a fresh empty log with the old permission bits.
+
+    On the first failed step, tool STOP working on this log. It no try
+    later steps, because a later rename could squash a copy that an
+    earlier step failed to move away. What is left on disk is a half
+    rotate: some copies shifted, some not. Nothing got squashed. Ug fix
+    the cause (see stderr), then run the tool again; the next run delete
+    and shift from wherever things stand.
+
+    Args:
+        log_path (str): path to the live `*.log` file. Caller already
+            checked it is a regular file and is fat enough.
+        keep (int): how many old copies to keep, 0 or more.
+        dry_run (bool): True = print plan, touch nothing.
+
+    Returns:
+        bool: True if every step worked (or dry run), False if a step
+        failed. Failure detail already went to stderr.
+
+    Side effects: deletes, renames and creates files next to
+    `log_path` (unless `dry_run`). Prints one line per step to stdout.
+    """
+    prefix = "[dry-run] " if dry_run else ""
+
+    def act(message, func, *func_args):
+        # Small helper: print the step, then do it (or skip in dry run).
+        # Any OSError get printed and turned into False so the caller can
+        # stop this log and move on to the next one.
+        print(prefix + message)
+        if dry_run:
+            return True
+        try:
+            func(*func_args)
+            return True
+        except OSError as exc:
+            print(f"error: {message}: {exc}", file=sys.stderr)
+            return False
+
+    try:
+        # Grab the mode BEFORE the rename, so the fresh file can wear the
+        # same permission bits. lstat so a symlink swap in this gap no
+        # trick us into reading some other file.
+        old_mode = stat.S_IMODE(os.lstat(log_path).st_mode)
+        copies = find_old_copies(log_path)
+    except OSError as exc:
+        print(f"error: cannot inspect {log_path}: {exc}", file=sys.stderr)
+        return False
+
+    # Step 1: delete copies that would fall off the end. Careful! These
+    # files go for good. Only `<name>.log.<digits>` files with number >=
+    # keep are hit. This also clean up extra copies left from an older
+    # run with a bigger --keep. Copies with smaller numbers stay.
+    for number, path in copies:
+        if number >= keep:
+            if not act(f"delete {path}", os.remove, path):
+                return False
+
+    # Step 2: shift kept copies up one slot. Biggest number first (list
+    # came sorted that way), so `.2` -> `.3` happen before `.1` -> `.2`
+    # and no copy land on a slot that is still full. Step 1 already
+    # emptied slot `keep`, so the top move has a free spot.
+    for number, path in copies:
+        if number < keep:
+            target = f"{log_path}.{number + 1}"
+            if not act(f"rename {path} -> {target}", os.rename, path, target):
+                return False
+
+    # Step 3: move the live log out of the way. keep = 0 mean no copy is
+    # wanted, so the live log is DELETED. Its lines are gone, no undo.
+    if keep > 0:
+        if not act(f"rename {log_path} -> {log_path}.1", os.rename, log_path, log_path + ".1"):
+            return False
+    else:
+        if not act(f"delete {log_path}", os.remove, log_path):
+            return False
+
+    # Step 4: make the fresh empty log. Mode "x" mean "make new, fail if
+    # it already exist". So if the app already made a new log in the
+    # gap, tool NOT empty it; that would throw away fresh lines. That
+    # case is fine, not an error, so FileExistsError count as success.
+    def create_empty(path):
+        try:
+            with open(path, "x"):
+                pass
+        except FileExistsError:
+            return
+        # Set mode after open, because open() mode bits get cut by umask.
+        os.chmod(path, old_mode)
+
+    return act(f"create empty {log_path}", create_empty, log_path)
+
+
+def main(argv=None):
+    """Run the tool: check args, find fat logs, rotate each one.
+
+    Args:
+        argv (list[str] | None): command-line words without the program
+            name. None mean use `sys.argv[1:]`. Tests pass a list here.
+
+    Returns:
+        int: exit code. EXIT_OK (0) when all worked, EXIT_FILE_ERROR (1)
+        when any file step failed. Bad args never return; argparse
+        raise SystemExit(2) first.
+
+    Side effects: see `rotate_one()`. Also prints a "skip" line for
+    each `*.log` that is a symlink or not a regular file, and a summary
+    line at the end.
+    """
+    args = parse_args(sys.argv[1:] if argv is None else argv)
+    limit_bytes = args.max_kb * BYTES_PER_KB
+    failed = False
+    rotated = 0
+
+    try:
+        names = sorted(os.listdir(args.log_dir))
+    except OSError as exc:
+        # isdir() passed a moment ago, but listing still can fail (no
+        # read right, or folder vanish in the gap).
+        print(f"error: cannot list {args.log_dir}: {exc}", file=sys.stderr)
+        return EXIT_FILE_ERROR
+
+    for name in names:
+        # Only names that END in ".log". `app.log.1` end in ".1", so old
+        # copies never get rotated as if they were live logs.
+        if not name.endswith(".log"):
+            continue
+        path = os.path.join(args.log_dir, name)
+        try:
+            # lstat, not stat: look at the link itself, not where it point.
+            info = os.lstat(path)
+        except OSError as exc:
+            # File vanish between listdir and lstat, or no rights.
+            print(f"error: cannot stat {path}: {exc}", file=sys.stderr)
+            failed = True
+            continue
+        if stat.S_ISLNK(info.st_mode):
+            print(f"skip {path}: symlink")
+            continue
+        if not stat.S_ISREG(info.st_mode):
+            print(f"skip {path}: not a regular file")
+            continue
+        # Strictly bigger. File of exactly max-kb KiB stay put.
+        if info.st_size <= limit_bytes:
+            continue
+        if rotate_one(path, args.keep, args.dry_run):
+            rotated += 1
+        else:
+            failed = True
+
+    verb = "would rotate" if args.dry_run else "rotated"
+    print(f"{verb} {rotated} file(s)" + ("; some operations failed" if failed else ""))
+    return EXIT_FILE_ERROR if failed else EXIT_OK
+
+
+if __name__ == "__main__":
+    sys.exit(main())

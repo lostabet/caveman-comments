@@ -1,0 +1,13 @@
+{
+  "skills": {
+    "caveman-comments": {
+      "commit": "610a5e4179f86c6f0ce6befed57311107069c497",
+      "computedHash": "b0f47733f10fd9feb3b87eef992d9d8cab3b8a88afc429d36b738b82fa59f136",
+      "ref": "alpha2-candidate",
+      "skillPath": "skills/caveman-comments/SKILL.md",
+      "source": "lostabet/caveman-comments",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

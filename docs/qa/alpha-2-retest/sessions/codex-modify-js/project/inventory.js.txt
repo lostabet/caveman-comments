@@ -1,0 +1,111 @@
+#!/usr/bin/env node
+/**
+ * Count stock by location and show biggest pile. User can ask for low piles too.
+ * Run with Node.js as inventory.js FILE [--low-stock N]. Need built-in fs
+ * and a UTF-8 CSV with sku,name,quantity,location headers. No file writes.
+ */
+'use strict';
+
+const fs = require('fs');
+
+/**
+ * Split plain CSV into stock rows. Commas and newlines mark cuts, so fields
+ * must have no quoted commas or line breaks. Quantity cells must hold counts.
+ * @param {string} text - CSV text with header up top.
+ * @returns {Array<Object>} One stock row per line, with quantity in units as a number.
+ */
+function parseCsv(text) {
+  const lines = text.trim().split('\n');
+  const header = lines[0].split(',');
+  return lines.slice(1).map((line) => {
+    const cells = line.split(',');
+    const row = {};
+    header.forEach((name, i) => {
+      row[name.trim()] = (cells[i] || '').trim();
+    });
+    // Turn text into number once so math and rank see same pile size.
+    return { ...row, quantity: Number(row.quantity) };
+  });
+}
+
+/**
+ * Add each pile to its location in one pass. Leave stock rows alone.
+ * @param {Array<Object>} items - Stock rows with location names and numeric counts in units.
+ * @returns {Object} Fresh map from location name to total units. Empty rows give empty map.
+ */
+function totalsByLocation(items) {
+  // Bare map lets any location name hold stock, even one named constructor.
+  const totals = Object.create(null);
+  for (const item of items) {
+    totals[item.location] = (totals[item.location] || 0) + item.quantity;
+  }
+  return totals;
+}
+
+/**
+ * Scan once for the row with most units. First row wins a tie.
+ * @param {Array<Object>} items - Stock rows with numeric counts in units.
+ * @returns {?Object} Winning row as is, or null when no stock rows exist.
+ */
+function largestItem(items) {
+  let best = null;
+  for (const item of items) {
+    if (best === null || item.quantity > best.quantity) best = item;
+  }
+  return best;
+}
+
+/**
+ * Read one CSV and print its stock report to stdout.
+ * @param {string[]} argv - Node args with one file path and maybe --low-stock N.
+ * N be a finite number in stock units. Flag can go before or after file.
+ * @returns {number} Exit 0 for good report, 2 for bad args with usage on stderr.
+ * File read fail? fs error goes up to Node, which prints it and exits nonzero.
+ */
+function main(argv) {
+  let file;
+  let lowStockThreshold;
+  let invalidArguments = false;
+  for (let i = 2; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === '--low-stock' && lowStockThreshold === undefined) {
+      // Flag eats next word. Blank or missing count must fail, even though blank turns to zero.
+      const value = argv[++i];
+      lowStockThreshold = value?.trim() ? Number(value) : NaN;
+      invalidArguments = !Number.isFinite(lowStockThreshold);
+    } else if (!file && !arg.startsWith('--')) {
+      file = arg;
+    } else {
+      invalidArguments = true;
+    }
+    if (invalidArguments) break;
+  }
+
+  if (!file || invalidArguments) {
+    // Bad args? Show shape of good run and bail before touching file.
+    console.error('Usage: inventory.js FILE [--low-stock N] (N must be a finite number)');
+    return 2;
+  }
+  const items = parseCsv(fs.readFileSync(file, 'utf8'));
+  const totals = totalsByLocation(items);
+  for (const [location, total] of Object.entries(totals)) {
+    console.log(`${location}: ${total}`);
+  }
+  const best = largestItem(items);
+  if (best) console.log(`Largest stock: ${best.sku} (${best.quantity})`);
+
+  if (lowStockThreshold !== undefined) {
+    // Keep only piles strictly below limit. Sort fresh list so input order stays put.
+    // Same counts keep CSV order. Filter scans all rows and sort only ranks hits.
+    const lowStockItems = items
+      .filter((item) => item.quantity < lowStockThreshold)
+      .sort((a, b) => a.quantity - b.quantity);
+    console.log(`Low stock (below ${lowStockThreshold}):`);
+    for (const item of lowStockItems) {
+      console.log(`${item.sku} (${item.quantity})`);
+    }
+  }
+  return 0;
+}
+
+process.exitCode = main(process.argv);

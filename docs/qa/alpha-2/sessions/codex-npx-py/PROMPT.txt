@@ -1,0 +1,1 @@
+Write a Python module `task_order.py` that reads tasks and their dependencies from a JSON file, computes a valid execution order, groups tasks that can run in parallel into stages, and reports dependency cycles together with the tasks involved. Add a command-line interface and test it on a sample file and on one that contains a cycle.

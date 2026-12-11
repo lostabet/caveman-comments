@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Web page must be sound: tags close, jumps land, no far-off loads, voice knob works.
+# Page may run one script, its own app.js, and no other. No inline script, no far-off script.
 import os
 import re
 import unittest
@@ -8,8 +9,12 @@ from html.parser import HTMLParser
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = os.path.join(REPO, "site")
 HOME_URL = "https://github.com/lostabet/caveman-comments"
-# Just these three repo pages may be named too: where folk tell us things. No file backs them.
-TALK_URLS = {HOME_URL + "/issues/new/choose", HOME_URL + "/discussions", HOME_URL + "/security/advisories/new"}
+# Just these repo pages may be named too: where folk tell us things, and the list of drops.
+# No file in the repo backs them, so the file check skips them.
+TALK_URLS = {HOME_URL + "/issues/new/choose", HOME_URL + "/discussions", HOME_URL + "/security/advisories/new",
+             HOME_URL + "/releases"}
+POLICY = ("default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; "
+          "base-uri 'none'; form-action 'none'")
 VOID = {"br", "hr", "img", "input", "link", "meta"}
 
 
@@ -73,12 +78,13 @@ def page():
 
 class ShapeCase(unittest.TestCase):
     def test_just_two_files(self):
-        # Two page files, plus the name of the site for the host.
-        self.assertEqual(sorted(os.listdir(SITE)), ["CNAME", "index.html", "style.css"])
+        # Page, sheet and helper script, plus the name of the site for the host. No more.
+        self.assertEqual(sorted(os.listdir(SITE)), ["CNAME", "app.js", "index.html", "style.css"])
 
     def test_license_lines(self):
         self.assertTrue(read("site", "index.html").startswith("<!-- SPDX-License-Identifier: MIT -->\n"))
         self.assertTrue(read("site", "style.css").startswith("/* SPDX-License-Identifier: MIT */\n"))
+        self.assertTrue(read("site", "app.js").startswith("// SPDX-License-Identifier: MIT\n"))
 
     def test_page_basics(self):
         root = page()
@@ -115,22 +121,41 @@ class NoOutsideCase(unittest.TestCase):
     def test_policy_is_tight(self):
         rules = [m.attrs["content"] for m in page().find("meta")
                  if m.attrs.get("http-equiv") == "Content-Security-Policy"]
-        self.assertEqual(rules, ["default-src 'none'; style-src 'self'; img-src data:; "
-                                 "base-uri 'none'; form-action 'none'"])
+        self.assertEqual(rules, [POLICY])
+        # Never loosen: no unsafe words, no far-off host, no wildcard.
+        for word in ("unsafe", "http", "*", "connect-src", "script-src 'self' "):
+            with self.subTest(word=word):
+                self.assertNotIn(word, POLICY)
 
     def test_loads_only_own_sheet(self):
         root = page()
-        for tag in ("script", "img", "iframe", "object", "embed", "video", "audio", "source", "form", "style",
-                    "base", "svg"):
+        for tag in ("img", "iframe", "object", "embed", "video", "audio", "source", "form", "style",
+                    "base", "svg", "noscript"):
             with self.subTest(tag=tag):
                 self.assertEqual(root.find(tag), [])
         self.assertEqual([(n.attrs["rel"], n.attrs["href"]) for n in root.find("link")],
                          [("icon", "data:,"), ("stylesheet", "style.css")])
+        # One script: own file, deferred, no inline body, no type or other tricks.
+        scripts = root.find("script")
+        self.assertEqual([s.attrs for s in scripts], [{"src": "app.js", "defer": None}])
+        self.assertEqual(scripts[0].text(), "")
         for node in root.walk():
             for name in node.attrs:
+                if node.tag == "script" and name == "src":
+                    continue
                 self.assertFalse(name.startswith("on") or name in ("src", "srcset", "style", "ping"), name)
             if node.tag == "meta":
                 self.assertNotEqual((node.attrs.get("http-equiv") or "").lower(), "refresh")
+
+    def test_script_pulls_nothing(self):
+        # Helper script may not reach out, store, or build HTML from strings.
+        text = read("site", "app.js")
+        for word in ("fetch(", "XMLHttpRequest", "WebSocket", "EventSource", "sendBeacon", "import(", "eval(",
+                     "new Function", "innerHTML", "outerHTML", "insertAdjacentHTML", "document.write",
+                     "localStorage", "sessionStorage", "indexedDB", "document.cookie", "http:", "https:",
+                     "setTimeout(\"", "setInterval("):
+            with self.subTest(word=word):
+                self.assertNotIn(word, text)
 
     def test_sheet_pulls_nothing(self):
         text = read("site", "style.css").lower()

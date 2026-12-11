@@ -1,0 +1,1 @@
+Write a Python script `dedupe_contacts.py` that reads contacts from a CSV file, finds likely duplicates by normalized email address and by phone number with punctuation removed, merges each group keeping the most complete record, and writes the result to a new CSV with a report of what was merged. Standard library only. Create a sample file and run it.

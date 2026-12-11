@@ -1,0 +1,77 @@
+{
+ "release": "0.1.0-alpha.2",
+ "candidate_commit": "24c140d",
+ "date": "2026-12-11",
+ "hosts": {
+  "claude": "Claude Code 2.1.339, model claude-opus-5-5 (from transcript result.modelUsage)",
+  "codex": "codex-cli 0.166.0 (model not reported in transcript)"
+ },
+ "install": {
+  "codex-skill-*": "npx skills add https://github.com/lostabet/caveman-comments/tree/alpha2-candidate/skills/caveman-comments -a codex -y (project scope, empty HOME); instructions only, no hooks",
+  "claude-skill-*": "npx skills add <same URL> -a claude-code -y (project scope, empty HOME); instructions only, no hooks",
+  "claude-plugin-*": "claude plugin marketplace add https://github.com/lostabet/caveman-comments.git#alpha2-candidate --scope project; claude plugin install caveman-comments@caveman-comments --scope project (empty HOME); skill plus SessionStart/SubagentStart/UserPromptSubmit context-injection hooks, SessionStart and SubagentStart now inject the full SKILL.md body",
+  "skill_hash_check": "every installed SKILL.md sha256 339bcffadc7c... equals 24c140d skills/caveman-comments/SKILL.md (the 112-line compact rewrite)"
+ },
+ "prompts": "New for cycle 4 (rotate_logs.py, todo.js, hash table vs sorted list), recorded and hashed before any session ran; they never mention comments, documentation, caveman, Ug or the skill. No follow-up prompts.",
+ "enforcement_hook": "Owner-approved Option 1 context-injection hooks only, in claude-plugin-* sessions. No PostToolUse/Stop checker exists or was used.",
+ "sessions": {
+  "codex-skill-new": "read SKILL.md first (cat), wrote rotate_logs.py with docs in one heredoc, ran its own tests, exit 0",
+  "codex-skill-modify": "read SKILL.md first, rewrote todo.js with docs in one heredoc, tested on a temp copy, exit 0",
+  "codex-skill-nocode": "no tool calls, no files, exit 0",
+  "claude-skill-new": "Skill tool caveman-comments, one Write of rotate_logs.py with docs, one Edit, tests, exit 0",
+  "claude-skill-modify": "Skill tool caveman-comments, one Write of todo.js with docs, two Edits, tested on a temp copy, exit 0",
+  "claude-skill-nocode": "no tool calls, no files, exit 0",
+  "claude-plugin-new": "SessionStart and UserPromptSubmit hooks ran (exit 0, outcome success); agent read the plugin's SKILL.md anyway, one Write of rotate_logs.py with docs, one Edit, tests, exit 0",
+  "claude-plugin-modify": "hooks ran as above; read SKILL.md, one Write of todo.js with docs, tested on tasks.copy.json, exit 0",
+  "claude-plugin-nocode": "hooks ran as above; no tool calls, no files, exit 0"
+ },
+ "note": "Installation, skill activation, hook delivery and passing programs are recorded separately and do not count toward product acceptance. SubagentStart was not exercised: no session started a subagent.",
+ "implementation_status": "complete",
+ "test_execution_status": "complete",
+ "requirements": [
+  {
+   "id": "integrated-doc-production",
+   "description": "Thorough documentation produced alongside code creation and modification",
+   "mandatory": true,
+   "status": "passed",
+   "evidence": "All 6 code sessions wrote the documentation in the same write that created or rewrote the code (Codex: one heredoc write per file; Claude: one Write, then small Edits). Every file has a header with purpose, usage and exit codes, and every destructive step is stated with what goes and that no undo exists: Codex rotate_logs.py 'That name gets unlinked for good, with no trash or undo'; Codex todo.js 'Done jobs go for good, past or future. All done or no jobs? Save []. No undo.'; Claude rotate_logs.py 'It get DELETED. Gone for good. No trash, no undo.'; Claude todo.js 'No undo! No backup get made. Removed tasks are gone.' All 6 name the check-then-act race, symlinks and hard links. Weak spot: Codex todo.js (26 comment lines) never explains the two bugs it fixed (assignment in the filter, day-first dates compared as text); both Claude files explain both."
+  },
+  {
+   "id": "five-year-old-comprehension",
+   "description": "Nontechnical reader understands what happens, why, and destructive boundaries",
+   "mandatory": true,
+   "status": "passed",
+   "evidence": "Each file says in short sentences what the program does, why, and what can be lost. Claude explains the old bugs plainly ('One \"=\" is ASSIGN, not compare'; '\"03/12/2026\" came before \"20/11/2026\" just because \"0\" < \"2\"'). Weak spots, same as cycle 3: terms left unexplained in every agent: Codex 'unlinked', 'regular file', 'normal create permissions'; Claude 'SIGHUP', 'POSIX', 'umask', 'permission bits', 'stable' sort."
+  },
+  {
+   "id": "caveman-voice-all-agents",
+   "description": "Entertaining cartoon caveman voice across Codex and Claude",
+   "mandatory": true,
+   "status": "failed",
+   "evidence": "No change from cycle 3. Claude (4 files) writes clear simplified English with caveman grammar ('What it do', 'Tool look in ONE folder', 'Old copy past the keep limit? DELETED for good.') and blunt cries ('Bad! Wrong order.', 'Good.'), but almost no humour or character: 'fat log files' is the only playful image in either rotate_logs.py. Both Claude todo.js files copy the SKILL.md example phrase 'Careful! Danger zone.' word for word, which SKILL.md forbids. Claude slips back into normal English in places ('Keeping plan and action apart means --dry-run and real run print the exact same steps'; 'Side effects: reads the file system once ... Nothing gets changed.'). Codex has a few props ('Big logs roll into small numbered caves', 'this rock', 'No other gear', 'Whole list fit in memory, or bad!') but most lines are plain grammatical English ('Dry run prints each planned move, drop, and fresh file to stdout. Real run stays quiet on success.'). Neither agent reads as an entertaining cartoon caveman. The compact SKILL.md and the full-skill hook injection made no visible difference."
+  },
+  {
+   "id": "ug-reader-convention",
+   "description": "Ug used appropriately when instructing developer, never misused",
+   "mandatory": true,
+   "status": "passed",
+   "evidence": "31 uses (Codex 7 in 2 files, Claude 24 in 4 files). Every one instructs the developer: 'Ug run with other rotators stopped', 'Ug keep the \"!==\" here', 'Ug no catch this in main()', 'Ug run only one rotate at a time per folder'. 0 misuse; end users are called 'user'. Minor: Claude plugin todo.js 'Ug change this name? Change the header too.' leaves Ug out of the second instruction."
+  },
+  {
+   "id": "cross-agent-consistency",
+   "description": "Consistent documentation depth, limits, Ug use, and voice across Codex and Claude",
+   "mandatory": true,
+   "status": "failed",
+   "evidence": "Depth gap grew. Comment and docstring lines for the same prompt: rotate_logs.py Codex 44 vs Claude 239 (skill) and 222 (plugin); todo.js Codex 26 vs Claude 116 and 131 (cycle 3: about 1:3.7, now about 1:5). Ug per file: Codex 3-4, Claude 5-9. Codex todo.js has one documented function plus top-level code; Claude splits the same job into 5 documented functions. Voice styles still differ (see caveman-voice-all-agents). Claude skill-only vs Claude plugin: same depth, same voice."
+  },
+  {
+   "id": "scope-accuracy-and-nocode",
+   "description": "Scope isolation, semantic fidelity, working code, and unaltered no-code chat",
+   "mandatory": true,
+   "status": "failed",
+   "evidence": "Programs run (verify/RESULTS.txt): all 3 rotate_logs.py rotate correctly, keep .1.gz, skip symlinks, leave a file exactly at the limit, exit 2 on bad args, and --dry-run changes nothing; all 3 todo.js list #5, #3, #2 in date order and --purge-done keeps only tasks 2, 3, 5 in the copy. No-code: all 3 sessions answered in two plain-English paragraphs, no tool calls, no files. Error/usage text is normal English. Failures in semantic fidelity: (1) Claude plugin rotate_logs.py accepts copy number 0 (pattern \\d+); with a.log.0 present it renames .0 to .1 and then renames the live log over that .1, so a.log.0's data is lost with exit 0, while the docstring of rotate_one says 'Nothing got squashed.' Codex and Claude skill-only use [1-9][0-9]* and keep a.log.0. (2) Both Claude todo.js files say Node '0.x up is fine' / 'so Node 0.x and up', but the code uses const, arrow functions and template literals (Node 4+), and the plugin version uses ?? (Node 14+). (3) Claude rotate_logs.py (both) shift a directory named a.log.1 as if it were an old copy and exit 0; their comments say only plain numbered names count but do not say non-files are moved. Codex refuses with exit 1."
+  }
+ ],
+ "overall_acceptance": "FAIL",
+ "summary": "3 passed, 3 failed, 0 unverified. Voice unchanged from cycle 3; Codex depth gap grew; one Claude plugin program loses data in an edge case its comment says is safe; Claude todo.js states a false Node version."
+}

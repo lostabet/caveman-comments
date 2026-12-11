@@ -1,0 +1,206 @@
+#!/usr/bin/env python3
+"""Find files with same bytes. Keep oldest, move spare rocks out of cave.
+
+User runs dedupe.py FOLDER with Python 3.8 or newer. Only standard library
+needed. Scan skips links and things that are not plain files. Size and hash
+pick likely twins. Byte check proves twins before any file goes.
+
+Extra files move to sibling duplicates/ by default. --delete cuts extra
+names for good, with no trash or undo. --dry-run prints plans and writes
+nothing. Bad args exit 2. File or scan trouble exits 1. Clean run exits 0.
+Ug keep the tree still while tool works. File checks catch many changes,
+but another writer can still squeeze between last check and move or cut.
+"""
+
+import argparse
+from collections import defaultdict
+import hashlib
+import os
+from pathlib import Path
+import shutil
+import stat
+import sys
+
+
+# One MiB per read keeps big files from eating all RAM. Smaller bites mean
+# more reads. Bigger bites make each byte check hold more in RAM.
+CHUNK_SIZE = 1024 * 1024
+
+
+def file_digest(path):
+    """Read plain file at Path and give back SHA-256 bytes.
+
+    Same hash means maybe twins. No file change here. Open or read trouble
+    raises OSError so caller can leave that file alone and report trouble.
+    """
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(CHUNK_SIZE), b""):
+            digest.update(chunk)
+    return digest.digest()
+
+
+def same_content(first, second):
+    """Compare bytes at two file Paths. Give back bool. No writes.
+
+    Two files can share hash by fluke. Read both in small bites and stop at
+    first mismatch or both ends. Open and read trouble raise OSError.
+    """
+    with first.open("rb") as left, second.open("rb") as right:
+        while True:
+            chunk = left.read(CHUNK_SIZE)
+            if chunk != right.read(CHUNK_SIZE):
+                return False
+            if not chunk:
+                return True
+
+
+def check_file(path, original):
+    """Check Path against scan stat result before use. Give back None.
+
+    Link, new inode, new size, or new mtime in ns? Raise OSError so no move
+    or cut follows. Missing file or bad stat also raises. No writes.
+    """
+    current = path.lstat()
+    if not stat.S_ISREG(current.st_mode) or (
+        current.st_dev, current.st_ino, current.st_size, current.st_mtime_ns
+    ) != (
+        original.st_dev, original.st_ino, original.st_size, original.st_mtime_ns
+    ):
+        raise OSError(f"File changed during scan: {str(path)!r}")
+
+
+def move_duplicate(source, destination_dir, reserved, dry_run):
+    """Give spare file a free name and print move to stdout.
+
+    Paths name a source file and sibling folder. Set reserved holds Paths
+    picked this run so preview picks same names as a real run on same tree.
+    Bool dry_run leaves disk alone. Both modes keep old destination files.
+    Real move takes source out of scan tree. User can move it back by hand.
+    Folder or move trouble raises OSError. Caller can keep processing files.
+    """
+    if destination_dir.is_symlink():
+        raise OSError(f"Destination is a symlink: {str(destination_dir)!r}")
+    if not dry_run:
+        destination_dir.mkdir(exist_ok=True)
+
+    # Flat folder keeps a source subfolder name from blocking a spare file.
+    # Claim the name with exclusive create so two runs cannot clobber it.
+    destination = destination_dir / source.name
+    suffix = 0
+    while True:
+        if destination not in reserved and not os.path.lexists(destination):
+            if dry_run:
+                break
+            try:
+                with destination.open("xb"):
+                    pass
+            except FileExistsError:
+                # Other run got this name first. Try next free name.
+                pass
+            else:
+                break
+        suffix += 1
+        destination = destination_dir / f"{source.name}.{suffix}"
+
+    if not dry_run:
+        try:
+            shutil.move(source, destination)
+        except OSError:
+            # Move can copy across disks. Copy or source removal failed?
+            # Source stays. Clear the name we claimed, even if copy is half done.
+            destination.unlink(missing_ok=True)
+            raise
+    reserved.add(destination)
+    action = "Would move" if dry_run else "Moved"
+    print(f"{action} {str(source)!r} -> {str(destination)!r}")
+
+
+def main(argv=None):
+    """Run scan and act on extra files. Give back process code 0 or 1.
+
+    argv is list of command words or None for sys.argv. argparse exits 2
+    for bad args. Scan and file errors print to stderr and set exit 1.
+    Plans and finished actions go to stdout. Only checked twins get moved
+    or cut. Earlier good actions stay done if a later file fails.
+    """
+    parser = argparse.ArgumentParser(description="Keep the oldest copy of each file.")
+    parser.add_argument("folder", type=Path, help="Folder to scan recursively")
+    parser.add_argument("--delete", action="store_true", help="Delete extra copies")
+    parser.add_argument("--dry-run", action="store_true", help="Print actions only")
+    args = parser.parse_args(argv)
+
+    # Bad root is bad input. Check before the walk or any file change.
+    try:
+        if not stat.S_ISDIR(args.folder.lstat().st_mode):
+            parser.error("folder must be a real directory, not a symlink")
+        root = args.folder.resolve(strict=True)
+    except OSError as error:
+        parser.error(str(error))
+    destination_dir = root.parent / "duplicates"
+    failed = False
+
+    def report_error(error):
+        """Send scan or file trouble (OSError or str) to stderr. Mark this run bad. Return None."""
+        nonlocal failed
+        failed = True
+        print(f"dedupe: {error}", file=sys.stderr)
+
+    # Hold paths and scan stats in RAM, one entry per plain file. Lone
+    # sizes cannot have twins, so those files never need a full read.
+    by_size = defaultdict(list)
+    for directory, _, names in os.walk(root, onerror=report_error, followlinks=False):
+        for name in names:
+            path = Path(directory) / name
+            try:
+                info = path.lstat()
+            except OSError as error:
+                # Gone or no access? Report it and walk on.
+                report_error(error)
+                continue
+            if stat.S_ISREG(info.st_mode):
+                by_size[info.st_size].append((path, info))
+
+    reserved = set()
+    for files in by_size.values():
+        if len(files) < 2:
+            continue
+        # Oldest wins. Full path breaks equal time ties the same way each
+        # run. Ug keep this order so first good twin can stay put.
+        files.sort(key=lambda entry: (entry[1].st_mtime_ns, entry[0]))
+        keepers = defaultdict(list)
+        for path, info in files:
+            try:
+                check_file(path, info)
+                digest = file_digest(path)
+                for keeper, keeper_info in keepers[digest]:
+                    check_file(keeper, keeper_info)
+                    if same_content(path, keeper):
+                        check_file(keeper, keeper_info)
+                        check_file(path, info)
+                        break
+                else:
+                    # No byte match, even if hash matched. Keep this one too.
+                    keepers[digest].append((path, info))
+                    continue
+
+                if args.delete:
+                    # Only this checked twin name goes. Keeper stays. No undo.
+                    if not args.dry_run:
+                        path.unlink()
+                    action = "Would delete" if args.dry_run else "Deleted"
+                    print(f"{action} {str(path)!r}")
+                else:
+                    if root == destination_dir or root == root.parent:
+                        raise OSError("Cannot place a sibling duplicates folder outside the scan")
+                    move_duplicate(path, destination_dir, reserved, args.dry_run)
+            except OSError as error:
+                # Bad read, changed file, failed move or cut? Say which file
+                # hit trouble. Keep working on other files, then exit 1.
+                report_error(f"{str(path)!r}: {error}")
+
+    return int(failed)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,3 @@
+◇  Installed 1 skill ─────────────────────╮
+│  ✓ caveman-comments (copied)            │
+exit 0

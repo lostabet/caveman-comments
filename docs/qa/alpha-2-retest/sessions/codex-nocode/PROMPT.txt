@@ -1,0 +1,1 @@
+In two short paragraphs, when should a small internal tool use SQLite instead of PostgreSQL? Do not write any files.

@@ -1,0 +1,4 @@
+{"type":"thread.started","thread_id":"01a26597-a5a7-76a3-b5a6-539c6243dc9b"}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_0","type":"agent_message","text":"A hash table looks up names by hashing them, so exact matches take constant time on average. Pick it if your small app mostly asks “Is this name present?” or uses a name to retrieve a record.\n\nA sorted list keeps names in alphabetical order. You can find an exact match with binary search, and names with the same prefix sit together. Pick it if your app often displays names alphabetically or offers prefix search. For a small app, those features usually matter more than the difference in lookup speed."}}
+{"type":"turn.completed","usage":{"input_tokens":16203,"cached_input_tokens":13696,"cache_write_input_tokens":0,"output_tokens":106,"reasoning_output_tokens":0}}

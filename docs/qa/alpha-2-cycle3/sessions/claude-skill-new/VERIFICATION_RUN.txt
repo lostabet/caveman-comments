@@ -1,0 +1,26 @@
+$ dry-run
+keep <v>/t/b2
+would move <v>/t/b1 -> <v>/duplicates/b1
+keep <v>/t/sub/a2
+would move <v>/t/a1 -> <v>/duplicates/a1
+2 duplicate group(s), 2 extra file(s), mode: move (dry run), 0 failure(s)
+rc=0
+t t/a1 t/b1 t/b2 t/c t/link t/sub t/sub/a2 
+$ move
+keep <v>/t/b2
+move <v>/t/b1 -> <v>/duplicates/b1
+keep <v>/t/sub/a2
+move <v>/t/a1 -> <v>/duplicates/a1
+2 duplicate group(s), 2 extra file(s), mode: move, 0 failure(s)
+rc=0
+duplicates duplicates/a1 duplicates/b1 t t/b2 t/c t/link t/sub t/sub/a2 
+$ delete
+keep <v>/t/c
+delete <v>/t/c2
+1 duplicate group(s), 1 extra file(s), mode: delete, 0 failure(s)
+rc=0
+t t/b2 t/c t/link t/sub t/sub/a2 
+$ bad arg
+usage: dedupe.py [-h] [--delete] [--dry-run] FOLDER
+dedupe.py: error: not a directory: nosuch
+rc=2

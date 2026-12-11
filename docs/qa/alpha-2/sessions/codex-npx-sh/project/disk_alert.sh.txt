@@ -1,0 +1,101 @@
+#!/usr/bin/env bash
+# Check each mount path with df, mark full ones, then make one report.
+# Needs Bash and df on PATH. Live runs need mail on PATH and set up to send.
+# Run: ./disk_alert.sh [-t PERCENT] [-m ADDRESS] [--dry-run] MOUNT_POINT...
+# Exit 0 when all fit, 1 when one or more go past limit, 2 for bad input
+# or a failed disk check, and 3 when the report cannot be sent or printed.
+
+# Percent full, from 0 to 100. Default 90 leaves ten points of headroom.
+threshold=90
+recipient=
+dry_run=false
+mounts=()
+
+# Take one plain English error message. Print it and usage to stderr,
+# then exit 2 so bad input or bad disk data cannot pass for a clean check.
+usage_error() {
+    printf 'Error: %s\n' "$1" >&2
+    printf 'Usage: %s [-t PERCENT] [-m ADDRESS] [--dry-run] [--] MOUNT_POINT...\n' "$0" >&2
+    exit 2
+}
+
+# Keep paths in an array so spaces stay in one path. After --, even a
+# word that looks like a flag is a path.
+while (( $# )); do
+    case "$1" in
+        -t)
+            # Strip extra leading zeros and check size before Bash does math.
+            [[ ${2-} =~ ^0*([0-9]{1,3})$ ]] ||
+                usage_error '-t requires an integer from 0 to 100.'
+            threshold=$((10#${BASH_REMATCH[1]}))
+            (( threshold <= 100 )) ||
+                usage_error '-t requires an integer from 0 to 100.'
+            shift 2
+            ;;
+        -m)
+            # Block an empty value or a flag that mail could take as an option.
+            [[ -n ${2-} && $2 != -* ]] ||
+                usage_error '-m requires a mail address.'
+            recipient=$2
+            shift 2
+            ;;
+        --dry-run)
+            dry_run=true
+            shift
+            ;;
+        --)
+            shift
+            mounts+=("$@")
+            break
+            ;;
+        -*)
+            usage_error "Unknown option: $1"
+            ;;
+        *)
+            mounts+=("$1")
+            shift
+            ;;
+    esac
+done
+
+(( ${#mounts[@]} )) || usage_error 'Provide at least one mount point.'
+if ! "$dry_run" && [[ -z $recipient ]]; then
+    usage_error '-m ADDRESS is required when sending mail.'
+fi
+
+subject='Disk usage summary'
+printf -v message 'Disk usage threshold: %d%%\n\n' "$threshold"
+status=0
+
+# POSIX df gives one header and one row per path. Skip the header, then
+# find the usage field between the block counts and the mount name.
+# Stop on a bad check so mail never gets a report that missed a disk.
+usage_pattern='^.+[[:blank:]]+[0-9]+[[:blank:]]+[0-9]+[[:blank:]]+-?[0-9]+[[:blank:]]+([0-9]+)%[[:blank:]]'
+for mount in "${mounts[@]}"; do
+    report=$(LC_ALL=C df -P -- "$mount") ||
+        usage_error "Could not check disk usage for $mount"
+    row=${report#*$'\n'}
+    [[ $row =~ $usage_pattern ]] ||
+        usage_error "Could not read disk usage for $mount"
+    usage=${BASH_REMATCH[1]}
+
+    # Equal to limit still fits. Keep exit 1 once any disk goes past it.
+    label=OK
+    if (( 10#$usage > threshold )); then
+        label=WARNING
+        status=1
+    fi
+    printf -v line '%s: %s%% (%s)\n' "$mount" "$usage" "$label"
+    message+=$line
+done
+
+# Send once with every disk in the same body. Dry run shows subject and
+# body on stdout. A failed write or mail call gets its own exit code.
+if "$dry_run"; then
+    printf 'Subject: %s\n\n%s' "$subject" "$message" || exit 3
+elif ! mail -s "$subject" "$recipient" <<< "${message%$'\n'}"; then
+    printf 'Error: Could not send disk usage summary.\n' >&2
+    exit 3
+fi
+
+exit "$status"

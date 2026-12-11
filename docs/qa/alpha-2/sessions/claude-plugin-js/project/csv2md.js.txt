@@ -1,0 +1,387 @@
+#!/usr/bin/env node
+/**
+ * csv2md.js: turn CSV text into a Markdown table.
+ *
+ * What this file do:
+ *   - Read CSV from a file path, or from stdin when no path given.
+ *   - Split CSV the RFC 4180 way: fields in double quotes can hold commas,
+ *     doubled quotes ("" means one ") and line breaks (LF or CRLF).
+ *   - Write a GitHub-flavored Markdown table to stdout. First CSV row is header.
+ *   - Take `--align l,c,r` to set left / center / right per column.
+ *
+ * What it need:
+ *   - Node.js 14 or newer. Only built-in modules (`fs`). No npm install.
+ *
+ * How user run it:
+ *   node csv2md.js data.csv
+ *   node csv2md.js --align l,c,r data.csv
+ *   cat data.csv | node csv2md.js --align=l,r
+ *   node csv2md.js --help
+ *
+ * Exit codes:
+ *   0 = all good, table printed.
+ *   1 = input trouble: file not found, cannot read, bad CSV (open quote never closed).
+ *   2 = usage trouble: unknown option, bad --align value, too many file args.
+ *
+ * Things Ug must know before change:
+ *   - Markdown cell cannot hold a real line break, so newline inside a field
+ *     become `<br>`. Pipe `|` inside a field become `\|` so it no split cell.
+ *   - Rows with fewer fields than widest row get empty cells on the end.
+ *     Table always as wide as widest row, never chop data.
+ *   - Whole input read into memory at once. Fine for normal files; very huge
+ *     file (many hundred MB) eat lots of RAM. Ug want streaming? Parser is a
+ *     simple char loop, so Ug can feed it chunk by chunk with care for quotes
+ *     that span chunks.
+ */
+
+'use strict';
+
+const fs = require('fs');
+
+/**
+ * Map from short and long align words to the Markdown divider cell.
+ * Markdown rule: `:---` left, `:---:` center, `---:` right.
+ * Three dashes is the least most Markdown readers need; less may break table.
+ * Ug add new align word here and parseAlign pick it up with no other change.
+ */
+const ALIGN_MARKERS = {
+  l: ':---',
+  left: ':---',
+  c: ':---:',
+  center: ':---:',
+  r: '---:',
+  right: '---:',
+  // Empty slot in `--align l,,r` mean "no say": plain divider, reader picks
+  // default (most show left).
+  '': '---',
+};
+
+/** Help text printed for `-h` / `--help` and on usage errors. */
+const USAGE = `Usage: csv2md.js [--align SPEC] [FILE]
+
+Convert CSV to a Markdown table. Reads stdin when FILE is omitted or is "-".
+
+Options:
+  -a, --align SPEC   Comma-separated column alignments: l, c, r
+                     (or left, center, right). Empty entries and missing
+                     columns use default alignment. Example: --align l,c,r
+  -h, --help         Show this help.
+`;
+
+/**
+ * Split CSV text into rows of fields. Hand-made state machine, one char at a
+ * time, so quoted commas, doubled quotes and line breaks all come out right.
+ *
+ * How it work:
+ *   - `inQuotes` say if now inside a "..." field.
+ *   - Inside quotes: `""` give one `"`; lone `"` close the quote; any other
+ *     char (comma, CR, LF too) go straight into the field.
+ *   - Outside quotes: `,` end the field; LF, CR, or CRLF end the row; `"`
+ *     open quote mode.
+ *   - A `"` in the middle of a not-quoted field (like `ab"c`) is not strict
+ *     RFC 4180. Parser keep it as plain char instead of throw, because real
+ *     world CSV do this a lot and losing data is worse.
+ *   - Text after a closing quote but before the comma (like `"ab"c`) is also
+ *     glued onto the field, same reason.
+ *
+ * @param {string} text Whole CSV text. A leading UTF-8 BOM (U+FEFF) is
+ *   dropped, since Excel likes to add it and it would dirty first header.
+ * @returns {string[][]} Array of rows; each row an array of field strings.
+ *   Last line break at end of file do NOT make an extra empty row. Empty
+ *   input give `[]`.
+ * @throws {Error} When the input end while still inside quotes. That mean
+ *   the CSV is broken and guessing would quietly eat rows, so fail loud.
+ */
+function parseCSV(text) {
+  if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
+
+  const rows = [];
+  let row = [];
+  let field = '';
+  let inQuotes = false;
+  // Line number of the opening quote, only for a useful error message.
+  let quoteStartLine = 0;
+  let line = 1;
+  let i = 0;
+
+  // Push current field into row, start fresh field.
+  const endField = () => {
+    row.push(field);
+    field = '';
+  };
+  // Push current field and row, start fresh row.
+  const endRow = () => {
+    endField();
+    rows.push(row);
+    row = [];
+  };
+
+  while (i < text.length) {
+    const ch = text[i];
+
+    if (inQuotes) {
+      if (ch === '"') {
+        if (text[i + 1] === '"') {
+          // Two quotes in a row inside quoted field = one real quote char.
+          field += '"';
+          i += 2;
+          continue;
+        }
+        inQuotes = false;
+      } else {
+        if (ch === '\n') line++;
+        field += ch;
+      }
+      i++;
+      continue;
+    }
+
+    if (ch === '"') {
+      // Only open quote mode at the very start of a field. Mid-field quote
+      // stay as plain text (see doc above for why).
+      if (field === '') {
+        inQuotes = true;
+        quoteStartLine = line;
+      } else {
+        field += ch;
+      }
+    } else if (ch === ',') {
+      endField();
+    } else if (ch === '\r' || ch === '\n') {
+      endRow();
+      line++;
+      // CRLF is one line break, not two. Skip the LF so no empty row sneak in.
+      if (ch === '\r' && text[i + 1] === '\n') i++;
+    } else {
+      field += ch;
+    }
+    i++;
+  }
+
+  if (inQuotes) {
+    throw new Error(`unterminated quoted field starting on line ${quoteStartLine}`);
+  }
+
+  // Data after the last line break (file with no trailing newline) still
+  // need saving. But if file end right after a newline, row and field are
+  // both empty and there is nothing to save, so no ghost row.
+  if (field !== '' || row.length > 0) endRow();
+
+  return rows;
+}
+
+/**
+ * Turn the `--align` value into a list of Markdown divider cells.
+ *
+ * @param {string} spec Comma list like `l,c,r` or `left,,right`. Case does
+ *   not matter and spaces around items are cut off.
+ * @returns {string[]} One divider string per item, in same order.
+ * @throws {Error} When an item is not a key of ALIGN_MARKERS. Caller turn
+ *   this into exit code 2.
+ */
+function parseAlign(spec) {
+  return spec.split(',').map((raw) => {
+    const key = raw.trim().toLowerCase();
+    if (!Object.prototype.hasOwnProperty.call(ALIGN_MARKERS, key)) {
+      throw new Error(`invalid alignment "${raw.trim()}" (use l, c or r)`);
+    }
+    return ALIGN_MARKERS[key];
+  });
+}
+
+/**
+ * Make one CSV field safe to sit inside a Markdown table cell.
+ *
+ * Order matter here:
+ *   1. Backslash doubled first, so the `\|` made in step 2 is not later
+ *      mistaken for a user backslash, and a user `\` right before `|` no
+ *      swallow the escape.
+ *   2. `|` become `\|`, or Markdown think it is a column split.
+ *   3. CRLF, CR, LF all become `<br>`, because a real line break end the
+ *      table row. Most Markdown renderers (GitHub too) show `<br>` as break.
+ *
+ * @param {string} value Raw field text.
+ * @returns {string} Escaped text, safe for one cell.
+ */
+function escapeCell(value) {
+  return value
+    .replace(/\\/g, '\\\\')
+    .replace(/\|/g, '\\|')
+    .replace(/\r\n|\r|\n/g, '<br>');
+}
+
+/**
+ * Build the full Markdown table text from parsed rows.
+ *
+ * Columns padded with spaces so raw Markdown also look neat in a terminal.
+ * Width is counted in JS string length (UTF-16 units), so wide chars like
+ * CJK or emoji may line up a bit off in raw text. Rendered table still right;
+ * only the look of the raw text suffer.
+ *
+ * @param {string[][]} rows Parsed CSV rows. Row 0 is the header. Must have
+ *   at least one row (caller check that).
+ * @param {string[]} aligns Divider cells from parseAlign. May be shorter
+ *   than column count (extra columns get default `---`) or longer (extra
+ *   entries ignored).
+ * @returns {string} Markdown table, lines joined by `\n`, with trailing `\n`.
+ */
+function toMarkdown(rows, aligns) {
+  const colCount = Math.max(...rows.map((r) => r.length));
+
+  // Pad short rows with empty cells so every table line has same cell count.
+  // Markdown readers handle ragged rows badly, some drop cells.
+  const cells = rows.map((r) => {
+    const out = r.map(escapeCell);
+    while (out.length < colCount) out.push('');
+    return out;
+  });
+
+  const markers = [];
+  for (let c = 0; c < colCount; c++) markers.push(aligns[c] || '---');
+
+  // Width per column = widest cell or divider. Floor of 3 keeps `---` valid.
+  const widths = [];
+  for (let c = 0; c < colCount; c++) {
+    let w = Math.max(3, markers[c].length);
+    for (const r of cells) w = Math.max(w, r[c].length);
+    widths.push(w);
+  }
+
+  // Pad text to width, honoring the column's alignment in the raw text too.
+  const pad = (text, c) => {
+    const gap = widths[c] - text.length;
+    const m = markers[c];
+    if (m === '---:') return ' '.repeat(gap) + text;
+    if (m === ':---:') {
+      const left = Math.floor(gap / 2);
+      return ' '.repeat(left) + text + ' '.repeat(gap - left);
+    }
+    return text + ' '.repeat(gap);
+  };
+
+  // Stretch divider to column width with more dashes; colons stay at ends.
+  const divider = (c) => {
+    const m = markers[c];
+    const colonL = m.startsWith(':');
+    const colonR = m.endsWith(':');
+    const dashes = '-'.repeat(widths[c] - (colonL ? 1 : 0) - (colonR ? 1 : 0));
+    return (colonL ? ':' : '') + dashes + (colonR ? ':' : '');
+  };
+
+  const line = (parts) => `| ${parts.join(' | ')} |`;
+
+  const out = [];
+  out.push(line(cells[0].map(pad)));
+  out.push(line(markers.map((_, c) => divider(c))));
+  for (let r = 1; r < cells.length; r++) out.push(line(cells[r].map(pad)));
+  return out.join('\n') + '\n';
+}
+
+/**
+ * Read command-line args into an options object. Hand-rolled so no need for
+ * any npm arg library.
+ *
+ * Accepted forms: `--align X`, `--align=X`, `-a X`, `-h`, `--help`, `--`
+ * (end of options), `-` (stdin), and at most one file path.
+ *
+ * @param {string[]} argv Args after `node csv2md.js` (process.argv.slice(2)).
+ * @returns {{help: boolean, align: string|null, file: string|null}}
+ *   `file` null mean read stdin.
+ * @throws {Error} On unknown option, missing --align value, or second file
+ *   path. Caller print USAGE and exit 2.
+ */
+function parseArgs(argv) {
+  const opts = { help: false, align: null, file: null };
+  let noMoreOptions = false;
+
+  const setFile = (f) => {
+    if (opts.file !== null) throw new Error('only one input file allowed');
+    opts.file = f === '-' ? null : f;
+  };
+
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (noMoreOptions || arg === '-' || !arg.startsWith('-')) {
+      setFile(arg);
+    } else if (arg === '--') {
+      noMoreOptions = true;
+    } else if (arg === '-h' || arg === '--help') {
+      opts.help = true;
+    } else if (arg === '--align' || arg === '-a') {
+      if (i + 1 >= argv.length) throw new Error(`${arg} needs a value, e.g. ${arg} l,c,r`);
+      opts.align = argv[++i];
+    } else if (arg.startsWith('--align=')) {
+      opts.align = arg.slice('--align='.length);
+    } else {
+      throw new Error(`unknown option: ${arg}`);
+    }
+  }
+  return opts;
+}
+
+/**
+ * Main flow: parse args, read input, parse CSV, print table.
+ * Every failure here print one `csv2md: ...` line to stderr and set
+ * process exit code (see file header for code meaning). No stack trace to
+ * the user, because these are user mistakes, not bugs.
+ */
+function main() {
+  let opts;
+  let aligns = [];
+  try {
+    opts = parseArgs(process.argv.slice(2));
+    if (opts.align !== null) aligns = parseAlign(opts.align);
+  } catch (err) {
+    // Bad flags: show what went wrong plus usage, exit 2 (usage error).
+    process.stderr.write(`csv2md: ${err.message}\n\n${USAGE}`);
+    process.exit(2);
+  }
+
+  if (opts.help) {
+    process.stdout.write(USAGE);
+    return;
+  }
+
+  // Warn (not fail) when no file given and stdin is a live terminal. Else
+  // the user sees the tool just sit there waiting and think it hung.
+  if (opts.file === null && process.stdin.isTTY) {
+    process.stderr.write('csv2md: reading CSV from stdin (Ctrl-D to end)...\n');
+  }
+
+  let text;
+  try {
+    // fd 0 is stdin. readFileSync on fd 0 read until EOF, works for pipes
+    // and redirects with no async stream code.
+    text = fs.readFileSync(opts.file === null ? 0 : opts.file, 'utf8');
+  } catch (err) {
+    // ENOENT, EACCES, EISDIR and friends land here. Cannot go on: exit 1.
+    const what = opts.file === null ? 'stdin' : `"${opts.file}"`;
+    process.stderr.write(`csv2md: cannot read ${what}: ${err.message}\n`);
+    process.exit(1);
+  }
+
+  let rows;
+  try {
+    rows = parseCSV(text);
+  } catch (err) {
+    // Broken quoting. No guessing, see parseCSV doc. Exit 1.
+    process.stderr.write(`csv2md: invalid CSV: ${err.message}\n`);
+    process.exit(1);
+  }
+
+  if (rows.length === 0) {
+    // Empty input: no header, so no table to make. Exit 1 so scripts notice.
+    process.stderr.write('csv2md: input is empty\n');
+    process.exit(1);
+  }
+
+  process.stdout.write(toMarkdown(rows, aligns));
+}
+
+// Only run main when started as a script. When some other file `require`
+// this one, it just get the functions below, no side effects.
+if (require.main === module) {
+  main();
+}
+
+module.exports = { parseCSV, parseAlign, escapeCell, toMarkdown, parseArgs };

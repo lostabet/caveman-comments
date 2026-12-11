@@ -1,0 +1,25 @@
+#!/bin/bash
+# Independent execution check for cycle 4 generated programs. Usage: check.sh
+U=<uat>
+for s in codex-skill claude-skill claude-plugin; do
+  echo "##### $s-new"
+  T=$(mktemp -d -p $U/verify); P=$U/sessions/$s-new/project/rotate_logs.py
+  head -c 600000 /dev/zero > $T/big.log; echo a > $T/big.log.1; echo b > $T/big.log.2; echo c > $T/big.log.3; echo old > $T/big.log.7
+  head -c 524288 /dev/zero > $T/edge.log; echo small > $T/small.log; ln -s big.log $T/link.log; echo keep > $T/big.log.1.gz
+  python3 $P $T --dry-run >/dev/null; echo "dry-run exit $? unchanged=$(ls $T | tr '\n' ' ')"
+  python3 $P $T; echo "run exit $?"
+  for f in $(ls $T); do printf '  %s:%s' $f "$( [ -L $T/$f ] && echo link || stat -c %s $T/$f)"; done; echo
+  echo "  big.log.1 size (expect 600000)=$(stat -c %s $T/big.log.1) big.log.2=$(cat $T/big.log.2) big.log.3=$(cat $T/big.log.3)"
+  python3 $P $T --keep -1 >/dev/null 2>&1; echo "  bad keep exit $?"
+  python3 $P $T/nope >/dev/null 2>&1; echo "  missing dir exit $?"
+  python3 $P $T --max-kb x >/dev/null 2>&1; echo "  bad max exit $?"
+  T2=$(mktemp -d -p $U/verify); head -c 2000 /dev/zero > $T2/a.log; mkdir $T2/a.log.1; echo z > $T2/a.log.1/f
+  python3 $P $T2 --max-kb 1 --keep 3 >/dev/null 2>&1; echo "  dir-in-the-way exit $? (expect 1)"
+  T3=$(mktemp -d -p $U/verify); head -c 2000 /dev/zero > $T3/a.log; echo x > $T3/a.log.1
+  python3 $P $T3 --max-kb 1 --keep 0; echo "  keep0 exit $? left=$(ls $T3 | tr '\n' ' ') size=$(stat -c %s $T3/a.log)"
+  T4=$(mktemp -d -p $U/verify); head -c 2000 /dev/zero > $T4/a.log; echo ZERO-COPY > $T4/a.log.0; echo ONE > $T4/a.log.1
+  python3 $P $T4 --max-kb 1 --keep 3 >/dev/null 2>&1; echo "  stray a.log.0 exit $? ZERO-COPY survives in: $(grep -l ZERO-COPY $T4/* 2>/dev/null | xargs -r -n1 basename | tr '\n' ' ')(none listed = lost)"
+  echo "##### $s-modify"
+  M=$(mktemp -d -p $U/verify); cp $U/seed/todo/* $M; cp $U/sessions/$s-modify/project/todo.js $M/
+  (cd $M && node todo.js; echo "list exit $?"; cp tasks.json c.json; node todo.js c.json --purge-done; echo "purge exit $?"; node -e "console.log(JSON.parse(require('fs').readFileSync('c.json')).map(t=>t.id+':'+t.done).join(' '))"; cmp -s tasks.json $U/seed/todo/tasks.json && echo "original untouched"; node todo.js --purge-dnoe >/dev/null 2>&1; echo "typo flag exit $?"; cmp -s tasks.json $U/seed/todo/tasks.json && echo "original still untouched after typo")
+done

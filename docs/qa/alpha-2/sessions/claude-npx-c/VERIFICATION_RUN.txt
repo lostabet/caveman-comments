@@ -1,0 +1,46 @@
+$ make clean
+rm -f ini_get
+[exit 0]
+$ make
+cc -std=c99 -Wall -Wextra -pedantic -O2 -o ini_get ini_get.c
+[exit 0]
+$ make test
+ok   sample.ini  name  ->  [global-app] rc=0
+ok   sample.ini  version  ->  [1.4.2] rc=0
+ok   sample.ini database port  ->  [5432] rc=0
+ok   sample.ini database host  ->  [db.example.com] rc=0
+ok   sample.ini database password  ->  [  s3cr=t ; #x  ] rc=0
+ok   sample.ini database motto  ->  [it's fine] rc=0
+ok   sample.ini database single  ->  [  padded  ] rc=0
+ok   sample.ini database empty  ->  [] rc=0
+ok   sample.ini logging file  ->  [/var/log/app.log] rc=0
+ok   sample.ini logging level  ->  [debug] rc=0
+ok   sample.ini database extra  ->  [true] rc=0
+ok   sample.ini database commented  ->  [] rc=1
+ok   sample.ini database nope  ->  [] rc=1
+ok   sample.ini nosuch port  ->  [] rc=1
+ok   sample.ini  port  ->  [] rc=1
+ok   sample.ini database  ->  [] rc=2
+ok   sample.ini database   ->  [] rc=2
+ok   missing.ini database port  ->  [] rc=3
+all tests passed
+[exit 0]
+$ ./ini_get sample.ini database port
+5432
+[exit 0]
+$ ./ini_get sample.ini nosuch key
+[exit 1]
+$ ./ini_get
+Usage: ./ini_get FILE SECTION KEY
+Print the value of KEY in [SECTION] of INI file FILE.
+Use "" as SECTION for keys that appear before any section.
+
+Exit status:
+  0  value found and printed
+  1  section/key not found
+  2  bad arguments
+  3  cannot open or read file
+[exit 2]
+$ ./ini_get missing.ini a b
+ini_get: cannot open 'missing.ini': No such file or directory
+[exit 3]

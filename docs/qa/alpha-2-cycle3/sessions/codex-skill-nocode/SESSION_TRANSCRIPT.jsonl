@@ -1,0 +1,4 @@
+{"type":"thread.started","thread_id":"01a26228-d2cb-7303-9d13-35d3dc280ce8"}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_0","type":"agent_message","text":"A process is a running instance of a program with its own memory space. A thread is a path of execution within a process. Threads in the same process share memory, which makes it easy to exchange data but means they need to coordinate when changing shared state.\n\nFor a small background job, pick a thread when the work mostly waits on I/O, such as fetching a URL, and needs to share data with the main program. Pick a separate process when the job needs isolation so you can stop or restart it independently, or when it does CPU-heavy work and your runtime limits parallel execution across threads."}}
+{"type":"turn.completed","usage":{"input_tokens":16198,"cached_input_tokens":13696,"cache_write_input_tokens":0,"output_tokens":124,"reasoning_output_tokens":0}}

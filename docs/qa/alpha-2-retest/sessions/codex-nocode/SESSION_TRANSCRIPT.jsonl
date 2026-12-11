@@ -1,0 +1,4 @@
+{"type":"thread.started","thread_id":"01a261b7-cb59-7db2-9eb9-91577093ba22"}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_0","type":"agent_message","text":"Use SQLite when the tool runs on one machine, the database can live on that machine’s local disk, and writes are infrequent or brief. It’s a good fit for a small dashboard or admin utility where a single database file keeps deployment and maintenance simple.\n\nUse PostgreSQL when multiple machines need to access the same database, concurrent writes are common, or you need database-level roles and permissions. Base the choice on how the tool is deployed and how often users write at the same time. A small team can still have a write-heavy workload."}}
+{"type":"turn.completed","usage":{"input_tokens":16153,"cached_input_tokens":13696,"cache_write_input_tokens":0,"output_tokens":113,"reasoning_output_tokens":0}}

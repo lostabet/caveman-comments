@@ -1,0 +1,1 @@
+In two short paragraphs, what is the difference between a hash table and a sorted list, and when would I pick each for looking up names in a small app? Do not write any files.

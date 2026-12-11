@@ -1,0 +1,1 @@
+In this project, `inventory.js` prints wrong totals per location and picks the wrong item as the largest stock. Fix that. Then add a `--low-stock N` option that lists the items whose quantity is below N, sorted from lowest to highest. Run it on `stock.csv` to check.

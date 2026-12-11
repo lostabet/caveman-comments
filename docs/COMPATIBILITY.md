@@ -9,6 +9,26 @@ Two hosts have recorded live tests of `0.1.0-alpha.1`: Claude Code and OpenAI Co
 (below). For every other agent, only the installer is tested: it writes and removes the right files. That does not show
 that the host reads those files or that a model follows the style, so treat those rows as "expected", not "proven".
 
+### Goal, requirements and maturity
+
+- **Ultimate goal:** consistently thorough, meaningful, technically accurate source-code documentation, written in an
+  entertaining cartoon caveman voice, from every agent in every session.
+- **Both requirements are mandatory.** A host passes only when its output meets the documentation requirement and the
+  voice requirement. Thorough documentation in plain English fails the voice requirement; a strong voice over thin
+  documentation fails the documentation requirement.
+- **The current alpha releases establish the foundation.** Both requirements are under active development.
+- **Current behavior varies between agents.** In the [acceptance test of the `0.1.0-alpha.2`
+  candidate](#fresh-session-acceptance-test-of-the-010-alpha2-candidate), Claude Code met both requirements in three
+  sessions, and OpenAI Codex documented every function but failed the voice requirement in two. Gemini CLI could not
+  be tested. A "Verified" cell below means a live session ran and is recorded; it does not mean that host's output
+  passed acceptance.
+- **Public claims reflect demonstrated capabilities.** This page records what was observed and labels everything else
+  "Expected" or "Untested".
+
+None of this weakens an acceptance criterion, waives a failure, authorizes the `0.1.0-alpha.2` release, or defers the
+work to fix what failed. The candidate's overall acceptance result is **FAIL**, and it stays that way until the
+failures are fixed and a new acceptance test passes.
+
 ## Host and operating system matrix
 
 Each cell uses one of four labels:
@@ -56,14 +76,58 @@ Notes:
 
 ### By install method
 
-| Method | Status |
-|---|---|
-| `install.py` | Automated tests on Linux; CI set up for Linux, macOS and Windows; live use with Claude Code at project scope |
-| `npx skills add lostabet/caveman-comments` | Verified from a local clone (`npx skills add <path>`): `add`, `list` and `remove` in project and user (`-g`) scope; live use with Claude Code and Codex. `update` does not update a local-path install (it prints the re-add command). From GitHub: `add`, `list`, `update`, `remove` verified in project scope |
-| Claude Code plugin | Verified from a local marketplace: validate, install, live use, uninstall. From GitHub (`claude plugin marketplace add lostabet/caveman-comments`): install, list, uninstall verified; cloned over SSH |
-| `install.py` together with `npx skills add` | Verified: no duplicate skill; each tool removes only what it put there (details below) |
-| Manual copy of `skills/caveman-comments/` | Expected: the same files `install.py` copies |
-| Release archive | Expected: the same files. No release has been installed in a recorded test |
+| Method | Status | Details |
+|---|---|---|
+| `install.py` | Verified | Automated tests on Linux; CI set up for Linux, macOS and Windows; live use with Claude Code at project scope |
+| `npx skills add lostabet/caveman-comments` | Verified | From a local clone (`npx skills add <path>`): `add`, `list` and `remove` in project and user (`-g`) scope; live use with Claude Code and Codex. `update` does not update a local-path install (it prints the re-add command). From GitHub over HTTPS: `add`, `list`, `update`, `remove` in project scope |
+| Claude Code plugin | Verified | From a local marketplace: validate, install, live use, uninstall. From GitHub (`claude plugin marketplace add lostabet/caveman-comments`): install, list, uninstall; cloned over SSH. The HTTPS form is untested |
+| `install.py` together with `npx skills add` | Verified | No duplicate skill; each tool removes only what it put there (details below) |
+| Manual copy of `skills/caveman-comments/` | Expected | The same files `install.py` copies |
+| Release archive | Untested | The same files, but no release archive has been installed in a recorded test |
+
+### Optional context injection
+
+Besides the skill, the product ships an optional script that repeats the skill's mandatory rules to the agent when a
+session starts (`SessionStart`), when a subagent starts (`SubagentStart`) and on every prompt (`UserPromptSubmit`). It
+only adds context: it does not inspect, block or change anything the agent writes. The owner approved exactly these
+three events ([ENFORCEMENT_GATE.md](ENFORCEMENT_GATE.md)); anything that inspects or blocks the agent's output after
+it writes (`PostToolUse` or `Stop` events) is deferred as a possible future option and is not shipped. Setup:
+[INSTALL.md](INSTALL.md).
+
+| Host | Status | Details |
+|---|---|---|
+| Claude Code, plugin | Verified (delivery only) | Included in the plugin. Three live Claude Code 2.1.339 sessions ran the session-start and per-prompt commands and received the rules; the subagent-start entry was not exercised. Output matched the sessions without them ([QA_HISTORY.md, Phase 15](QA_HISTORY.md#phase-15-cycle-3-acceptance-test-skill-only-and-claude-code-plugin)) |
+| Claude Code, `install.py` | Expected | Opt-in flag for `--agent claude` only. Automated tests cover adding and removing the entries; no live session has run them |
+| OpenAI Codex | Untested | Manual setup only. Codex CLI 0.166.0 gives plugins no way to add these entries, and the user must trust them in Codex first |
+| Other hosts | Not supported | Only the skill and the always-on rule |
+
+Of the live sessions recorded on this page, only the three plugin sessions of the cycle 3 test ran with this script; all
+the others ran before it existed, so none of their results comes from it.
+
+## Install methods from the public repository
+
+This table answers one question: can someone with no access to this repository beyond the public GitHub page
+install the skill? Each cell uses one of four labels:
+
+- **Verified:** a recorded run worked.
+- **Failed:** a recorded run was tried and did not work.
+- **Expected:** it should work for a documented reason, but no run is recorded.
+- **Untested:** nothing is recorded.
+
+| Install method and source | Status | Evidence or reason |
+|---|---|---|
+| `npx skills add lostabet/caveman-comments`, from GitHub over HTTPS, project scope | Verified | [from-github-log.txt](qa/standard-distribution/from-github-log.txt): cloned from `https://github.com/...` in an empty home folder; `add`, `list`, `update`, `remove` |
+| `npx skills add lostabet/caveman-comments -g`, from GitHub, user scope | Expected | User scope was verified from a local clone, and project scope from GitHub; this pairing has no recorded run |
+| Claude Code plugin, `owner/repo` form, machine with a GitHub SSH key | Verified | Same log: Claude Code cloned the repository over SSH; install, list, uninstall |
+| Claude Code plugin, `owner/repo` form, machine without a GitHub SSH key | Untested | Our run used SSH; whether Claude Code falls back to HTTPS when SSH fails was not observed |
+| Claude Code plugin, `https://github.com/lostabet/caveman-comments.git` form | Expected | Claude Code accepts a git URL as a marketplace source, and a public HTTPS clone needs no credentials; no recorded run |
+| Release archive download | Untested | No release archive has been installed in a recorded test |
+| `git clone https://github.com/lostabet/caveman-comments`, then `install.py` or a manual copy | Expected | Public HTTPS clone; `install.py` and a copy without `.git` are covered by the automated tests |
+| Live session after a GitHub install (any host) | Untested | Live sessions ran only on installs from a local clone or marketplace |
+| Gemini CLI live session after `npx skills add` | Failed | The account was refused with `IneligibleTierError` before the model ran ([error](qa/standard-distribution/04-gemini-npx-error.txt)) |
+
+Offline methods (manual copy, `install.py` from a downloaded archive or clone) use no network and no credentials at
+all once the files are on the machine.
 
 ## Live test: Claude Code
 
@@ -441,6 +505,71 @@ What was observed:
 
 Passing automated tests does not establish that the voice, the depth or the use of `Ug` is what the Creative Director
 wants. One session per host and install method, one operating system.
+
+## Fresh-session acceptance test of the `0.1.0-alpha.2` candidate
+
+Run on 2026-12-10 under WSL2 against commit `3441a9e`. The full results are in
+[QA_HISTORY.md](QA_HISTORY.md#phase-13-fresh-session-acceptance-test-of-the-010-alpha2-candidate) and the evidence in
+[docs/qa/alpha-2/](qa/alpha-2/README.md).
+
+- **Public install with no credentials:** verified. `npx skills add lostabet/caveman-comments` and the Claude Code
+  plugin both installed over HTTPS with SSH blocked and no GitHub login. The plugin cache held only `SKILL.md` and
+  `references/style.md`.
+- **Claude Code** (`claude-opus-5-5`, three sessions, `npx skills add` and plugin): the skill was used each time. The
+  documentation was thorough, the caveman voice was strong, and all 15 `Ug` uses addressed the developer.
+- **OpenAI Codex** (CLI 0.166.0, two sessions, `npx skills add`): Codex read the skill each time and documented every
+  function, but the voice was weak or missing. `disk_alert.sh` reads as plain English. **This fails the voice
+  requirement.**
+- **Gemini CLI:** could not start (`IneligibleTierError`). Still untested.
+
+Overall acceptance for this candidate: **FAIL**.
+
+## Codex and consistency retest of the `0.1.0-alpha.2` candidate
+
+Run on 2026-12-10 under WSL2 against commit `610a5e4`, with project-scope `npx skills add` installs. The
+sessions had only the skill's instructions; nothing else checked their output. Full results: [QA_HISTORY.md](QA_HISTORY.md#phase-14-codex-and-consistency-retest-of-the-010-alpha2-candidate).
+Evidence: [docs/qa/alpha-2-retest/](qa/alpha-2-retest/README.md).
+
+- **OpenAI Codex** (CLI 0.166.0, three code sessions and one no-code session): the caveman voice now holds in Python,
+  JavaScript, HTML and CSS. Codex used no `Ug` and documented less deeply than Claude on the same task.
+- **Claude Code** (2.1.339, `claude-opus-5-5`, two code sessions and one no-code session): thorough documentation,
+  strong voice, correct `Ug`.
+- **No-code chat:** both agents answered in normal English and wrote no files.
+
+Overall acceptance for this candidate: **FAIL** (agents are not yet consistent in `Ug` use and documentation depth).
+
+## Cycle 3 acceptance test of the `0.1.0-alpha.2` candidate
+
+Run on 2026-12-10 under WSL2 against commit `f12159f`. Codex and Claude Code each ran with a project-scope
+`npx skills add` install; Claude Code also ran with the plugin installed from the candidate branch, which adds reminder
+text at session start and with each prompt. Full results: [QA_HISTORY.md](QA_HISTORY.md#phase-15-cycle-3-acceptance-test-skill-only-and-claude-code-plugin).
+Evidence: [docs/qa/alpha-2-cycle3/](qa/alpha-2-cycle3/README.md).
+
+- **OpenAI Codex** (CLI 0.166.0, two code sessions and one no-code session): documents every function and states
+  destructive steps, and now uses `Ug` correctly, but about a quarter as deeply as Claude, in mostly terse English.
+- **Claude Code** (2.1.339, `claude-opus-5-5`, four code sessions and two no-code sessions): thorough, child-readable
+  documentation and correct `Ug`, but in simplified English with little caveman character. The plugin delivered its
+  reminder text in all three plugin sessions; output matched the skill-only sessions.
+- **No-code chat:** all three setups answered in normal English and wrote no files.
+
+Overall acceptance for this candidate: **FAIL** (voice not entertaining on either agent; Codex documentation depth).
+
+## Cycle 4 acceptance test of the `0.1.0-alpha.2` candidate
+
+Run on 2026-12-11 under WSL2 against commit `24c140d`, with the compact `SKILL.md` and the plugin now adding the whole
+skill text at session start. Setups as in cycle 3. Full results: [QA_HISTORY.md](QA_HISTORY.md#phase-16-cycle-4-acceptance-test-compact-skill-and-full-skill-injection).
+Evidence: [docs/qa/alpha-2-cycle4/](qa/alpha-2-cycle4/README.md).
+
+- **OpenAI Codex** (CLI 0.166.0, two code sessions and one no-code session): working programs, every destructive
+  step stated, correct `Ug`, but about a fifth as deeply documented as Claude, in mostly plain English.
+- **Claude Code** (2.1.339, `claude-opus-5-5`, four code sessions and two no-code sessions): thorough documentation and
+  correct `Ug`, in simplified English with little caveman character. The plugin delivered the full skill in all three
+  plugin sessions; output matched the skill-only sessions. One plugin-session program loses a stray `.0` copy that its
+  comment says is safe, and both `todo.js` files state a wrong minimum Node.js version.
+- **No-code chat:** all three setups answered in normal English and wrote no files.
+
+Overall acceptance for this candidate: **FAIL** (voice not entertaining on either agent; Codex documentation depth;
+comment accuracy).
 
 ## Agents
 
