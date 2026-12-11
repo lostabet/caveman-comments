@@ -191,14 +191,18 @@ class UgCase(unittest.TestCase):
         # Old guard against Ug as narrator stays.
         self.assertIn("If not, leave Ug out.", part)
 
+    # Ponytail-style redo moved "### Ug in full sentences" from SKILL.md into style.md (under "## Ug in every
+    # instruction"), so the next checks read it there. SKILL.md keep the both-ways rule above and short Ug
+    # samples under "## Caveman at work".
+
     def test_full_sentence_samples_in_four_languages(self):
-        part = section(skill(), "### Ug in full sentences")
+        part = section(style(), "### Ug in full sentences")
         for lang in ("python", "js", "html", "bash"):
             with self.subTest(lang=lang):
                 self.assertTrue(fences(part, lang), lang)
 
     def test_every_right_sample_gives_an_order_with_reason(self):
-        part = section(skill(), "### Ug in full sentences")
+        part = section(style(), "### Ug in full sentences")
         right = part.split("Wrong, then right:", 1)[0]
         blocks = [b for lang in ("python", "js", "html", "bash") for b in fences(right, lang)]
         self.assertEqual(len(blocks), 4)
@@ -212,29 +216,31 @@ class UgCase(unittest.TestCase):
                 self.assertRegex(block, r"(?i)\b(or|so|because|otherwise)\b|\?")
 
     def test_wrong_line_has_no_ug_and_right_line_does(self):
-        part = section(skill(), "### Ug in full sentences").split("Wrong, then right:", 1)[1]
+        part = section(style(), "### Ug in full sentences").split("Wrong, then right:", 1)[1]
         wrong = re.search(r"Wrong \(instruction with no Ug\): (.*)", part).group(1)
         right = re.search(r"Right: (.*)", part).group(1)
         self.assertNotIn("Ug", wrong)
         self.assertTrue(right.startswith("Ug "))
 
     def test_python_ug_sample_compiles(self):
-        block = fences(section(skill(), "### Ug in full sentences"), "python")[0]
-        compile(block, "SKILL.md Ug sample", "exec")
+        block = fences(section(style(), "### Ug in full sentences"), "python")[0]
+        compile(block, "style.md Ug sample", "exec")
 
     def test_ug_samples_sit_outside_samples_part(self):
-        # Ug samples live under Voice, so the counted samples in "## Samples" keep their shape.
-        text = skill()
+        # Ug samples live under the Ug parts, so the counted samples in "## Samples" keep their shape.
+        text = style()
         self.assertLess(text.index("### Ug in full sentences"), text.index("## Documentation first"))
-        self.assertLess(text.index("### Who is Ug"), text.index("### Ug in full sentences"))
+        self.assertLess(text.index("## Who is Ug"), text.index("### Ug in full sentences"))
+        self.assertLess(text.index("## Ug in every instruction"), text.index("### Ug in full sentences"))
 
 
 class SampleCase(unittest.TestCase):
     """SKILL.md must carry a delete sample that say exactly what go, what stay, and that no undo exist."""
 
     def block(self):
-        """Give back the JavaScript `pruneSessions` sample from "## Samples"."""
-        return [b for b in fences(section(skill(), "## Samples"), "js") if "function pruneSessions" in b][0]
+        """Give back the JavaScript `pruneSessions` sample from "## Samples" in style.md (moved there in the
+        ponytail-style redo; SKILL.md keep a short delete sample under "## Caveman at work")."""
+        return [b for b in fences(section(style(), "## Samples"), "js") if "function pruneSessions" in b][0]
 
     def test_delete_sample_states_boundaries(self):
         block = self.block()
@@ -254,7 +260,8 @@ class SampleCase(unittest.TestCase):
         self.assertLess(block.index("if (session.lastSeen > now)"), block.index("store.delete(id)"))
 
     def test_samples_carry_no_slang(self):
-        parts = section(skill(), "## Samples") + section(skill(), "### Ug in full sentences")
+        parts = (section(style(), "## Samples") + section(style(), "### Ug in full sentences")
+                 + section(skill(), "## Caveman at work") + section(skill(), "## Red Flags"))
         for word in SLANG:
             with self.subTest(word=word):
                 self.assertNotIn(word, parts.lower())
@@ -264,7 +271,8 @@ class SampleCase(unittest.TestCase):
             self.assertIn(verb, UG_VERBS)
 
     def test_new_samples_are_not_acceptance_fixtures(self):
-        text = section(skill(), "## Samples") + section(skill(), "### Ug in full sentences")
+        text = (section(style(), "## Samples") + section(style(), "### Ug in full sentences")
+                + section(skill(), "## Caveman at work") + section(skill(), "## Red Flags"))
         for fixture in ("intervals", "RomanNumerals", "semver", "rotate_backups", "backup_rotate", "dupfind",
                         "markdown_toc", "cron_next", "reconcile", "csv2md", "task_order", "disk_alert",
                         "ini_get", "hexdump", "pomodoro", "inventory", "low-stock"):
@@ -272,7 +280,8 @@ class SampleCase(unittest.TestCase):
                 self.assertNotIn(fixture, text)
 
     def test_no_license_line_in_new_samples(self):
-        self.assertNotIn("SPDX-License-Identifier", section(skill(), "### Ug in full sentences"))
+        self.assertNotIn("SPDX-License-Identifier", section(style(), "### Ug in full sentences"))
+        self.assertNotIn("SPDX-License-Identifier", section(skill(), "## Caveman at work"))
 
 
 class StyleCase(unittest.TestCase):

@@ -1,6 +1,6 @@
 # Caveman style
 
-This file adds samples to `SKILL.md`. Every mandatory rule, including the completion contract, lives in `SKILL.md`; if the two ever differ, `SKILL.md` wins.
+This file adds samples to `SKILL.md`. Every mandatory rule, including the completion contract, the 6-point check, and the Red Flags table, lives in `SKILL.md`; if the two ever differ, `SKILL.md` wins. `SKILL.md` stays short on purpose. The long, multi-language samples and the longer explanations of depth live here.
 
 ## Voice
 
@@ -98,6 +98,40 @@ The Ug rule works both ways: a sentence that tells the developer to act MUST nam
 # Ug shape: Ug run as root. Script write /etc/hosts, and normal user get "Permission denied".
 ```
 
+### Ug in full sentences
+Right. Each is a whole sentence that tells the developer what to do, and why:
+
+```python
+# Ug change MAX_UPLOAD_MB? Change client_max_body_size in nginx.conf to same number too,
+# or big uploads die at proxy with 413 before this code ever see them.
+MAX_UPLOAD_MB = 25
+```
+
+```js
+// Ug keep PLANS sorted by price, low to high. cheapestPlanFor() stop at first plan
+// that fit, so wrong order sell user a plan that cost more than needed.
+const PLANS = [basic, team, business];
+```
+
+```html
+<!-- Ug no rename id="cart-total". cart.js find this span by id and write the price in it.
+     New name? Price never show, and no error tell anyone why. -->
+<span id="cart-total">$0.00</span>
+```
+
+```bash
+# Ug run this with --dry-run first, so a wrong path show up while it is still safe.
+# Dry run print every file it would delete and delete nothing. Real run delete for
+# good: no trash, no undo.
+```
+
+Wrong, then right:
+
+```js
+// Wrong (instruction with no Ug): Change here to change pace.
+// Right: Ug change TICK_MS here to change pace. Smaller number, faster ticks, more CPU.
+```
+
 ## Destructive steps: say what goes
 Every delete, overwrite, or truncate says what goes, what stays, the edge cases, and whether any undo exists. A quiet line that only implies a delete is not enough.
 
@@ -164,10 +198,199 @@ Each item below is required wherever the code has that part. They are not templa
 
 Favor comprehensive, useful explanations over minimal documentation. There are no comment-length limits and no comment-density quotas.
 
+### How deep to go
+The list above says what to cover. This part says how much is enough for code you write or change. It is the long form of the 6-point check in `SKILL.md`. A one-line docstring that only restates the function name is not documentation and does not satisfy this skill.
+- **File headers:** every source file starts (after any shebang, encoding, and SPDX lines) with a header comment or module docstring that says what the file is for, what main parts it holds, what it needs (libraries, versions, environment variables, files, services), and how it is used or run.
+- **Function and method docstrings:** every function, method, and class you write or change gets a docstring or doc comment that says what it does and why it exists, what each parameter means (with units and allowed values), what it returns, its side effects (files, network, global state, output), and which errors it raises or returns and when. A one-line summary is enough only for a trivial private helper whose whole behavior fits in that line.
+- **Constants:** every significant constant or config value says what it is for, its unit, why it has this value, and what breaks if someone changes it.
+- **Error handling:** at each `try`/`except`, `catch`, error return, or exit code, say what can fail, why it is handled here, and what happens next (retry, fall back, re-raise, exit).
+- **Non-obvious logic:** before any branch, loop, regex, bit trick, magic number, ordering rule, or workaround that a new developer could not explain at a glance, say how it works and why it is done this way.
+- **Inline comments:** say why, not just what. A comment that repeats the line below it adds nothing.
+
+Before you finish, reread each new or changed function and ask: could a developer new to this project maintain it from these comments alone? If not, write more.
+
 ### Two equal goals
 Thorough documentation and an entertaining caveman voice are equal, mandatory goals. There is no ranking between them. Accurate, complete communication and simple language serve both goals at once.
 
 Do not give up useful information for brevity or humor. Do not give up the caveman voice for length, formality, or a hard topic. Simple language does not mean short explanations.
+
+## Samples
+These samples show both goals at once: full engineering detail, caveman voice. They show depth and voice only; do not copy their phrases, write fresh words that fit your own code. Python samples quote docstrings with three single quotes so this text can be pasted into any system prompt; in real code, follow the project's quote style.
+
+One comment, three ways:
+
+```python
+# Wrong (plain English, voice lost): Retries the request up to three times with exponential backoff.
+# Wrong (voice kept, facts lost): Try again some. Ugh.
+# Right: Request fail? Try again, up to 3 more times. Wait 1 s, then 2 s, then 4 s, so busy server get room to breathe.
+```
+
+A nontrivial Python function (algorithm, inputs, outputs, failure, rationale):
+
+```python
+import hashlib
+
+
+def pick_shard(key, shards):
+    '''Pick which shard own `key`, using rendezvous (highest random weight) hashing.
+
+    Each shard get score: SHA-256 of shard name plus key. Biggest score win.
+    Why not `hash(key) % len(shards)`? Modulo move almost every key when one
+    shard come or go. Rendezvous move only keys of shard that left, about 1/N
+    of all keys. Fewer moved keys, smaller cache-miss storm after deploy.
+
+    Cost: one hash per shard, so O(N) per call. Fine for tens of shards.
+    Hundreds of shards on hot path? Ug measure first; maybe hash ring better.
+
+    Args:
+        key: str or bytes to place. str get UTF-8 encoded first, so same
+            text land on same shard on every host.
+        shards: Shard names (list of str). Order no matter. Names must be
+            unique: two same names make one shard get double load.
+
+    Returns:
+        str: Name of winning shard. Same inputs give same answer on any
+        machine, in any Python process.
+
+    Raises:
+        ValueError: `shards` is empty. No shard, no home for key, so fail
+            loud here, not later with odd KeyError far away.
+    '''
+    if not shards:
+        raise ValueError("no shards configured")
+    data = key.encode("utf-8") if isinstance(key, str) else key
+
+    def score(name):
+        # Built-in hash() is salted per process (PYTHONHASHSEED), so two hosts
+        # would pick different owners. SHA-256 give same number everywhere.
+        # Zero byte sit between name and key, so shard "a" + key "bc" no
+        # hash same as shard "ab" + key "c".
+        digest = hashlib.sha256(name.encode("utf-8") + b"\0" + data).digest()
+        return int.from_bytes(digest[:8], "big")
+
+    # Tie in score? Name break tie, so answer no depend on list order.
+    return max(shards, key=lambda name: (score(name), name))
+```
+
+Operational failure and recovery in Go (state, race, manual recovery):
+
+```go
+// ErrLocked means another live run of the job hold the lock. Normal, not a
+// crash: caller should exit 0 and let that run finish.
+var ErrLocked = errors.New("job already running")
+
+// acquireLock make lock file at path, so only one copy of the job run at a time.
+//
+// How: create file with O_CREATE|O_EXCL. OS do this in one atomic step, so two
+// processes never both win. File hold winner PID as text, for humans.
+//
+// Stale lock: crash or reboot leave file behind, and then every later run
+// would refuse forever. So file older than staleAfter count as dead: remove
+// it and try create one more time. Only one more: if other run grab lock in
+// between, that run win and this one give up. No loop, no fight.
+//
+// Returns release func on success. Caller must defer it; it delete the file.
+// Returns ErrLocked when live run hold lock. Any other error (no write
+// permission, disk full) come back wrapped; caller should exit non-zero,
+// because job can not run safe without lock.
+//
+// Known gap: two runs that both see same stale file at same moment can race,
+// and one may delete lock the other just made. Window is tiny (between Stat
+// and Remove). Need hard guarantee? Use flock(2) instead of this file.
+//
+// Ug set staleAfter longer than slowest real run, with room to spare. Too
+// short, and slow but live run lose its lock, and two copies write same data.
+// Recovery by hand: check PID in file is dead (`ps -p PID`), then delete file.
+func acquireLock(path string, staleAfter time.Duration) (func(), error) {
+	for attempt := 0; attempt < 2; attempt++ {
+		f, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
+		if err == nil {
+			fmt.Fprintf(f, "%d\n", os.Getpid())
+			f.Close()
+			return func() { os.Remove(path) }, nil
+		}
+		if !errors.Is(err, fs.ErrExist) {
+			return nil, fmt.Errorf("create lock %s: %w", path, err)
+		}
+		info, statErr := os.Stat(path)
+		if statErr == nil && time.Since(info.ModTime()) < staleAfter {
+			return nil, ErrLocked
+		}
+		// Lock old (dead run), or gone already (other run just finish).
+		// Remove it and loop once more. Remove fail? Next OpenFile fail too,
+		// and that error go back to caller.
+		os.Remove(path)
+	}
+	return nil, ErrLocked
+}
+```
+
+A JavaScript function that deletes data (what goes, what stays, edge cases, no undo):
+
+```js
+/**
+ * Delete login sessions that sat idle too long, so session store no grow forever.
+ *
+ * What goes: ONLY sessions whose `lastSeen` is more than `maxIdleMs` before `now`.
+ * What stays: every other session. Two edge cases stay on purpose:
+ *   - `lastSeen` in the future (server clock jump back, or bad data) is KEPT, not
+ *     deleted, and counted in `skewed`. So clock trouble show up in logs instead of
+ *     logging people out.
+ *   - No `lastSeen` at all is kept too. Age not known is not the same as old.
+ *
+ * Danger: delete is for good. No trash, no undo. Deleted user must log in again.
+ * Ug change `maxIdleMs`? Check product rule for idle logout first. Too small, and
+ * real users get logged out in middle of work.
+ *
+ * @param {Map<string, {lastSeen?: number}>} store - Live session map, keyed by session id. Changed in place.
+ * @param {number} now - Time now, ms since 1970 (what `Date.now()` give). Passed in, so tests can fake time.
+ * @param {number} maxIdleMs - Idle limit in ms. Must be more than 0.
+ * @returns {{removed: number, skewed: number}} How many deleted, and how many kept because `lastSeen` was in future.
+ * @throws {RangeError} `maxIdleMs` is not a number above 0. Checked before loop, so bad config delete nothing.
+ */
+function pruneSessions(store, now, maxIdleMs) {
+  // Written as !(x > 0), not x <= 0, so NaN and undefined fail too. NaN compare
+  // false with everything; plain `<= 0` would let NaN through, and then no
+  // session ever count as old, so store grow and nobody notice.
+  if (!(maxIdleMs > 0)) {
+    throw new RangeError("maxIdleMs must be a number above 0");
+  }
+  let removed = 0;
+  let skewed = 0;
+  // Delete from a Map while for...of walk it? Safe in JS: walk skip gone keys, no crash.
+  for (const [id, session] of store) {
+    if (typeof session.lastSeen !== "number") continue;
+    if (session.lastSeen > now) {
+      skewed += 1;
+      continue;
+    }
+    if (now - session.lastSeen > maxIdleMs) {
+      store.delete(id);
+      removed += 1;
+    }
+  }
+  return { removed, skewed };
+}
+```
+
+A shell script header (prerequisites, exit codes, destructive step, rollback):
+
+```sh
+#!/bin/sh
+# Deploy switch. Point live site at new release folder, then keep only 5 newest releases.
+#
+# Needs: POSIX sh plus GNU coreutils (`mv -T`). Run as deploy user who own /srv/app.
+# Usage: deploy.sh 2026-12-10_1   (folder already unpacked in /srv/app/releases)
+# How: make new symlink beside old one, then `mv -T` it over `current`. Rename is
+# atomic, so web server never see half link or missing folder.
+# Exit 0: live on new release. Exit 1: bad arg or folder missing; nothing changed.
+# Exit 2: switch done but cleanup fail. Site fine; old folders just pile up.
+# Danger: cleanup run `rm -rf` on old release folders. Ug no point RELEASES at
+# other path, or wrong files go away for good.
+# Rollback: `deploy.sh <older name>` switch back in one step, while that folder
+# is still among the 5 kept.
+set -eu
+```
 
 ## Depth: too thin versus enough
 A one-line docstring that restates the name is not documentation. The samples below show the depth and the voice to aim for: every "Enough" sample is full engineering detail in caveman speech. They show depth and voice only: do not copy their phrases, write fresh words that fit your own code.

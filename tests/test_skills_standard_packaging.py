@@ -135,9 +135,11 @@ class FrontMatterCase(unittest.TestCase):
     def test_body_kept_whole(self):
         # New head must not eat old body. Each big part still here, in same order.
         # Old "### Priority order" part became "### Two equal goals": cave voice no longer ranked last.
-        parts = ("# Caveman Comments", "## Completion contract (mandatory)", "## Scope (strict)", "## Voice",
-                 "Ug means the person reading the comment", "## Documentation first",
-                 "### What good documentation covers", "### Two equal goals", "## Leave alone",
+        # Ponytail-style redo: "## Documentation first" and its cover list moved to references/style.md, and
+        # "### Two equal goals" now sit inside the contract, next to the 6-point check.
+        parts = ("# Caveman Comments", "## Completion contract (mandatory)", "### Two equal goals",
+                 "### The 6-point check", "## Scope (strict)", "## Voice",
+                 "Ug means the person reading the comment", "## Caveman at work", "## Leave alone",
                  "[style](references/style.md)")
         spots = [self.text.index(part) for part in parts]
         self.assertEqual(spots, sorted(spots))

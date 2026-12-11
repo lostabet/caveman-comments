@@ -46,17 +46,23 @@ def fences(text, lang):
 
 
 class DepthCase(unittest.TestCase):
-    """Documentation First must say how deep to go, not only what to cover."""
+    """Documentation First must say how deep to go, not only what to cover.
+
+    Ponytail-style redo cut SKILL.md to a short core: its 6-point check is the short form, and the long
+    "How deep to go" part now live in style.md beside the cover list. So depth checks read style.md,
+    and `tests/test_skill_text.py` guard the 6-point check in SKILL.md.
+    """
 
     def test_skill_has_depth_part_in_right_spot(self):
-        text = read("SKILL.md")
+        text = read("references", "style.md")
         # Depth part sits after the cover list and before the two-equal-goals part.
         spots = [text.index(h) for h in ("### What good documentation covers", "### How deep to go",
                                          "### Two equal goals")]
         self.assertEqual(spots, sorted(spots))
+        self.assertIn("### The 6-point check", read("SKILL.md"))
 
     def test_each_depth_area_is_spelled_out(self):
-        text = read("SKILL.md")
+        text = read("references", "style.md")
         part = text.split("### How deep to go", 1)[1].split("### Two equal goals", 1)[0]
         for label in ("**File headers:**", "**Function and method docstrings:**", "**Constants:**",
                       "**Error handling:**", "**Non-obvious logic:**", "**Inline comments:**"):
@@ -113,7 +119,9 @@ class UgCase(unittest.TestCase):
 
     def test_who_is_ug_sits_under_voice(self):
         text = read("SKILL.md")
-        spots = [text.index(h) for h in ("## Voice", "### Who is Ug", "## Documentation first")]
+        # "## Documentation first" left SKILL.md in the ponytail-style redo; next part after Voice is now
+        # "## Caveman at work".
+        spots = [text.index(h) for h in ("## Voice", "### Who is Ug", "## Caveman at work")]
         self.assertEqual(spots, sorted(spots))
 
     def test_style_has_right_and_wrong_ug(self):

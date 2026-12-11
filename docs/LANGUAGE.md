@@ -66,22 +66,35 @@ humor, and the caveman voice is never given up for length or formality. A comple
 skill, and so does a funny comment with missing facts.
 
 The contract applies automatically to code the agent writes, modifies, fixes or refactors, even when the request does
-not mention comments or documentation. It lists what must be documented wherever it applies: modules and files,
-functions and classes, inputs, outputs, side effects, failure modes, destructive boundaries, state, constants and
-units, algorithms, rationale, configuration, dependencies, assumptions, recovery, maintenance, and the particular needs
-of HTML, CSS and shell scripts. Destructive boundaries means every step that deletes, overwrites or truncates data must
-say exactly what goes and what stays, including edge cases such as future dates or missing fields, and whether any
-undo exists; a line that only implies a delete is not enough. Before reporting the work as done, the agent is asked to
-reread every new or modified source file and fix any missing documentation, unstated destructive steps, or lapses in
-voice and `Ug` use. There are no quotas, and "the code is self-documenting" is not an accepted reason to skip
-documentation.
+not mention comments or documentation. Before reporting the work as done, the agent rereads every new or modified
+source file and walks a mandatory 6-point check, fixing every gap in the file itself:
+
+1. File, run, exit codes: a header with purpose, main parts, dependencies, how to run it, and every exit code or output.
+2. Every function contract: purpose, parameters with units and allowed values, return value, side effects, and errors.
+3. Constants and units: purpose, unit, why this value, and what breaks if it changes.
+4. Destructive boundaries: every step that deletes, overwrites or truncates data must say exactly what goes and what
+   stays, including edge cases such as future dates or missing fields, and whether any undo exists; a line that only
+   implies a delete is not enough.
+5. Tricky logic, edge cases, known limits: how and why, and the limits even small files have (races between check and
+   act, hard links, empty or huge input, clock jumps).
+6. Voice and `Ug` self-check: no formal English, no slang, one steady voice, and `Ug` in every instruction.
+
+There are no quotas, and "the code is self-documenting" is not an accepted reason to skip documentation.
+
+A Red Flags table lists the excuses that produced failing comments in the `0.1.0-alpha.2` cycle 3 acceptance test and
+what is true instead: "simple file, a short header is enough", "drop the articles and it sounds like a caveman" (that
+is robot English, not caveman), "the code already shows what gets deleted", and "the instruction reads fine without
+Ug".
 
 Simple language does not mean short explanations. Each sentence should be easy enough for a five-year-old to follow,
 so a hard idea gets more short sentences, not fewer facts. Opaque slang and idioms ("mean squat", "ballpark") fail
 the voice goal the same way formal English does.
 
-`SKILL.md` holds every mandatory rule on its own, including short worked samples in Python, JavaScript, HTML, Go and
-shell. `style.md` only adds more samples, and `SKILL.md` says when to read which part of it.
+`SKILL.md` is a short core of about 110 lines. It opens with a Caveman persona (a funny cartoon caveman who is also a
+careful engineer, explaining the code to `Ug` so a five-year-old could follow) and holds every mandatory rule on its
+own, with three short samples in Python, shell and JavaScript. `style.md` adds the long worked samples (Python, Go,
+JavaScript, shell), the full-sentence `Ug` samples, and the longer depth guidance, and `SKILL.md` says when to read
+which part of it.
 
 ## The creative instructions
 
