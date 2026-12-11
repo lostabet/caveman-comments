@@ -21,9 +21,9 @@ permission the user will be asked for. Anything not named stays forbidden.
 Approved and shipped (Option 1):
 
 - `hooks/hooks.json` and `hooks/caveman_comments_context.py`, a Python 3.9+ standard-library script. On
-  `SessionStart` and `SubagentStart` it adds the "Completion contract (mandatory)" part of `SKILL.md`; on
-  `UserPromptSubmit` it adds the skill's one-paragraph description. It reads `SKILL.md` each time, so it never holds a
-  second copy of the rules. It prints nothing where the project's `.caveman.json` says `"enabled": false`.
+  `SessionStart` and `SubagentStart` it adds the full body of `SKILL.md` (front matter removed) wrapped in
+  `<EXTREMELY_IMPORTANT>` tags; on `UserPromptSubmit` it adds a short reminder of the persona and both mandatory
+  goals. It reads `SKILL.md` each time, so it never holds a second copy of the rules. It prints nothing where the project's `.caveman.json` says `"enabled": false`.
 - The same three hooks inline in `.claude-plugin/marketplace.json`, because the marketplace copies only the skill
   folder into Claude Code's plugin cache (see [INSTALL.md](INSTALL.md#context-hooks)).
 - `install.py --hooks` (Claude Code only, opt-in) and a documented manual setup for Codex.

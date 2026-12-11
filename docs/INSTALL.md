@@ -188,9 +188,9 @@ repeat the rules at three moments. They were approved by the owner as Option 1 i
 
 | Event | What is added to the agent's context |
 |---|---|
-| `SessionStart` (start, resume, clear, compact) | The "Completion contract (mandatory)" part of `SKILL.md`: thorough documentation and the child-readable caveman voice with Ug, both mandatory |
+| `SessionStart` (start, resume, clear, compact) | The full body of `SKILL.md` (everything after its YAML front matter), wrapped in `<EXTREMELY_IMPORTANT>` tags: persona, completion contract, 6-point check, Red Flags, scope, voice and samples |
 | `SubagentStart` | The same text, because a subagent does not see the main conversation |
-| `UserPromptSubmit` | The skill's one-paragraph description, so each turn costs few tokens |
+| `UserPromptSubmit` | A short reminder (under 1,500 characters): you are Caveman, thorough documentation and the child-readable caveman voice with Ug are both mandatory, run the 6-point check, chat and standalone docs stay in normal English. Short so each turn costs few tokens |
 
 What they do not do: they never block a prompt or a turn, never check or change your files, and make no network
 call. A checker that runs after the agent writes (`PostToolUse` or `Stop`) is deferred and not shipped.

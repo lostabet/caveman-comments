@@ -8,7 +8,7 @@ three things happen:
     - SubagentStart: helper agent start. Helper does not see main chat, so it need rules too.
     - UserPromptSubmit: user send a message.
 
-Each time, this file read the real `SKILL.md`, cut out the right part, and print one line of
+Each time, this file read the real `SKILL.md`, cut off its front matter, and print one line of
 JSON on stdout:
     {"hookSpecificOutput": {"hookEventName": EVENT, "additionalContext": TEXT}}
 Host put TEXT in front of the model as extra context. That is all. It add words. It does NOT
@@ -17,13 +17,20 @@ this kind of hook (Option 1 in `docs/ENFORCEMENT_GATE.md`). A `PostToolUse` or `
 is NOT approved. Ug no add one here.
 
 Which text for which event:
-    - SessionStart and SubagentStart get the long text: the whole "Completion contract
-      (mandatory)" part of `SKILL.md` (both mandatory goals: thorough documentation, and
-      funny caveman voice a five-year-old can follow, with Ug in every instruction).
-    - UserPromptSubmit get the short text: the `description:` line from the head of
-      `SKILL.md`. Short, because this one run on EVERY user message, and long text there
-      cost many tokens each turn.
-Text come from `SKILL.md` each run, never from a copy here, so skill and hook never drift.
+    - SessionStart and SubagentStart get the long text: the WHOLE body of `SKILL.md` (all of
+      it after the YAML front matter: persona, completion contract, 6-point check, Red Flags,
+      scope, voice, samples, leave-alone list), wrapped in `<EXTREMELY_IMPORTANT>` and
+      `</EXTREMELY_IMPORTANT>` tags. Same trick superpowers and ponytail plugins use: big loud
+      tag tell model these words beat its own habits. Why whole body, not one part? Contract
+      part alone leave out the voice grammar, the Red Flags and the samples, and the model
+      need those to write the voice right without first going to read the file. Body is small (a few KiB), and these two events fire only a few times a session.
+    - UserPromptSubmit get the short text: `PROMPT_TEXT` below, a punchy persona line plus
+      the two mandatory goals (thorough docs, caveman voice with Ug) in a few sentences.
+      Short, because this one run on EVERY user message, and long text there cost many
+      tokens each turn.
+Long text come from `SKILL.md` each run, never from a copy here, so skill and hook never drift.
+Short text live here, but hook still read `SKILL.md` first and stay quiet when it is missing
+or broken, so a broken install act the same for all three events.
 
 How to run (host do it; Ug can run it by hand to test):
     python3 caveman_comments_context.py EVENT [--skill PATH_TO_SKILL_MD] < payload.json
@@ -59,14 +66,22 @@ import sys
 # the order they show up in `hooks/hooks.json` and the marketplace entry.
 EVENTS = ("SessionStart", "SubagentStart", "UserPromptSubmit")
 
-# Head line and stop line of the long text in `SKILL.md`. Long text is from START up to (not
-# including) END. Ug rename either one in `SKILL.md`? Rename here and in `INLINE_PROGRAM` too,
-# or hook find nothing and inject nothing (it say why on stderr).
+# Two marker lines that MUST sit in the body, START first, END after it. Hook no cut on them
+# any more (whole body go out). They are a sanity check: body without them is not our skill,
+# or a half-written file, so hook inject nothing and say why on stderr. Better no rules than
+# wrong rules. Ug rename either one in `SKILL.md`? Rename here and in `INLINE_PROGRAM` too, or
+# hook go quiet.
 SECTION_START = "## Completion contract (mandatory)"
 SECTION_END = "**Apply it automatically.**"
 
-# Front matter key that hold the short text. `SKILL.md` head is YAML between `---` lines.
-DESCRIPTION_KEY = "description: "
+# Line that open and close the YAML front matter at the very top of `SKILL.md`. Front matter
+# is for skill loaders (name, description, license), not for the model, so hook cut it off.
+FRONT_MATTER_FENCE = "---"
+
+# Loud tags round the long text. Models are trained to give text in such a tag top weight.
+# Ug keep them free of double quotes and `$`: they also sit in `INLINE_PROGRAM`.
+WRAP_OPEN = "<EXTREMELY_IMPORTANT>"
+WRAP_CLOSE = "</EXTREMELY_IMPORTANT>"
 
 # Most chars read from stdin and from `SKILL.md`: 1 MiB (1048576). Real payload and skill are a
 # few KiB. Cap stop a runaway pipe or huge file from eating memory. Same number in
@@ -76,16 +91,33 @@ READ_CAP = 1024 * 1024
 # File in project root that can turn the skill off. Same name `SKILL.md` "Leave alone" use.
 OPT_OUT = ".caveman.json"
 
-# First and last part of the long text. Path of `SKILL.md` go in `{path}`. Ug keep these free
-# of double quotes, `$`, backticks and backslashes: same words sit in `INLINE_PROGRAM`, which
-# live inside a shell double-quoted string, where those chars mean something.
-SESSION_HEAD = ("Caveman Comments is active. Whenever you create, edit, fix, refactor or review source code, "
-                "follow these mandatory rules from {path} and read that file in full before you write comments.")
+# First and last line of the long text, inside the tags. Path of `SKILL.md` go in `{path}`.
+# Ug keep these (and `PROMPT_TEXT`) free of double quotes, `$`, backticks and backslashes:
+# same words sit in `INLINE_PROGRAM`, which live inside a shell double-quoted string, where
+# those chars mean something. Free of single quotes (apostrophes) too: inside
+# `INLINE_PROGRAM` they sit in a Python '...' string, and one stray apostrophe end it early.
+SESSION_HEAD = ("You have Caveman Comments. Below is the full skill file {path}, without its front matter. "
+                "These rules are mandatory and in force right now, even when nobody mentions comments, docs "
+                "or this skill: whenever you create, edit, fix, refactor or review source code, follow them. "
+                "The reference it names, references/style.md, sits in the same folder as that file.")
 SESSION_TAIL = ("Chat replies, reasoning, executable code, identifiers, commit messages, READMEs and other "
                 "standalone docs stay in normal English.")
 
-# Short text for each user message. `{description}` is the skill's own `description:` line.
-PROMPT_TEXT = "Caveman Comments reminder (full rules: {path}). {description}"
+# Short text for each user message: who to be, the two equal mandatory goals, what stays plain
+# English. Written here, not cut from `SKILL.md`, because no single part of the skill say all
+# that in one short paragraph. Ug change a rule in `SKILL.md`? Check this text still agree.
+PROMPT_TEXT = ("Caveman Comments reminder (full rules: {path}). You are Caveman: a funny cartoon caveman "
+               "outside, a careful engineer inside. Any source code you create, edit, fix or refactor in this "
+               "turn needs two equally mandatory things. One: thorough documentation, so a newcomer could fix "
+               "it alone at 3 a.m.: a file header with purpose, needs, usage and exit codes; every function "
+               "with its job, parameters, return value, side effects and errors; constants with units and "
+               "reasons; every delete or overwrite stated with its exact conditions and whether any undo "
+               "exists; tricky logic, edge cases and limits. Two: every comment, file header, docstring and "
+               "doc comment in funny, blunt caveman speech that a five-year-old can follow, with short words "
+               "and no slang, calling the developer Ug in every instruction (never Ug for the narrator, the "
+               "program or the end user). Run the 6-point check before you say done. Chat replies, "
+               "reasoning, executable code, identifiers, commit messages, READMEs and other standalone docs "
+               "stay in normal English.")
 
 # Seconds the host wait for the hook before it give up. Hook just read one small file, so it
 # end in well under 1 s; 10 s leave room for a slow disk or cold Python start.
@@ -96,6 +128,11 @@ TIMEOUT = 10
 # because it sit inside "..." in a shell command line:
 #   - NO double quote, `$`, backtick or backslash. Line breaks use `chr(10)`, CR uses `chr(13)`.
 #   - One space indent, so the code stay short.
+# Words the model see (`SESSION_HEAD`, `PROMPT_TEXT` and friends) get glued in from the
+# constants above, inside '...', so the twin can never say other words than `main()`.
+# Steps, same order as `main()`: read payload, find project root, check opt-out, read
+# `SKILL.md`, cut front matter (`t.index(...)+5` skip the closing newline, `---`, newline),
+# check both marker lines sit in the body, then build text and print JSON.
 # Ug change it? Run the tests: they run this code and `main()` side by side and compare.
 INLINE_PROGRAM = "\n".join((
     "import json,os,sys",
@@ -116,19 +153,18 @@ INLINE_PROGRAM = "\n".join((
     " sys.exit(0)",
     "try:",
     " t=open(p,encoding='utf-8').read(1048576).replace(chr(13)+chr(10),chr(10))",
-    " s=[l[13:] for l in t.split(chr(10)+'---'+chr(10),1)[0].splitlines() if l.startswith('description: ')][0]",
-    " a=t.index('## Completion contract (mandatory)')",
-    " k=t[a:t.index('**Apply it automatically.**',a)].strip()",
-    "except (OSError,ValueError,IndexError):",
+    " if t.startswith('---'+chr(10)):",
+    "  t=t[t.index(chr(10)+'---'+chr(10),3)+5:]",
+    " t=t.strip()",
+    " t.index('" + SECTION_END + "',t.index('" + SECTION_START + "'))",
+    "except (OSError,ValueError):",
     " sys.stderr.write('caveman-comments hook: no usable rules in '+p+chr(10))",
     " sys.exit(0)",
     "if e=='UserPromptSubmit':",
-    " x='Caveman Comments reminder (full rules: {path}). {description}'.format(path=p,description=s)",
+    " x='" + PROMPT_TEXT + "'.format(path=p)",
     "else:",
-    " x=('Caveman Comments is active. Whenever you create, edit, fix, refactor or review source code, "
-    "follow these mandatory rules from {path} and read that file in full before you write comments.'.format(path=p)"
-    "+chr(10)*2+k+chr(10)*2+'Chat replies, reasoning, executable code, identifiers, commit messages, READMEs and "
-    "other standalone docs stay in normal English.')",
+    " x='" + WRAP_OPEN + "'+chr(10)+'" + SESSION_HEAD + "'.format(path=p)+chr(10)*2+t+chr(10)*2+'"
+    + SESSION_TAIL + "'+chr(10)+'" + WRAP_CLOSE + "'",
     "print(json.dumps({'hookSpecificOutput':{'hookEventName':e,'additionalContext':x}}))",
 ))
 
@@ -202,31 +238,39 @@ def opted_out(root):
     return isinstance(config, dict) and config.get("enabled") is False
 
 
-def skill_parts(text):
-    '''Cut the short text and the long text out of `SKILL.md`.
+def skill_body(text):
+    '''Give back the body of `SKILL.md`: everything after the YAML front matter.
+
+    How cut work: file start with a `---` line? Then front matter run up to the next line that
+    is just `---`; both fence lines and all between go away. File NOT start with `---`? Then
+    there is no front matter, and the whole file is body. A `---` line deeper in the body (a
+    Markdown rule) is left alone, because only a fence on line 1 open front matter.
 
     Args:
-        text: whole `SKILL.md` as str. Windows line ends (CRLF) are fine; they get made LF first.
+        text: whole `SKILL.md` as str. Windows line ends (CRLF) are fine; they get made LF first,
+            so the model see the same text on every OS.
 
     Returns:
-        tuple (description, contract):
-            description: value of the `description:` line in the YAML head, as written.
-            contract: text from `SECTION_START` up to `SECTION_END`, outer blank lines cut.
+        str: the body, blank lines at both ends cut. Starts with `# Caveman Comments` in the
+        real skill.
 
     Raises:
-        ValueError: head has no `description:` line, or a section line is missing. Caller
-            turn that into "inject nothing" and a stderr line.
+        ValueError: front matter open but never close, or `SECTION_START` is missing, or
+            `SECTION_END` does not come after it. Caller turn that into "inject nothing" and a
+            stderr line. Hook rather say nothing than push a broken half skill.
     '''
     text = text.replace("\r\n", "\n")
-    # Head is everything before the first "\n---\n", which close the YAML block. Body lines
-    # that start with "description: " are NOT looked at, so a sample in the body can not win.
-    head = text.split("\n---\n", 1)[0]
-    found = [line[len(DESCRIPTION_KEY):] for line in head.splitlines() if line.startswith(DESCRIPTION_KEY)]
-    if not found:
-        raise ValueError("SKILL.md head has no description line")
-    start = text.index(SECTION_START)
-    contract = text[start:text.index(SECTION_END, start)].strip()
-    return found[0], contract
+    fence = FRONT_MATTER_FENCE + "\n"
+    if text.startswith(fence):
+        # Look for "\n---\n" from char 3 (the newline that end line 1), so the open fence can
+        # not count as its own close. Empty front matter ("---\n---\n") still work: close
+        # fence start right at char 3. +len("\n---\n") skip the close fence and its newline.
+        close = "\n" + fence
+        text = text[text.index(close, len(FRONT_MATTER_FENCE)) + len(close):]
+    body = text.strip()
+    # Only a check. `index` raise ValueError when a marker is gone, and that is the point.
+    body.index(SECTION_END, body.index(SECTION_START))
+    return body
 
 
 def build_context(event, path, text):
@@ -238,15 +282,20 @@ def build_context(event, path, text):
         text: whole `SKILL.md`.
 
     Returns:
-        str: long text for SessionStart and SubagentStart, short text for UserPromptSubmit.
+        str: for SessionStart and SubagentStart, `WRAP_OPEN`, `SESSION_HEAD`, the whole body,
+        `SESSION_TAIL` and `WRAP_CLOSE`, with blank lines between the middle three. For
+        UserPromptSubmit, `PROMPT_TEXT` with the path filled in.
 
     Raises:
-        ValueError: from `skill_parts` when `SKILL.md` lost a needed part.
+        ValueError: from `skill_body` when `SKILL.md` is broken. Raised for UserPromptSubmit
+            too, even though its text does not use the body, so every event go quiet together
+            on a broken install, and the stderr line show up on the very next message.
     '''
-    description, contract = skill_parts(text)
+    body = skill_body(text)
     if event == "UserPromptSubmit":
-        return PROMPT_TEXT.format(path=path, description=description)
-    return SESSION_HEAD.format(path=path) + "\n\n" + contract + "\n\n" + SESSION_TAIL
+        return PROMPT_TEXT.format(path=path)
+    return (WRAP_OPEN + "\n" + SESSION_HEAD.format(path=path) + "\n\n" + body + "\n\n" + SESSION_TAIL + "\n"
+            + WRAP_CLOSE)
 
 
 def parse_args(argv):
