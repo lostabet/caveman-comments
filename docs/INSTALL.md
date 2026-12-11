@@ -63,8 +63,8 @@ describe the plugin itself, so the skill folder needs no plugin manifest and sta
 folder for `npx skills add`, `install.py` and manual installs. In `0.1.0-alpha.1` the source was the repository root,
 and the whole repository was copied. The cache can stay on disk after uninstall.
 
-The plugin also brings the optional [context hooks](#context-hooks) (`SessionStart`, `SubagentStart`,
-`UserPromptSubmit`). Because the cache holds only the skill folder, these hooks are written inline in the marketplace
+The plugin includes the built-in [context hooks](#context-hooks) (`SessionStart`, `SubagentStart`,
+`UserPromptSubmit`), active automatically while the plugin is enabled. Because the cache holds only the skill folder, these hooks are written inline in the marketplace
 entry and read `SKILL.md` from the cache. They need `python3` on your `PATH`.
 
 ## Manual install
@@ -182,8 +182,10 @@ also read this file and stay silent in that project.
 
 ## Context hooks
 
-Skills load on demand, and long sessions or subagents can drift away from the rules. The optional context hooks
-repeat the rules at three moments. They were approved by the owner as Option 1 in
+Skills load on demand, and long sessions or subagents can drift away from the rules. The built-in context hooks
+repeat the rules at three moments. In Claude Code they are active automatically, through the plugin or
+`install.py --agent claude --hooks`; in Codex and other agents, where plugins cannot bring hooks, `SKILL.md` and the
+always-on rule carry the rules. They were approved by the owner as Option 1 in
 [ENFORCEMENT_GATE.md](ENFORCEMENT_GATE.md), modeled on existing context-injection plugins such as superpowers.
 
 | Event | What is added to the agent's context |

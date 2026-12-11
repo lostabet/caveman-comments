@@ -18,7 +18,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
 <title>Caveman Comments: install once, get caveman code comments</title>
-<meta name="description" content="An Agent Skill that makes thorough source-code documentation a required part of coding, written in the voice of an entertaining cartoon caveman that a child can read, with optional context-injection hooks where the host supports them. Chat, code and standalone docs stay normal. Install with npx skills add lostabet/caveman-comments. Early alpha 0.1.0-alpha.1.">
+<meta name="description" content="An Agent Skill that makes thorough source-code documentation a required part of coding, written in the voice of an entertaining cartoon caveman that a child can read, with built-in context-injection hooks that run automatically in Claude Code. Chat, code and standalone docs stay normal. Install with npx skills add lostabet/caveman-comments. Early alpha 0.1.0-alpha.1.">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 <!-- defer: script runs once the whole page is read, so all parts it looks for are there -->
@@ -116,8 +116,8 @@
   <h2 id="what">What it is</h2>
   <p class="plain">Caveman Comments is an Agent Skill that makes thorough source-code documentation a mandatory part of coding. While your agent writes or changes code, it is asked to document that code fully, and to write every comment and docstring in the speech of an entertaining cartoon caveman, simple enough for a child to read.</p>
   <p class="cave">Caveman make skill for code bots. Bot write code? Bot must write notes too. Many notes. Good notes. All in Caveman talk, so even small kid can read. Fun AND full. Both, every time. That the rule!</p>
-  <p class="plain">Where the host supports them, optional context-injection hooks repeat these rules when a session starts (<code>SessionStart</code>), when a subagent starts (<code>SubagentStart</code>) and with each prompt (<code>UserPromptSubmit</code>), so long sessions and subagents do not lose them. The hooks only add text to the agent’s context. They never block a prompt, grade a comment or edit a file.</p>
-  <p class="cave">Bot forget rules on long hunt? Caveman add hooks. Hook whisper rules again when chat start (<code>SessionStart</code>), when helper bot start (<code>SubagentStart</code>), and each time you send words (<code>UserPromptSubmit</code>). Hook only whisper. Hook no block, no grade, no touch files.</p>
+  <p class="plain">Context-injection hooks are built in. In Claude Code they are active automatically once installed, through the Claude Code plugin or <code>install.py --agent claude --hooks</code>, and repeat these rules when a session starts (<code>SessionStart</code>), when a subagent starts (<code>SubagentStart</code>) and with each prompt (<code>UserPromptSubmit</code>), so long sessions and subagents do not lose them. Codex plugins cannot bring hooks, so in Codex and other agents the skill’s <code>SKILL.md</code> and the always-on rule carry the rules instead. The hooks only add text to the agent’s context. They never block a prompt, grade a comment or edit a file.</p>
+  <p class="cave">Bot forget rules on long hunt? Hooks built in! In <code>Claude Code</code>, hooks wake up by self. Plug-in or <code>install.py --hooks</code> put them in, then they just work. Hook whisper rules again when chat start (<code>SessionStart</code>), when helper bot start (<code>SubagentStart</code>), and each time you send words (<code>UserPromptSubmit</code>). <code>Codex</code> and other bots? No plug-in hooks there. <code>SKILL.md</code> and always-on rule do the job. Hook only whisper. Hook no block, no grade, no touch files.</p>
   <p class="plain">That is the intended product. Today it is an early alpha. The skill and the hooks are instructions to a model, so results vary between agents, models and sessions, and no tool reviews or rewrites what your agent writes. So far only Claude Code and Codex have live tests of the skill, and the hooks have had one recorded live test, in Claude Code, where they delivered the rules but did not change the result. See <a href="#alpha">Early alpha</a> for what that means.</p>
   <p class="cave">That the big dream. Now? Project still baby. Each bot hear rules own way. Some days great notes, some days just OK. No one look over bot shoulder and fix words. Caveman try skill live on just two bots, Claude Code and Codex. Hooks tried live once, in <code>Claude Code</code>. Hooks whisper fine, but notes come out same as without hooks. More in <a href="#alpha">Early alpha</a>.</p>
   <ul class="cards">
@@ -483,8 +483,8 @@ result = legacy_call()  # type: ignore</code></pre>
   <p class="cave">All ways give same skill. You pick. Caveman no judge.</p>
   <ul class="methods">
     <li>
-      <p class="plain"><strong>Claude Code plugin.</strong> This repository is also a Claude Code plugin marketplace. In Claude Code, run the two lines below. The plugin also brings the optional context-injection hooks.</p>
-      <p class="cave"><strong>Claude Code plug-in.</strong> In <code>Claude Code</code>, type two lines here. Plug-in bring reminder hooks too. Two for one!</p>
+      <p class="plain"><strong>Claude Code plugin.</strong> This repository is also a Claude Code plugin marketplace. In Claude Code, run the two lines below. The plugin includes the built-in context-injection hooks, active automatically while the plugin is enabled.</p>
+      <p class="cave"><strong>Claude Code plug-in.</strong> In <code>Claude Code</code>, type two lines here. Plug-in bring reminder hooks too. They wake up by self. Two for one!</p>
       <pre tabindex="0" data-copy="the Claude Code plugin commands"><code class="plugin">/plugin marketplace add lostabet/caveman-comments
 /plugin install caveman-comments@caveman-comments</code></pre>
     </li>
@@ -513,7 +513,7 @@ cd caveman-comments</code></pre>
   <p class="cave">Spare way. Still good! Use it with no net, no <code>Node.js</code>, when you want rule that stay on all time, or for <code>Ollama</code>. Need files and <code>Python</code> 3.9 or up. Tool grab nothing from net. Your box may call it <code>python</code> or <code>py</code>.</p>
   <p class="plain">Run the lines for your agent from inside the clone or unpacked folder. <code>--dry-run</code> lists what would change and changes nothing.</p>
   <p class="cave">Then run lines for your bot, from where files sit. <code>--dry-run</code> show what tool would do, and do nothing.</p>
-  <p class="plain">For Claude Code, add <code>--hooks</code> to also install the optional context-injection hooks. It works only with <code>--agent claude</code> and is off unless you ask for it. Codex users add the hooks by hand, as shown in <a href="https://github.com/lostabet/caveman-comments/blob/main/docs/INSTALL.md"><code>INSTALL.md</code></a>.</p>
+  <p class="plain">For Claude Code without the plugin, add <code>--hooks</code> to also install the built-in context-injection hooks; once installed they are active automatically in every session. It works only with <code>--agent claude</code> and is off unless you ask for it. Codex users add the hooks by hand, as shown in <a href="https://github.com/lostabet/caveman-comments/blob/main/docs/INSTALL.md"><code>INSTALL.md</code></a>.</p>
   <p class="cave"><code>Claude Code</code> want reminder hooks too? Add <code>--hooks</code>. Only work with <code>--agent claude</code>. No ask, no hooks. <code>Codex</code>? Add hooks by hand. <a href="https://github.com/lostabet/caveman-comments/blob/main/docs/INSTALL.md"><code>INSTALL.md</code></a> show how.</p>
   <p class="plain"><strong>Only Claude Code and Codex have live tests, on Linux under WSL.</strong> For the other agents, automated tests cover installing and uninstalling. They do not show that an agent reads the files or that a model follows the style.</p>
   <p class="cave"><strong>Caveman try it live on just <code>Claude Code</code> and <code>Codex</code>, on <code>Linux</code> under <code>WSL</code>.</strong> For rest, tests show files go in and come out. Tests no show bot read them, or do what they say.</p>
@@ -706,7 +706,7 @@ python3 install.py --agent generic</code></pre>
   <ol class="timeline">
     <li data-state="next">
       <p class="when">Next</p>
-      <p class="plain"><strong><code>0.1.0-alpha.2</code></strong> is in progress and not released yet. So far, work on the main branch adds the mandatory documentation rules and the optional context-injection hooks. A clone of the main branch can be newer than the latest release.</p>
+      <p class="plain"><strong><code>0.1.0-alpha.2</code></strong> is in progress and not released yet. So far, work on the main branch adds the mandatory documentation rules and the built-in context-injection hooks. A clone of the main branch can be newer than the latest release.</p>
       <p class="cave"><strong><code>0.1.0-alpha.2</code></strong> still cooking on fire. Not out yet. Main branch so far add must-write-notes rules and reminder hooks. Clone of main branch can be newer than last drop.</p>
     </li>
     <li data-state="now">

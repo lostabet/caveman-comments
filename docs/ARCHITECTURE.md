@@ -1,7 +1,7 @@
 # Architecture
 
-The product has four parts: the canonical skill in `skills/caveman-comments/`, optional context-injection hooks in
-`hooks/`, the Claude Code plugin manifests in `.claude-plugin/`, and the optional installer `install.py`. The skill is
+The product has four parts: the canonical skill in `skills/caveman-comments/`, built-in context-injection hooks in
+`hooks/` (active automatically in Claude Code), the Claude Code plugin manifests in `.claude-plugin/`, and the optional installer `install.py`. The skill is
 the only place the rules are written; every other part delivers or repeats that one copy.
 
     skills/caveman-comments/
@@ -9,7 +9,7 @@ the only place the rules are written; every other part delivers or repeats that 
       references/style.md   voice and accuracy detail
     install.py              puts the skill and an always-on rule where an agent looks; takes them out again
     hooks/
-      hooks.json            optional context hooks (SessionStart, SubagentStart, UserPromptSubmit)
+      hooks.json            built-in context hooks (SessionStart, SubagentStart, UserPromptSubmit)
       caveman_comments_context.py   prints the rules from SKILL.md as context for those hooks
     .claude-plugin/
       plugin.json           Claude Code plugin manifest; points at skills/caveman-comments
@@ -19,7 +19,7 @@ the only place the rules are written; every other part delivers or repeats that 
 After installation, your agent reads the text and writes comments itself. Nothing parses, checks or rewrites source
 files.
 
-The only program that runs is the optional context hook: on `SessionStart`, `SubagentStart` and `UserPromptSubmit`
+The only program that runs is the built-in context hook: on `SessionStart`, `SubagentStart` and `UserPromptSubmit`
 it reads `SKILL.md` and hands the mandatory rules to the agent as extra context. It never blocks or checks anything.
 The owner approved exactly this (Option 1); a checker hook, any other hook event, a dependency or a new permission
 requirement still needs an explicit owner decision first: see [ENFORCEMENT_GATE.md](ENFORCEMENT_GATE.md). Setup and
@@ -109,7 +109,7 @@ Hosts load a skill on demand, so `install.py` also writes a short rule that the 
 points at the installed `SKILL.md` and repeats the scope: source-code comments only, everything else in normal
 English, off where `.caveman.json` says `"enabled": false`.
 
-The optional context hooks are a second way to keep the rules in front of the agent: they repeat the mandatory part
+The built-in context hooks are a second way to keep the rules in front of the agent: they repeat the mandatory part
 of `SKILL.md` when a session or subagent starts and a short reminder on every prompt. They add context only.
 
 Two targets differ: Cursor has no file for user rules, so the rule is printed to be pasted; `generic` cannot read
