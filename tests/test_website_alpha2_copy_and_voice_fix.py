@@ -3,7 +3,7 @@
 
 Why this file live: old page said "two text files, nothing checks", like that was the whole product. Real
 product is bigger: bot MUST write thorough code docs while it code, in funny cartoon Caveman talk a kid can
-read, and optional context-injection hooks say the rules again where host allow it. Page must say that
+read, and built-in context-injection hooks say the rules again by self in Claude Code. Page must say that
 goal, AND say plain that today is early alpha, so goal no read like promise. Also the "Caveman" knob words
 must sound like a funny cartoon Caveman, not just plain English with small words. Also page must thank Pony,
 in Nate's own words, and keep every way to install.
@@ -124,7 +124,7 @@ class WhatItIsCase(unittest.TestCase):
                      "simple enough for a child to read"):
             with self.subTest(part=part):
                 self.assertIn(part, goal)
-        for part in ("Where the host supports them", "optional context-injection hooks",
+        for part in ("Context-injection hooks are built in", "In Claude Code they are active automatically",
                      "They never block a prompt, grade a comment or edit a file"):
             with self.subTest(part=part):
                 self.assertIn(part, hooks)
@@ -167,7 +167,8 @@ class HooksCase(unittest.TestCase):
 
     def test_says_who_gets_hooks(self):
         text = words(page())
-        for part in ("The plugin also brings the optional context-injection hooks.",
+        for part in ("The plugin includes the built-in context-injection hooks, active automatically while the "
+                     "plugin is enabled.",
                      "This way installs the skill only, not the hooks.",
                      "Codex users add the hooks by hand", "Other agents have no hooks"):
             with self.subTest(part=part):

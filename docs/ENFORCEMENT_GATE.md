@@ -26,7 +26,12 @@ Approved and shipped (Option 1):
   goals. It reads `SKILL.md` each time, so it never holds a second copy of the rules. It prints nothing where the project's `.caveman.json` says `"enabled": false`.
 - The same three hooks inline in `.claude-plugin/marketplace.json`, because the marketplace copies only the skill
   folder into Claude Code's plugin cache (see [INSTALL.md](INSTALL.md#context-hooks)).
-- `install.py --hooks` (Claude Code only, opt-in) and a documented manual setup for Codex.
+- `install.py --agent claude --hooks` for Claude Code without the plugin (the flag is off unless given; once the
+  hooks are installed they run in every session), and a documented manual setup for Codex.
+
+The hooks are built in. In Claude Code they are active automatically: the plugin runs them while it is enabled, and a
+`--hooks` install runs them from Claude Code's settings. Codex plugins cannot bring hooks, so in Codex and other agents
+`SKILL.md` and the always-on rule carry the rules instead.
 
 These hooks add context only. They never block a prompt or a turn, never exit with code 2, never check or rewrite a
 file, and make no network call.
