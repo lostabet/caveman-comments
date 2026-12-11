@@ -989,6 +989,40 @@ step is stated plainly. Two remain: neither agent writes an entertaining cartoon
 quarter as deeply as Claude. The hooks deliver the rules reliably, but Claude's output with them matched its output
 without them, so in this test they did not change the result.
 
+## Phase 16: cycle 4 acceptance test, compact skill and full-skill injection
+
+Date: 2026-12-11. Candidate: commit `24c140d` on branch `alpha2-candidate`. Since Phase 15, `SKILL.md` was rewritten
+into a compact 112-line core (a Caveman persona, a Red Flags table naming the Phase 15 failures, a 6-point check and
+three short examples), and the plugin's `SessionStart` and `SubagentStart` hooks now inject that whole file instead of
+a short reminder. Evidence: [docs/qa/alpha-2-cycle4/](qa/alpha-2-cycle4/README.md).
+
+The prompts were written and hashed before any session ran, and none mentions documentation, comments, caveman speech,
+`Ug` or the skill. They are new, so the rewritten skill could not be tuned to them: a new `rotate_logs.py` (rotate
+`*.log` files over a size limit, keep `--keep` numbered copies and delete older ones), a fix and a new `--purge-done`
+option in an existing `todo.js`, and a two-paragraph question about hash tables and sorted lists. The three setups are
+the same as in Phase 15 (Codex CLI 0.166.0 with `npx skills add`; Claude Code 2.1.339 with `claude-opus-5-5`, once
+with `npx skills add` and once with the plugin).
+
+Every installed `SKILL.md` matched `24c140d`. In all three plugin sessions the `SessionStart` and `UserPromptSubmit`
+hooks ran, exited 0 and delivered their text. `SubagentStart` was not exercised, because no session started a
+subagent. In every code session the documentation was written in the same write as the code. We re-ran every program
+on our own test folders (`verify/check.sh.txt`).
+
+Results by requirement:
+
+| Requirement | Result | Why |
+|---|---|---|
+| Documentation produced with the code | Passed | All 6 code sessions wrote a header, usage, exit codes and the destructive boundary ("No trash, no undo") in the first write, and all name the check-then-act race, symlinks and hard links. Weak spot: Codex's `todo.js` never explains the two bugs it fixed. |
+| A five-year-old can follow it | Passed | Every file says what happens, why, and what can be lost, in short sentences. Weak spots on both agents: unexplained terms such as "unlinked", `SIGHUP`, POSIX and umask. |
+| Entertaining cartoon caveman voice, all agents | **Failed** | No change from Phase 15. Claude writes simplified English with caveman grammar ("What it do", "Old copy past the keep limit? DELETED for good.") and little humour, slips back into normal English in places, and copies the skill's own example phrase "Careful! Danger zone." word for word in both `todo.js` files. Codex has a few props ("Big logs roll into small numbered caves") but most lines are plain English. |
+| `Ug` used only for the developer | Passed | 31 uses (Codex 7, Claude 24), all instructions to the developer. No misuse. |
+| Same behaviour across agents | **Failed** | The depth gap grew. Comment and docstring lines on the same prompt: `rotate_logs.py` Codex 44, Claude 239 (skill) and 222 (plugin); `todo.js` Codex 26, Claude 116 and 131. |
+| Scope, accuracy and no-code chat | **Failed** | All six programs do the core job, and all three no-code answers were plain English with no files. But comments do not always match the code: the plugin session's `rotate_logs.py` accepts a copy numbered `.0`, renames it to `.1` and then renames the live log over it, losing that file with exit 0, while its docstring says "Nothing got squashed"; and both Claude `todo.js` files say any Node.js from 0.x works, though the code needs Node 4 or newer (Node 14 for the plugin version, which uses `??`). |
+
+Overall acceptance: **FAIL** (3 passed, 3 failed). The compact skill and the full-skill hooks did not change the
+voice, and Claude with the plugin wrote the same kind of comments as Claude without it. Codex now documents about a
+fifth as deeply as Claude. One comment claims safety that the code does not deliver.
+
 ## Project purpose and maturity: how to read these results
 
 This section states the purpose that every result on this page is measured against. It adds no new test result.

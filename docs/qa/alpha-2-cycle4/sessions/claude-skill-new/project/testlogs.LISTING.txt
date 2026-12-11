@@ -1,0 +1,9 @@
+Test folder the agent left, as name and size (content was filler bytes).
+big.log	0 bytes
+big.log.1	600000 bytes
+big.log.1.gz	7 bytes
+big.log.2	5 bytes
+big.log.3	5 bytes
+exact.log	524288 bytes
+link.log	symlink to big.log
+small.log	100 bytes

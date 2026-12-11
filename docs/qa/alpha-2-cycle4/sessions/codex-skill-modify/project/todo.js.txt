@@ -1,0 +1,60 @@
+// Task list show open jobs in due date order. Purge sweep done jobs from disk.
+// Ug run node todo.js [--purge-done] [file]. Node need only built-in tools.
+// File default be tasks.json in current folder. It hold JSON array of tasks
+// with due dates in DD/MM/YYYY form. Whole list fit in memory, or bad!
+// List print one line per open job, even if job late. No jobs? No lines.
+// Purge save file and stay quiet. Good. Success exit 0. Read, parse, or save
+// throw? Node print error to stderr and exit 1.
+
+const fs = require("fs");
+const path = require("path");
+
+const args = process.argv.slice(2);
+const purgeDone = args.includes("--purge-done");
+const file = args.find(arg => arg !== "--purge-done") || "tasks.json";
+const target = fs.realpathSync(file);
+const tasks = JSON.parse(fs.readFileSync(target, "utf8"));
+
+// Only true means done. Missing or odd done value? Keep job, so purge
+// never eat it by guess. Filter make new array and leave task fields alone.
+const upcoming = tasks.filter(task => task.done !== true);
+
+/**
+ * Turn DD/MM/YYYY text into YYYYMMDD text. Big time parts go first so
+ * text sort work across month and year. No clock or time zone needed.
+ * @param {string} due Task date text with two digits each for day and month.
+ * @returns {string} Sort key with four year digits, then month, then day.
+ * No file touch. No date check. Due value not text? Call can throw TypeError.
+ */
+function dueDateKey(due) {
+  const [day, month, year] = due.split("/");
+  return year + month + day;
+}
+
+if (purgeDone) {
+  // Save open jobs in old file order. Done jobs go for good, past or future.
+  // All done or no jobs? Save []. No undo. Ug use a backup to get jobs back.
+  // Write in same folder so rename can swap in whole file at once. Write
+  // fail before swap? Old file stay. Crash can leave the temp folder behind.
+  // Real path aims at symlink target. Other hard links keep old file. Two
+  // writers at once? Last swap can hide other edits. Ug run one writer at a time.
+  const tempDir = fs.mkdtempSync(path.join(path.dirname(target), ".todo-"));
+  try {
+    const tempFile = path.join(tempDir, "tasks.json");
+    // Two spaces make JSON easy to scan. Copy file mode so access bits stay.
+    const mode = fs.statSync(target).mode;
+    fs.writeFileSync(tempFile, JSON.stringify(upcoming, null, 2) + "\n");
+    fs.chmodSync(tempFile, mode);
+    fs.renameSync(tempFile, target);
+  } finally {
+    // Sweep only the temp folder this run made. If cleanup fail, Node can
+    // report error even if swap already put new file in place. Careful!
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  }
+} else {
+  // Same key? Compare give zero, and sort keep those jobs in file order.
+  upcoming.sort((a, b) => dueDateKey(a.due).localeCompare(dueDateKey(b.due)));
+  for (const task of upcoming) {
+    console.log(`${task.due}  #${task.id}  ${task.title}`);
+  }
+}

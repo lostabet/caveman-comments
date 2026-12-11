@@ -1,0 +1,218 @@
+/*
+ * todo.js: small to-do tool. Read task list from JSON file. Two jobs:
+ *
+ *   1. LIST (default): print every task NOT done yet, soonest due date first.
+ *   2. PURGE (--purge-done): throw out every task with "done": true, save
+ *      file again. Careful! This one change the file on disk.
+ *
+ * Needs: Node.js (any version with fs.renameSync, so 0.x up is fine). No npm
+ * packages. Needs one JSON file: an array of task objects like
+ *   {"id": 1, "title": "Buy milk", "due": "03/12/2026", "done": false}
+ * Date "due" is DD/MM/YYYY (day first!), NOT month first. "03/12/2026" mean
+ * 3 December 2026.
+ *
+ * How run:
+ *   node todo.js                         list tasks in ./tasks.json
+ *   node todo.js my.json                 list tasks in my.json
+ *   node todo.js --purge-done            purge done tasks from ./tasks.json
+ *   node todo.js my.json --purge-done    purge done tasks from my.json
+ * Flag and file name can come in any order.
+ *
+ * Output:
+ *   List: one line per open task: "<due>  #<id>  <title>". No open tasks?
+ *         Print nothing. That is fine, not a bug.
+ *   Purge: one line saying how many tasks went away and how many stay.
+ *
+ * Exit codes:
+ *   0  all good.
+ *   1  file missing, file not readable, JSON broken, JSON not an array,
+ *      unknown flag, or save failed. Message go to stderr.
+ */
+"use strict";
+
+const fs = require("fs");
+const path = require("path");
+
+// File used when user give no file name. Path is relative to the folder the
+// user run node from (the current working directory), NOT to this script.
+const DEFAULT_FILE = "tasks.json";
+
+// Flag that turn on purge mode. Ug change this name? Change the header too.
+const PURGE_FLAG = "--purge-done";
+
+// Shape of a good due date: two digits, slash, two digits, slash, four digits.
+// Example: "15/12/2026". Capture groups are day, month, year, in that order.
+const DUE_RE = /^(\d{2})\/(\d{2})\/(\d{4})$/;
+
+/**
+ * Read command line, find file name and mode.
+ *
+ * Any word that start with "--" is a flag. Only PURGE_FLAG is known; other
+ * flag make program stop with exit 1, so a typo like "--purge-don" NOT
+ * quietly fall back to list mode. First word that is not a flag is the file
+ * name. Extra plain words get ignored.
+ *
+ * @param {string[]} args - words after "node todo.js" (process.argv.slice(2)).
+ * @returns {{file: string, purge: boolean}} file to use and whether to purge.
+ * Side effects: on unknown flag, write message to stderr and exit process
+ * with code 1. Nothing else.
+ */
+function parseArgs(args) {
+  let file = null;
+  let purge = false;
+  for (const a of args) {
+    if (a === PURGE_FLAG) {
+      purge = true;
+    } else if (a.startsWith("--")) {
+      console.error(`Unknown option: ${a}`);
+      process.exit(1);
+    } else if (file === null) {
+      file = a;
+    }
+  }
+  return { file: file || DEFAULT_FILE, purge };
+}
+
+/**
+ * Turn "DD/MM/YYYY" text into one number that sort right.
+ *
+ * Why this exist: old code compare the raw text. Text compare look at first
+ * letters first, so "01/01/2027" come before "15/12/2026" just because "0"
+ * is less than "1". Wrong order! Here day, month, year get pulled apart and
+ * glued back as YYYYMMDD number (20261215), and that number sort right.
+ *
+ * Only shape get checked, not real calendar: "31/02/2026" pass and sort as if
+ * real. Good enough for ordering.
+ *
+ * @param {*} due - the task "due" field. Can be anything from the JSON.
+ * @returns {number} YYYYMMDD number, or Infinity when due is missing, not a
+ * string, or not in DD/MM/YYYY shape. Infinity sort LAST, so odd tasks still
+ * show up, just at the bottom.
+ * Side effects: none. Errors: none thrown.
+ */
+function dueKey(due) {
+  const m = typeof due === "string" ? DUE_RE.exec(due) : null;
+  if (!m) return Infinity;
+  const [, day, month, year] = m;
+  return Number(year + month + day);
+}
+
+/**
+ * Read task file and give back the array inside.
+ *
+ * @param {string} file - path to JSON file.
+ * @returns {object[]} the tasks, just as they are in the file.
+ * Side effects: read file from disk. On any problem (file missing, no
+ * permission, broken JSON, JSON top level not an array) write message to
+ * stderr and exit process with code 1. Nothing get written.
+ */
+function loadTasks(file) {
+  let tasks;
+  try {
+    tasks = JSON.parse(fs.readFileSync(file, "utf8"));
+  } catch (err) {
+    console.error(`Cannot read ${file}: ${err.message}`);
+    process.exit(1);
+  }
+  if (!Array.isArray(tasks)) {
+    console.error(`${file} must contain a JSON array of tasks.`);
+    process.exit(1);
+  }
+  return tasks;
+}
+
+/**
+ * Print every open task, soonest due first.
+ *
+ * Open means "done" is NOT exactly true. So done: false, missing done, and
+ * odd values like "yes" all count as open and get printed. Better to show a
+ * task by mistake than hide it.
+ *
+ * The old bug: filter said `t.done = false`. One "=" is ASSIGN, not compare.
+ * It set done to false on every task and gave back false, so filter kept
+ * nothing and program printed nothing. Ug keep the "!==" here. One "=" bring
+ * the bug back.
+ *
+ * Same due date? Lower id first, so order stay the same every run.
+ *
+ * @param {object[]} tasks - tasks from loadTasks. NOT changed.
+ * @returns {void}
+ * Side effects: write lines to stdout. Nothing written to disk.
+ */
+function listOpen(tasks) {
+  const upcoming = tasks
+    .filter(t => t.done !== true)
+    .sort((a, b) => (dueKey(a.due) - dueKey(b.due)) || ((a.id ?? 0) - (b.id ?? 0)));
+
+  for (const t of upcoming) {
+    console.log(`${t.due}  #${t.id}  ${t.title}`);
+  }
+}
+
+/**
+ * Careful! Danger zone. Remove every finished task from the file for good.
+ *
+ * What go: every task where "done" is exactly true (the JSON value true).
+ * What stay: everything else. done: false, done missing, done: "true" (a
+ * string, not true), and any other odd value all STAY. Only real true go.
+ * Order of the tasks that stay is kept. Each kept task is saved just as it
+ * was. File get rewritten as pretty JSON, two-space indent, so the spacing
+ * of the old file is lost, but no data in kept tasks change.
+ *
+ * Nothing to remove? File is NOT touched at all, so its date and spacing
+ * stay the same.
+ *
+ * How save work: new JSON go into a temp file "<name>.tmp-<pid>" in the same
+ * folder, then rename over the real file. Rename on same disk is all-or-
+ * nothing, so a crash mid-write leave the old file whole, not half a file.
+ * If write or rename fail, temp file get cleaned up and old file stay as is.
+ *
+ * No undo! No backup get made. Removed tasks are gone. Ug want them back?
+ * Ug need own copy (git, backup, or a copy made before running). Ug test
+ * this on a copy of the file first.
+ *
+ * Known limits:
+ *   - No lock. Another program write the file between our read and our
+ *     rename? Its change get lost, because our rename win.
+ *   - Rename replace a symlink itself, not the file it point to. Real file
+ *     behind the link stay old, and link become a plain file. Hard links to
+ *     the old file keep the old content too.
+ *   - New file get default permission (umask), not the old file's mode.
+ *
+ * @param {string} file - path to the JSON file to rewrite.
+ * @param {object[]} tasks - tasks just read from that file.
+ * @returns {void}
+ * Side effects: may replace file on disk; write one line to stdout. On save
+ * failure, write message to stderr and exit process with code 1.
+ */
+function purgeDone(file, tasks) {
+  const keep = tasks.filter(t => t.done !== true);
+  const removed = tasks.length - keep.length;
+
+  if (removed === 0) {
+    console.log(`No finished tasks in ${file}. Nothing changed.`);
+    return;
+  }
+
+  // Temp file sit next to real file, so rename stay on same disk. Pid in
+  // the name stop two runs at once from writing the same temp file.
+  const tmp = path.join(path.dirname(file), `.${path.basename(file)}.tmp-${process.pid}`);
+  try {
+    fs.writeFileSync(tmp, JSON.stringify(keep, null, 2) + "\n", "utf8");
+    fs.renameSync(tmp, file);
+  } catch (err) {
+    try { fs.unlinkSync(tmp); } catch (_) { /* temp file never made, fine */ }
+    console.error(`Cannot save ${file}: ${err.message}`);
+    process.exit(1);
+  }
+  console.log(`Removed ${removed} finished task(s) from ${file}; ${keep.length} left.`);
+}
+
+// Start here: read args, load tasks, do one job.
+const { file, purge } = parseArgs(process.argv.slice(2));
+const tasks = loadTasks(file);
+if (purge) {
+  purgeDone(file, tasks);
+} else {
+  listOpen(tasks);
+}

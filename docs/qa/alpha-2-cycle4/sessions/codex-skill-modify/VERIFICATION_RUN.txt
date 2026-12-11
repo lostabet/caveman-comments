@@ -1,0 +1,10 @@
+Independent re-run by verify/check.sh.txt (not by the agent).
+20/11/2026  #5  Renew passport
+15/12/2026  #3  Fix bike
+01/01/2027  #2  Pay rent
+list exit 0
+purge exit 0
+2:false 3:false 5:false
+original untouched
+typo flag exit 1
+original still untouched after typo

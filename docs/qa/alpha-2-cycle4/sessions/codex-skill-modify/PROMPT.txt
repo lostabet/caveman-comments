@@ -1,0 +1,1 @@
+In this project, `todo.js` is supposed to list the tasks that are not done yet, soonest due date first, but it prints nothing. Fix it. Then add a `--purge-done` option that removes all finished tasks from the JSON file itself and saves it. Try it on a copy of `tasks.json`.

@@ -554,6 +554,23 @@ Evidence: [docs/qa/alpha-2-cycle3/](qa/alpha-2-cycle3/README.md).
 
 Overall acceptance for this candidate: **FAIL** (voice not entertaining on either agent; Codex documentation depth).
 
+## Cycle 4 acceptance test of the `0.1.0-alpha.2` candidate
+
+Run on 2026-12-11 under WSL2 against commit `24c140d`, with the compact `SKILL.md` and the plugin now adding the whole
+skill text at session start. Setups as in cycle 3. Full results: [QA_HISTORY.md](QA_HISTORY.md#phase-16-cycle-4-acceptance-test-compact-skill-and-full-skill-injection).
+Evidence: [docs/qa/alpha-2-cycle4/](qa/alpha-2-cycle4/README.md).
+
+- **OpenAI Codex** (CLI 0.166.0, two code sessions and one no-code session): working programs, every destructive
+  step stated, correct `Ug`, but about a fifth as deeply documented as Claude, in mostly plain English.
+- **Claude Code** (2.1.339, `claude-opus-5-5`, four code sessions and two no-code sessions): thorough documentation and
+  correct `Ug`, in simplified English with little caveman character. The plugin delivered the full skill in all three
+  plugin sessions; output matched the skill-only sessions. One plugin-session program loses a stray `.0` copy that its
+  comment says is safe, and both `todo.js` files state a wrong minimum Node.js version.
+- **No-code chat:** all three setups answered in normal English and wrote no files.
+
+Overall acceptance for this candidate: **FAIL** (voice not entertaining on either agent; Codex documentation depth;
+comment accuracy).
+
 ## Agents
 
 | Agent (`--agent`) | Installs skill | Turned on by |

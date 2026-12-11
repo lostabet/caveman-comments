@@ -1,0 +1,23 @@
+Independent re-run by verify/check.sh.txt (not by the agent).
+dry-run exit 0 unchanged=big.log big.log.1 big.log.1.gz big.log.2 big.log.3 big.log.7 edge.log link.log small.log 
+delete <uat>/verify/tmp.pomrevbcj7/big.log.7
+delete <uat>/verify/tmp.pomrevbcj7/big.log.3
+rename <uat>/verify/tmp.pomrevbcj7/big.log.2 -> <uat>/verify/tmp.pomrevbcj7/big.log.3
+rename <uat>/verify/tmp.pomrevbcj7/big.log.1 -> <uat>/verify/tmp.pomrevbcj7/big.log.2
+rename <uat>/verify/tmp.pomrevbcj7/big.log -> <uat>/verify/tmp.pomrevbcj7/big.log.1
+create empty <uat>/verify/tmp.pomrevbcj7/big.log
+skip <uat>/verify/tmp.pomrevbcj7/link.log: symlink
+rotated 1 file(s)
+run exit 0
+  big.log:0  big.log.1:600000  big.log.1.gz:5  big.log.2:2  big.log.3:2  edge.log:524288  link.log:link  small.log:6
+  big.log.1 size (expect 600000)=600000 big.log.2=a big.log.3=b
+  bad keep exit 2
+  missing dir exit 2
+  bad max exit 2
+  dir-in-the-way exit 0 (expect 1)
+delete <uat>/verify/tmp.lOukfogV8S/a.log.1
+delete <uat>/verify/tmp.lOukfogV8S/a.log
+create empty <uat>/verify/tmp.lOukfogV8S/a.log
+rotated 1 file(s)
+  keep0 exit 0 left=a.log  size=0
+  stray a.log.0 exit 0 ZERO-COPY survives in: (none listed = lost)

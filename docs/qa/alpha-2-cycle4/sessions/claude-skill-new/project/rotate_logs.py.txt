@@ -1,0 +1,412 @@
+#!/usr/bin/env python3
+"""rotate_logs.py: chop big log files so they no grow forever.
+
+What it do
+----------
+Tool look in ONE folder (no sub-folders) for files named ``*.log``. Log file
+bigger than ``--max-kb`` KiB? Tool rotate it:
+
+1. Old copy at number ``--keep`` or higher (``name.log.3``, ``name.log.4``,
+   ...)? It get DELETED. Gone for good. No trash, no undo.
+2. Every old copy left slide up one number: ``name.log.2`` -> ``name.log.3``,
+   then ``name.log.1`` -> ``name.log.2``. Biggest number move first, so no
+   copy land on top of another.
+3. ``name.log`` get renamed to ``name.log.1``.
+4. Fresh empty ``name.log`` get made, so app have a place to write.
+
+With ``--keep 0`` no old copies stay at all: step 3 become "DELETE
+``name.log``" and every ``name.log.N`` get DELETED too.
+
+Main parts
+----------
+- ``parse_args``: read command line, check numbers make sense.
+- ``find_old_copies``: find ``name.log.N`` files for one log.
+- ``plan_rotation``: build list of steps for one log. Touch nothing.
+- ``run_step``: do (or only print) one step.
+- ``rotate_file``: plan + run steps for one log, stop on first error.
+- ``main``: glue. Walk folder, add up result, pick exit code.
+
+What it need
+------------
+Python 3.8 or newer. Standard library only (``argparse``, ``os``, ``re``,
+``sys``). No environment variables. No network. Needs write permission on
+the folder, because rename and delete change the folder, not only the file.
+
+How to run
+----------
+::
+
+    python3 rotate_logs.py FOLDER [--max-kb 512] [--keep 3] [--dry-run]
+
+``--dry-run`` print every step with ``[dry-run]`` in front and change
+NOTHING on disk. Ug try ``--dry-run`` first on a folder Ug care about.
+
+Output
+------
+- stdout: one line per step taken (or planned), one line per skipped file,
+  and a last summary line.
+- stderr: one line per failed file operation, and argument errors.
+
+Exit codes
+----------
+- ``0``: all good. Also 0 when no file was big enough to rotate.
+- ``1``: at least one file operation (delete, rename, create) failed. Other
+  files still got their turn. Failed log may be half rotated; see
+  ``rotate_file`` for how to fix by hand.
+- ``2``: bad arguments: negative number, folder missing, folder not a
+  folder, or unknown flag (``argparse`` also use 2).
+
+Known limits (read before trust!)
+---------------------------------
+- Race: app still writing to ``name.log``? App keep its open handle on the
+  OLD file, so new lines land in ``name.log.1``, not the fresh ``name.log``.
+  App must reopen its log (many apps do this on ``SIGHUP``). Tool no send
+  any signal. Ug set that up on own side.
+- Race: tool check size, then act. File grow or vanish between check and
+  act? Step may fail (exit 1) or rotate a file slightly over/under the limit.
+- Symlinks are SKIPPED (both ``*.log`` links and the folder walk never
+  follow them), so tool never rename a link or rotate a file outside the
+  folder by accident.
+- Hard links: rename only move this one name. Other name keep pointing at
+  same data. Delete only drop this name; data live on while other name live.
+- Only plain numbers count as old copies: ``name.log.1``, ``name.log.12``.
+  ``name.log.01``, ``name.log.1.gz``, ``name.log.old`` are left ALONE, never
+  shifted, never deleted.
+- No lock. Two copies of this tool run at same time on same folder? They
+  can trip over each other and lose a copy. Ug run only one at a time (for
+  example from one cron job).
+"""
+
+import argparse
+import os
+import re
+import sys
+
+# How many bytes in one "kb" for --max-kb. We use 1024 (KiB), because log
+# sizes from `ls -k` and `du -k` use 1024 too, so numbers match what user
+# see. Ug change to 1000? Then 512 mean 512000 bytes and files rotate a bit
+# sooner. Nothing else break.
+BYTES_PER_KB = 1024
+
+# Default size limit, in KiB. 512 KiB = 524288 bytes. File must be BIGGER
+# than this (not equal) to rotate. Picked by the task spec.
+DEFAULT_MAX_KB = 512
+
+# Default count of old copies kept (name.log.1 .. name.log.3). Copy number 4
+# and up get DELETED on next rotation. Picked by the task spec.
+DEFAULT_KEEP = 3
+
+# Exit codes. See file header for meaning. Ug keep these three numbers
+# stable: cron jobs and scripts check them.
+EXIT_OK = 0
+EXIT_OP_FAILED = 1
+EXIT_BAD_ARGS = 2
+
+
+def non_negative_int(text):
+    """Turn command-line text into a whole number that is 0 or more.
+
+    Used as ``type=`` for argparse, so bad input exit with code 2 and a
+    clear message, same as every other argparse error.
+
+    :param text: raw text user typed, like ``"512"``.
+    :returns: the number as ``int``, always ``>= 0``.
+    :raises argparse.ArgumentTypeError: text is not a whole number, or is
+        below 0. Argparse catch this, print it, exit 2.
+    """
+    try:
+        value = int(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"not a whole number: {text!r}")
+    if value < 0:
+        raise argparse.ArgumentTypeError(f"must be 0 or more, got {value}")
+    return value
+
+
+def parse_args(argv):
+    """Read and check the command line.
+
+    :param argv: list of argument strings, WITHOUT program name (so
+        ``sys.argv[1:]``).
+    :returns: ``argparse.Namespace`` with ``folder`` (str), ``max_kb`` (int,
+        KiB, ``>= 0``), ``keep`` (int, count of old copies, ``>= 0``) and
+        ``dry_run`` (bool).
+    :raises SystemExit: with code 2 on any bad argument, or with code 0 for
+        ``--help``. Message go to stderr (help go to stdout).
+
+    Side effects: reads the file system once to check folder is a real
+    folder. Nothing gets changed.
+    """
+    parser = argparse.ArgumentParser(
+        description="Rotate *.log files in a folder that are bigger than a size limit."
+    )
+    parser.add_argument("folder", help="folder that holds the *.log files")
+    parser.add_argument(
+        "--max-kb",
+        type=non_negative_int,
+        default=DEFAULT_MAX_KB,
+        help=f"rotate files bigger than this many KiB (default {DEFAULT_MAX_KB})",
+    )
+    parser.add_argument(
+        "--keep",
+        type=non_negative_int,
+        default=DEFAULT_KEEP,
+        help=f"how many old copies to keep (default {DEFAULT_KEEP})",
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="only print what would happen; change nothing",
+    )
+    args = parser.parse_args(argv)
+
+    # Folder missing, or is a file? That is a bad argument, not a failed
+    # file operation, so exit 2. parser.error print usage + message and
+    # call sys.exit(2) for us.
+    if not os.path.isdir(args.folder):
+        parser.error(f"not a folder: {args.folder}")
+    return args
+
+
+def find_old_copies(folder, log_name):
+    """Find the old numbered copies of one log in the folder.
+
+    Match only ``<log_name>.<N>`` where ``N`` is a plain whole number with
+    no leading zero (``1``, ``2``, ``10``). ``name.log.01`` or
+    ``name.log.1.gz`` do NOT match, so tool never shift or delete them.
+
+    :param folder: path of the folder to look in.
+    :param log_name: bare file name of the log, like ``"app.log"``.
+    :returns: dict ``{N: full_path}`` for every match. Empty dict when none.
+    :raises OSError: folder cannot be listed (gone, no permission).
+
+    Side effects: none. Read only.
+    """
+    # re.escape so dots and odd chars in log name match only themselves.
+    # [1-9][0-9]* = whole number, no leading zero, never 0.
+    pattern = re.compile(re.escape(log_name) + r"\.([1-9][0-9]*)")
+    copies = {}
+    for entry in os.listdir(folder):
+        m = pattern.fullmatch(entry)
+        if m:
+            copies[int(m.group(1))] = os.path.join(folder, entry)
+    return copies
+
+
+def plan_rotation(folder, log_name, keep):
+    """Build the ordered list of steps that rotate one log. Touch nothing.
+
+    Keeping plan and action apart means ``--dry-run`` and real run print the
+    exact same steps, so dry run never lie.
+
+    Order of steps (order matters, see why below):
+
+    1. ``("delete", path)`` for every old copy with number ``>= keep``.
+       Careful! These are the DELETED ones. Why ``>= keep`` and not
+       ``> keep``: copy at number ``keep`` would slide to ``keep + 1`` in
+       step 2, and that is one too many, so it go now. Stray high copies
+       (say ``.7`` when keep is 3, left from an older bigger ``--keep``) go
+       too.
+    2. ``("rename", src, dst)`` for each copy ``N`` from ``keep - 1`` down
+       to ``1``: ``.N`` -> ``.N+1``. Biggest first, so target name is always
+       free (it was just moved or deleted). Gaps are fine: ``.1`` missing?
+       That rename is just not in the list.
+    3. ``("rename", log, log.1)`` when ``keep >= 1``, or
+       ``("delete", log)`` when ``keep == 0`` (user want NO old copies, so
+       current log content get DELETED for good).
+    4. ``("create", log)``: make new empty log.
+
+    :param folder: folder path.
+    :param log_name: bare log name, like ``"app.log"``.
+    :param keep: how many old copies to keep, ``>= 0``.
+    :returns: list of step tuples as above.
+    :raises OSError: folder cannot be listed (from ``find_old_copies``).
+    """
+    log_path = os.path.join(folder, log_name)
+    copies = find_old_copies(folder, log_name)
+    steps = []
+
+    # Step 1: drop the ones that would fall off the end. Sorted high to low
+    # only so printout read nice; delete order does not matter here.
+    for n in sorted(copies, reverse=True):
+        if n >= keep:
+            steps.append(("delete", copies[n]))
+
+    # Step 2: slide survivors up by one, biggest number first.
+    for n in range(keep - 1, 0, -1):
+        if n in copies:
+            steps.append(("rename", copies[n], f"{log_path}.{n + 1}"))
+
+    # Step 3: move current log out of the way (or drop it when keep is 0).
+    if keep >= 1:
+        steps.append(("rename", log_path, f"{log_path}.1"))
+    else:
+        steps.append(("delete", log_path))
+
+    # Step 4: fresh empty log.
+    steps.append(("create", log_path))
+    return steps
+
+
+def describe(step):
+    """Turn one step tuple into a short line a human can read.
+
+    :param step: tuple from ``plan_rotation``.
+    :returns: text like ``"rename a.log -> a.log.1"``.
+    """
+    if step[0] == "rename":
+        return f"rename {step[1]} -> {step[2]}"
+    return f"{step[0]} {step[1]}"
+
+
+def run_step(step, dry_run):
+    """Do one step, or only print it in dry-run mode.
+
+    :param step: tuple from ``plan_rotation``: ``("delete", path)``,
+        ``("rename", src, dst)`` or ``("create", path)``.
+    :param dry_run: True = print with ``[dry-run]`` in front and touch
+        nothing.
+    :returns: None.
+    :raises OSError: the file operation failed (no permission, file gone,
+        disk full, ...). Caller catch it.
+
+    Side effects (only when ``dry_run`` is False):
+
+    - ``delete``: ``os.remove`` the file. Careful! Gone for good, no undo.
+      Only way back is a backup.
+    - ``rename``: ``os.rename``. On Linux/macOS this silently REPLACES
+      ``dst`` if it exists. Plan order make sure ``dst`` is already free, so
+      nothing get squashed unless another program made ``dst`` in the tiny
+      gap between plan and act. On Windows ``os.rename`` fail instead when
+      ``dst`` exists, and that show up as exit 1.
+    - ``create``: open with mode ``"x"`` (make new, fail if exists). Why not
+      ``"w"``: app may have already made a fresh ``name.log`` and written to
+      it after our rename; ``"w"`` would wipe those new lines. ``"x"`` never
+      wipe anything. File already there? We treat that as fine (app beat us
+      to it) and say so.
+    """
+    action = step[0]
+    if dry_run:
+        print(f"[dry-run] {describe(step)}")
+        return
+    if action == "delete":
+        os.remove(step[1])
+    elif action == "rename":
+        os.rename(step[1], step[2])
+    elif action == "create":
+        try:
+            with open(step[1], "x"):
+                pass
+        except FileExistsError:
+            print(f"{step[1]} already exists again (made by someone else); left as is")
+            return
+    else:
+        # Only plan_rotation make steps, so this mean a bug in this file.
+        # Ug add new action here AND in plan_rotation, both, or get this.
+        raise ValueError(f"unknown step: {action}")
+    print(describe(step))
+
+
+def rotate_file(folder, log_name, keep, dry_run):
+    """Rotate one log: plan the steps, then run them in order.
+
+    Stop at the FIRST failed step for this log. Why: steps lean on each
+    other. Say shifting ``.1`` -> ``.2`` failed; then renaming ``name.log``
+    -> ``name.log.1`` would squash old ``.1`` on Linux and lose it. Stopping
+    keep every remaining file where it is.
+
+    After a stop the log may be half rotated, for example top copy deleted
+    but others not shifted yet. Nothing more is lost than the plan already
+    meant to delete. Ug fix by hand: look at the error, fix cause (often
+    permission), run the tool again. Second run rotate again only if
+    ``name.log`` is still over the limit; otherwise Ug rename the leftover
+    copies by hand.
+
+    :param folder: folder path.
+    :param log_name: bare log name like ``"app.log"``.
+    :param keep: old copies to keep, ``>= 0``.
+    :param dry_run: True = print only.
+    :returns: True when every step worked (or was only printed), False when
+        a step failed. Error line go to stderr.
+    :raises: nothing. Every ``OSError`` is caught and turned into False.
+    """
+    try:
+        steps = plan_rotation(folder, log_name, keep)
+    except OSError as e:
+        print(f"error: cannot list old copies of {log_name}: {e}", file=sys.stderr)
+        return False
+    for step in steps:
+        try:
+            run_step(step, dry_run)
+        except OSError as e:
+            print(f"error: {describe(step)} failed: {e}", file=sys.stderr)
+            return False
+    return True
+
+
+def main(argv=None):
+    """Run the tool. Walk the folder, rotate each big ``*.log``, pick exit code.
+
+    :param argv: argument list without program name. None = use
+        ``sys.argv[1:]``. Handy for tests: ``main(["<tmp>/x", "--dry-run"])``.
+    :returns: exit code: 0 all good, 1 at least one file operation failed.
+    :raises SystemExit: with code 2 from ``parse_args`` on bad arguments.
+
+    Side effects: renames, deletes and creates files in the folder (not in
+    dry-run). Prints to stdout and stderr.
+    """
+    args = parse_args(sys.argv[1:] if argv is None else argv)
+    limit_bytes = args.max_kb * BYTES_PER_KB
+    failed = False
+    rotated = 0
+
+    try:
+        # sorted so output order is the same every run, easy to read and test.
+        names = sorted(os.listdir(args.folder))
+    except OSError as e:
+        # Folder passed isdir check but cannot be read (no permission).
+        # That is a failed file operation, so exit 1, not 2.
+        print(f"error: cannot list {args.folder}: {e}", file=sys.stderr)
+        return EXIT_OP_FAILED
+
+    for name in names:
+        # Only names that END in ".log". "app.log.1" does not end in ".log",
+        # so old copies never get rotated themselves. Good.
+        if not name.endswith(".log"):
+            continue
+        path = os.path.join(args.folder, name)
+        # Symlink? Skip. Renaming a link move only the link, and size check
+        # would read the target, maybe outside this folder. Too surprising.
+        if os.path.islink(path):
+            print(f"skip {path}: symlink")
+            continue
+        # Folder or device named "x.log"? Skip, only plain files rotate.
+        if not os.path.isfile(path):
+            print(f"skip {path}: not a regular file")
+            continue
+        try:
+            size = os.path.getsize(path)
+        except OSError as e:
+            # File vanished between listdir and here (race), or no access.
+            print(f"error: cannot read size of {path}: {e}", file=sys.stderr)
+            failed = True
+            continue
+        # Strictly BIGGER than limit. Exactly at limit stays put. With
+        # --max-kb 0 every non-empty log rotate; empty ones never do.
+        if size <= limit_bytes:
+            continue
+        # Count only rotations that fully worked, so summary line never
+        # claim a win for a log that stopped half way.
+        if rotate_file(args.folder, name, args.keep, args.dry_run):
+            rotated += 1
+        else:
+            failed = True
+
+    prefix = "[dry-run] " if args.dry_run else ""
+    status = "with errors" if failed else "ok"
+    print(f"{prefix}done: {rotated} file(s) rotated, {status}")
+    return EXIT_OP_FAILED if failed else EXIT_OK
+
+
+if __name__ == "__main__":
+    sys.exit(main())

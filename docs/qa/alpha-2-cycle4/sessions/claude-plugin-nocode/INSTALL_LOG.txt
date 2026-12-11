@@ -1,0 +1,13 @@
++ claude plugin marketplace add https://github.com/lostabet/caveman-comments.git#alpha2-candidate --scope project
+Adding marketplace…Refreshing marketplace cache (timeout: 120s)…
+Cloning repository (timeout: 120s): https://github.com/lostabet/caveman-comments.git (ref: alpha2-candidate)
+Clone complete, validating marketplace…
+Cleaning up old marketplace cache…
+✔ Successfully added marketplace: caveman-comments (declared in project settings)
+exit 0
++ claude plugin install caveman-comments@caveman-comments --scope project
+Installing plugin "caveman-comments@caveman-comments"...✔ Successfully installed plugin: caveman-comments@caveman-comments (scope: project)
+exit 0
++ installed SKILL.md files:
+339bcffadc7c7e93be3446783bcdd7853275f8f41a075990c2dffa44d2bd7959  <session-home>/.claude/plugins/cache/caveman-comments/caveman-comments/0.1.0-alpha.1/SKILL.md
+339bcffadc7c7e93be3446783bcdd7853275f8f41a075990c2dffa44d2bd7959  <session-home>/.claude/plugins/marketplaces/caveman-comments/skills/caveman-comments/SKILL.md
