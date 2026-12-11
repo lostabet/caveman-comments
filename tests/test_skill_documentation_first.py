@@ -32,20 +32,27 @@ class DocFirstCase(unittest.TestCase):
     def files(self):
         return (read("SKILL.md"), read("references", "style.md"))
 
+    # Ponytail-style redo: SKILL.md is a short core, so the five paragraphs and the twelve-area list live in
+    # style.md only. SKILL.md keep the motto, the no-quota rule, and the 6-point check (guarded in
+    # test_skill_text.py) that sums the twelve areas up.
+
     def test_five_paragraphs_and_anti_trivial(self):
+        skill, style = self.files()
+        flat = " ".join(style.split())
+        for para in PARAS + (TRIVIAL,):
+            with self.subTest(para=para[:30]):
+                self.assertIn(para, flat)
         for text in self.files():
-            flat = " ".join(text.split())
-            for para in PARAS + (TRIVIAL,):
-                with self.subTest(para=para[:30]):
-                    self.assertIn(para, flat)
-            self.assertIn("engineering-grade information delivered in caveman-grade vocabulary", flat)
+            self.assertIn("engineering-grade information delivered in caveman-grade vocabulary", " ".join(text.split()))
 
     def test_twelve_areas_as_expectations(self):
+        skill, style = self.files()
+        for area in AREAS:
+            self.assertIn(area, style)
+        self.assertIn("not templates and not a checklist", style)
         for text in self.files():
-            for area in AREAS:
-                self.assertIn(area, text)
-            self.assertIn("not templates and not a checklist", text)
             self.assertIn("no comment-length limits and no comment-density quotas", text)
+        self.assertIn("### The 6-point check", skill)
 
     def test_goals_are_equal_not_ranked(self):
         for text in self.files():

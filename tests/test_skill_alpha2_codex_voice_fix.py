@@ -143,13 +143,19 @@ class ContractCase(unittest.TestCase):
 
 
 class SampleCase(unittest.TestCase):
-    """SKILL.md must carry its own real, multi-language samples, not lean on style.md."""
+    """Real, multi-language samples must ship, and SKILL.md must still carry short samples of its own.
+
+    Ponytail-style redo (skill-alpha2-ponytail-style-redo) cut SKILL.md to a short core. Long worked
+    samples moved to "## Samples" in style.md, so sample checks here read them there. SKILL.md keep
+    three short samples under "## Caveman at work"; `tests/test_skill_alpha2_ponytail_style_redo.py`
+    guard those.
+    """
 
     def pick_shard(self):
-        """Run SKILL.md Python sample and give back its `pick_shard` function."""
-        block = [b for b in fences(skill(), "python") if "def pick_shard" in b][0]
+        """Run style.md Python sample and give back its `pick_shard` function."""
+        block = [b for b in fences(style(), "python") if "def pick_shard" in b][0]
         space = {}
-        exec(compile(block, "SKILL.md sample", "exec"), space)
+        exec(compile(block, "style.md sample", "exec"), space)
         return space["pick_shard"]
 
     def test_grammar_mechanics_listed(self):
@@ -173,7 +179,7 @@ class SampleCase(unittest.TestCase):
         self.assertIn("never let a prop replace the real technical name", part)
 
     def test_three_languages_and_three_ways(self):
-        text = section(skill(), "## Samples")
+        text = section(style(), "## Samples")
         self.assertEqual(len(fences(text, "python")), 2)
         self.assertEqual(len(fences(text, "go")), 1)
         self.assertEqual(len(fences(text, "sh")), 1)
@@ -182,7 +188,7 @@ class SampleCase(unittest.TestCase):
         self.assertRegex(text, r"# Right: .*\?")
 
     def test_python_sample_documents_and_holds_true(self):
-        block = [b for b in fences(skill(), "python") if "def pick_shard" in b][0]
+        block = [b for b in fences(style(), "python") if "def pick_shard" in b][0]
         for part in ("Args:", "Returns:", "Raises:", "Cost:", "Why not", "O(N)"):
             self.assertIn(part, block)
         pick = self.pick_shard()
@@ -202,33 +208,34 @@ class SampleCase(unittest.TestCase):
             pick("x", [])
 
     def test_go_sample_covers_failure_and_recovery(self):
-        block = fences(skill(), "go")[0]
+        block = fences(section(style(), "## Samples"), "go")[0]
         for part in ("ErrLocked", "O_CREATE|O_EXCL", "Stale lock:", "Known gap:", "Recovery by hand:",
                      "staleAfter", "exit non-zero", "return nil, ErrLocked"):
             self.assertIn(part, block)
 
     def test_shell_sample_covers_operations(self):
-        block = fences(skill(), "sh")[0]
+        block = fences(section(style(), "## Samples"), "sh")[0]
         for part in ("Needs:", "Usage:", "Exit 0:", "Exit 1:", "Exit 2:", "Danger:", "Rollback:", "set -eu"):
             self.assertIn(part, block)
 
     def test_samples_are_not_acceptance_fixtures(self):
-        # Acceptance tasks must test agent, not let it copy answer from skill.
-        text = skill()
+        # Acceptance tasks must test agent, not let it copy answer from skill. Both files, so moved samples count.
+        text = skill() + style()
         for fixture in ("intervals", "RomanNumerals", "semver", "rotate_backups", "dupfind", "markdown_toc",
                         "cron_next", "reconcile", "csv2md", "task_order", "disk_alert", "ini_get", "hexdump"):
             with self.subTest(fixture=fixture):
                 self.assertNotIn(fixture, text)
 
     def test_ug_in_samples_only_gives_orders(self):
-        for line in section(skill(), "## Samples").splitlines():
+        for line in (section(style(), "## Samples") + section(skill(), "## Caveman at work")).splitlines():
             for hit in re.finditer(r"\bUg (\w+)", line):
                 with self.subTest(line=line.strip()):
                     self.assertIn(hit.group(1), UG_VERBS)
 
     def test_no_license_line_in_samples(self):
         # Agents copy samples. No license line, or agent stamp license on code nobody asked to license.
-        self.assertNotIn("SPDX-License-Identifier", section(skill(), "## Samples"))
+        self.assertNotIn("SPDX-License-Identifier", section(style(), "## Samples"))
+        self.assertNotIn("SPDX-License-Identifier", section(skill(), "## Caveman at work"))
 
 
 class StyleCase(unittest.TestCase):
