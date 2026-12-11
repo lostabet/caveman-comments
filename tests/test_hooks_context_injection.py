@@ -5,7 +5,8 @@
 #
 # What this file check:
 #   - ScriptCase: hook script print the right JSON for SessionStart, SubagentStart and
-#     UserPromptSubmit, take its text from the real `SKILL.md`, stay quiet where
+#     UserPromptSubmit (whole skill body in `<EXTREMELY_IMPORTANT>` tags for the first two,
+#     short reminder for the last), take its text from the real `SKILL.md`, stay quiet where
 #     `.caveman.json` says `"enabled": false`, and ALWAYS exit 0 (exit 2 would eat a prompt).
 #   - PluginCase: marketplace inline code is the same as `plugin_hooks()`, has no char that
 #     break shell quoting, and print the very same thing as the script. Commands from
@@ -122,14 +123,21 @@ class ScriptCase(unittest.TestCase):
                               "**Simple words, full story.**", "Opaque slang", SKILL_MD,
                               "stay in normal English"):
                     self.assertIn(words, text)
-                self.assertNotIn("**Apply it automatically.**", text)
+                # Whole body now, so the part after the contract comes too, all inside the loud tags.
+                self.assertIn("**Apply it automatically.**", text)
+                self.assertTrue(text.startswith("<EXTREMELY_IMPORTANT>\n"))
+                self.assertTrue(text.endswith("\n</EXTREMELY_IMPORTANT>"))
 
-    def test_prompt_gets_the_short_description(self):
+    def test_prompt_gets_the_short_reminder(self):
         found = self.context(["UserPromptSubmit", "--skill", SKILL_MD])
         text = found["additionalContext"]
-        self.assertEqual(text, "Caveman Comments reminder (full rules: {}). {}".format(SKILL_MD, skill_description()))
-        for words in ("five-year-old", "Ug in every instruction", "equally mandatory"):
+        self.assertEqual(text, hook.PROMPT_TEXT.format(path=SKILL_MD))
+        self.assertTrue(text.startswith("Caveman Comments reminder (full rules: {}). ".format(SKILL_MD)))
+        for words in ("five-year-old", "Ug in every instruction", "equally mandatory", "You are Caveman",
+                      "thorough documentation", "6-point check", "stay in normal English"):
             self.assertIn(words, text)
+        # The front matter description is for skill loaders, not repeated every turn.
+        self.assertNotIn(skill_description(), text)
         # Short one runs every turn, so it must stay under the long one.
         long_text = self.context(["SessionStart", "--skill", SKILL_MD])["additionalContext"]
         self.assertLess(len(text), len(long_text))

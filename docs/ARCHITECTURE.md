@@ -29,12 +29,14 @@ limits: [INSTALL.md](INSTALL.md#context-hooks).
 
 | Event | Text added to the agent's context |
 |---|---|
-| `SessionStart` | the "Completion contract (mandatory)" part of `SKILL.md` |
-| `SubagentStart` | the same part, because a subagent does not see the main conversation |
-| `UserPromptSubmit` | the skill's `description`, so each turn costs few tokens |
+| `SessionStart` | the full body of `SKILL.md` (everything after the YAML front matter), wrapped in `<EXTREMELY_IMPORTANT>` tags |
+| `SubagentStart` | the same text, because a subagent does not see the main conversation |
+| `UserPromptSubmit` | a short reminder (persona, both mandatory goals, Ug, what stays normal English), so each turn costs few tokens |
 
-- **One source of rules.** `hooks/caveman_comments_context.py` reads `SKILL.md` on every run and prints the text as
-  `additionalContext`. It keeps no second copy of the rules. The marketplace entry carries the same logic inline,
+- **One source of rules.** `hooks/caveman_comments_context.py` reads `SKILL.md` on every run and prints its body as
+  `additionalContext`. It keeps no second copy of the rules; only the short per-prompt reminder is fixed text in the
+  script. A `SKILL.md` without its front matter fence closed, or without the "Completion contract (mandatory)" heading
+  followed by "Apply it automatically.", is treated as broken: the hook prints nothing for any event. The marketplace entry carries the same logic inline,
   because a marketplace plugin cache gets only the skill folder; the tests check that both print the same text.
 - **Never blocks.** The script always exits 0 and never prints a blocking decision. If `SKILL.md` is missing or
   `.caveman.json` says `"enabled": false`, it prints nothing and the agent works without the reminder.

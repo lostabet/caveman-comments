@@ -193,7 +193,8 @@ class CheckCase(unittest.TestCase):
                      "6. **Voice and Ug self-check:**", "**Destructive boundaries:**"):
             with self.subTest(word=word):
                 self.assertIn(word, context)
-        self.assertNotIn("**Apply it automatically.**", context)
+        # Hook now inject the whole body, so the line after the contract come along too.
+        self.assertIn("**Apply it automatically.**", context)
 
 
 class ExampleCase(unittest.TestCase):
